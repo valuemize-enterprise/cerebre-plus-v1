@@ -25,6 +25,8 @@ const SKIP_SESSION_PREFIXES = [
   '/pricing',
   '/privacy',
   '/terms',
+  '/tbr-form',       // client brand questionnaire
+  '/api/tbr-form',   // its submission proxy
   '/(auth)/',       // catch-all for any (auth) group pages
 ]
 

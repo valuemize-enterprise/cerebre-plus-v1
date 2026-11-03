@@ -7,6 +7,7 @@
 // ═══════════════════════════════════════════════════════════════
 
 import React, { useState, useEffect, useCallback } from 'react'
+import { usePathname } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import { Download, X, Coins, Smartphone } from 'lucide-react'
 import { useToast } from '@/components/ui/ModalToastSelect'
@@ -17,6 +18,8 @@ const STORAGE_KEY_DONE  = 'cerebre_pwa_installed'
 const STORAGE_KEY_LAST  = 'cerebre_pwa_prompt_last'
 const REWARD_COINS      = 20
 const COOLDOWN_DAYS     = 3
+// Client-facing pages that aren't part of the Cerebre Plus app.
+const HIDDEN_PREFIXES   = ['/tbr-form']
 
 // BeforeInstallPromptEvent (not yet in TS DOM types)
 interface BeforeInstallPromptEvent extends Event {
@@ -29,8 +32,11 @@ export function InstallPWA() {
   const [show,           setShow]           = useState(false)
   const [deferredPrompt, setDeferredPrompt] = useState<BeforeInstallPromptEvent | null>(null)
   const [installing,     setInstalling]     = useState(false)
+  const pathname = usePathname()
+  const hidden   = HIDDEN_PREFIXES.some(p => pathname?.startsWith(p))
 
   useEffect(() => {
+    if (hidden) return
     // Don't show if already installed
     if (
       window.matchMedia('(display-mode: standalone)').matches ||
@@ -61,7 +67,7 @@ export function InstallPWA() {
 
     window.addEventListener('beforeinstallprompt', handleBeforeInstall)
     return () => window.removeEventListener('beforeinstallprompt', handleBeforeInstall)
-  }, [])
+  }, [hidden])
 
   // Listen for successful install
   useEffect(() => {
@@ -108,6 +114,8 @@ export function InstallPWA() {
   }, [deferredPrompt, toast])
 
   const dismiss = () => setShow(false)
+
+  if (hidden) return null
 
   return (
     <AnimatePresence>
