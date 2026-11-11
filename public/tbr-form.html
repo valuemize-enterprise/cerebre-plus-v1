@@ -1,0 +1,1686 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<meta name="robots" content="noindex, nofollow">
+<title>TBR Live Workbook</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Bodoni+Moda:ital,wght@0,500;0,600;1,500&family=Inter:wght@400;500;600;700&display=swap">
+<style>
+/* Layout: a phone-first workbook column for each TBR leader; a wide two-pane console for the facilitator. Tokens follow the session deck: navy, gold and cream, Bodoni Moda over Inter. */
+:root {
+  --bg: #F4EFE6; --surface: #FBF8F2; --sunk: #EDE6D8; --ink: #141A26; --body: #454D5E; --muted: #6A7080; --line: #DCD3C2;
+  --gold: #7A5C1C; --gold-mid: #B8913F; --gold-soft: #EADFC6; --navy: #0E1320; --on-navy: #F2EEE6; --navy-muted: #B9C0CC;
+  --sel-bg: #0E1320; --sel-fg: #F2EEE6; --good: #2D7A4E; --good-soft: #DCEFE3; --warn: #94570F; --warn-soft: #F6E5CC; --bad: #B3261E; --bad-soft: #F7DEDB;
+  --display: 'Bodoni Moda', Georgia, 'Times New Roman', serif;
+  --text: 'Inter', system-ui, -apple-system, 'Segoe UI', Roboto, Arial, sans-serif;
+}
+@media (prefers-color-scheme: dark) {
+  :root:not([data-theme="light"]) {
+    --bg: #0E1320; --surface: #161D2C; --sunk: #111726; --ink: #F2EEE6; --body: #BCC3CF; --muted: #8C94A4; --line: #2A3245;
+    --gold: #D4AE57; --gold-mid: #C9A24B; --gold-soft: #2B2617; --navy: #070A12; --on-navy: #F2EEE6; --navy-muted: #B9C0CC;
+    --sel-bg: #C9A24B; --sel-fg: #0E1320; --good: #86CFA0; --good-soft: #15302A; --warn: #F2A65A; --warn-soft: #33240F; --bad: #F08A7E; --bad-soft: #3A1B1B;
+    color-scheme: dark;
+  }
+}
+:root[data-theme="dark"] {
+  --bg: #0E1320; --surface: #161D2C; --sunk: #111726; --ink: #F2EEE6; --body: #BCC3CF; --muted: #8C94A4; --line: #2A3245;
+  --gold: #D4AE57; --gold-mid: #C9A24B; --gold-soft: #2B2617; --navy: #070A12; --on-navy: #F2EEE6; --navy-muted: #B9C0CC;
+  --sel-bg: #C9A24B; --sel-fg: #0E1320; --good: #86CFA0; --good-soft: #15302A; --warn: #F2A65A; --warn-soft: #33240F; --bad: #F08A7E; --bad-soft: #3A1B1B;
+  color-scheme: dark;
+}
+* { box-sizing: border-box; }
+html, body { background: var(--bg); color: var(--ink); }
+body {
+  font-family: var(--text); font-size: 16px; line-height: 1.5; -webkit-font-smoothing: antialiased;
+  padding-left: max(16px, env(safe-area-inset-left, 0px)); padding-right: max(16px, env(safe-area-inset-right, 0px));
+  padding-block: 0 24px;
+}
+body::before { content: ""; position: fixed; inset: 0 0 auto; height: env(safe-area-inset-top, 0px); z-index: 10; background: var(--bg); }
+h1, h2, h3, p { margin: 0; }
+h1, h2 { font-family: var(--display); font-weight: 500; text-wrap: balance; letter-spacing: -0.005em; }
+button, input, textarea { font: inherit; color: inherit; }
+button { cursor: pointer; }
+:focus-visible { outline: 2px solid var(--gold-mid); outline-offset: 2px; }
+.wrap { max-width: 760px; margin-inline: auto; }
+.wide { max-width: 1440px; margin-inline: auto; }
+.eyebrow { font-size: 12px; font-weight: 600; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.muted { color: var(--muted); }
+.small { font-size: 13px; }
+[hidden] { display: none !important; }
+
+/* demo strip */
+.demo { background: var(--navy); color: var(--on-navy); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+.demo-in { display: flex; flex-wrap: wrap; gap: 8px 12px; align-items: center; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); font-size: 13px; }
+.demo-in b { color: #E0B95A; font-weight: 600; letter-spacing: 0.08em; text-transform: uppercase; font-size: 12px; }
+.demo-in .sp { flex: 1 1 260px; color: var(--navy-muted); }
+.demo button { background: transparent; border: 1px solid #3A4357; color: var(--on-navy); border-radius: 999px; padding: 5px 12px; font-size: 13px; }
+.demo button.on { background: #C9A24B; color: #0E1320; border-color: #C9A24B; font-weight: 600; }
+
+/* top bar */
+.bar { position: sticky; top: env(safe-area-inset-top, 0px); z-index: 5; background: var(--bg); border-bottom: 1px solid var(--line); margin-inline: calc(-1 * max(16px, env(safe-area-inset-left, 0px))) calc(-1 * max(16px, env(safe-area-inset-right, 0px))); }
+.bar-in { display: flex; align-items: center; gap: 12px; padding: 10px max(16px, env(safe-area-inset-right, 0px)) 10px max(16px, env(safe-area-inset-left, 0px)); }
+.brand { display: flex; align-items: baseline; gap: 10px; min-width: 0; }
+.mark { font-family: var(--display); font-size: 24px; font-weight: 600; color: var(--gold); letter-spacing: 0.04em; }
+.brand-t { font-size: 11px; font-weight: 600; letter-spacing: 0.16em; text-transform: uppercase; color: var(--muted); white-space: nowrap; }
+.bar-r { margin-left: auto; display: flex; align-items: center; gap: 10px; min-width: 0; }
+.save { font-size: 12px; color: var(--muted); white-space: nowrap; }
+.save.err { color: var(--bad); font-weight: 600; }
+.me { display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 13px; min-width: 0; }
+.me span:last-child { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; max-width: 160px; }
+.av { display: inline-grid; place-items: center; width: 28px; height: 28px; border-radius: 50%; background: var(--gold-soft); color: var(--gold); font-size: 11px; font-weight: 700; letter-spacing: 0.02em; flex: none; }
+.av.lg { width: 44px; height: 44px; font-size: 15px; }
+.conn { font-size: 12px; font-weight: 600; color: var(--warn); }
+
+/* rail */
+.rail { display: flex; gap: 6px; overflow-x: auto; padding: 12px 0 4px; scrollbar-width: none; }
+.rail::-webkit-scrollbar { display: none; }
+.rail button { flex: none; display: flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 7px 12px; font-size: 13px; font-weight: 500; color: var(--body); }
+.rail button .stg { font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.rail button.cur { background: var(--sel-bg); color: var(--sel-fg); border-color: var(--sel-bg); }
+.rail button.cur .stg { color: inherit; opacity: 0.75; }
+.st { width: 8px; height: 8px; border-radius: 50%; border: 1.5px solid currentColor; opacity: 0.6; flex: none; }
+.st.part { background: linear-gradient(90deg, currentColor 50%, transparent 50%); opacity: 0.9; }
+.st.done { background: var(--good); border-color: var(--good); opacity: 1; }
+.rail button .here { font-size: 10px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; background: var(--gold-mid); color: #141A26; border-radius: 999px; padding: 1px 6px; }
+
+/* ambient */
+.ambient { display: flex; flex-direction: column; gap: 8px; padding-top: 10px; }
+.banner { display: flex; align-items: center; gap: 12px; flex-wrap: wrap; border: 1px solid var(--gold-mid); background: var(--gold-soft); border-radius: 12px; padding: 10px 14px; font-size: 14px; }
+.banner p { flex: 1 1 200px; }
+.timer { display: flex; align-items: center; justify-content: space-between; gap: 12px; background: var(--navy); color: var(--on-navy); border-radius: 12px; padding: 10px 16px; }
+.timer .tl { font-size: 12px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--navy-muted); }
+.timer .tv { font-family: var(--display); font-size: 30px; line-height: 1; font-variant-numeric: tabular-nums; color: #E0B95A; }
+
+/* buttons */
+.btn { display: inline-flex; align-items: center; justify-content: center; gap: 8px; border: 1px solid var(--sel-bg); background: var(--sel-bg); color: var(--sel-fg); border-radius: 10px; padding: 10px 16px; font-weight: 600; font-size: 15px; }
+.btn.ghost { background: transparent; color: var(--ink); border-color: var(--line); }
+.btn.sm { padding: 6px 12px; font-size: 13px; border-radius: 8px; }
+.btn.gold { background: var(--gold-mid); border-color: var(--gold-mid); color: #141A26; }
+.btn.danger { background: var(--bad); border-color: var(--bad); color: var(--surface); }
+.btn[disabled] { opacity: 0.5; cursor: default; }
+.link { background: none; border: 0; padding: 0; color: var(--gold); font-weight: 600; text-decoration: underline; text-underline-offset: 3px; }
+
+/* intro */
+.intro { display: flex; flex-direction: column; gap: 12px; padding: 22px 0 8px; }
+.intro .meta { display: flex; align-items: center; gap: 10px; flex-wrap: wrap; }
+.pill { font-size: 12px; font-weight: 600; background: var(--gold-soft); color: var(--gold); border-radius: 999px; padding: 3px 10px; }
+.intro h1 { font-size: clamp(30px, 6vw, 42px); line-height: 1.08; }
+.intro .lead { font-size: 18px; color: var(--ink); max-width: 62ch; }
+.intro .why { color: var(--body); max-width: 62ch; }
+.leave { border-left: 3px solid var(--gold-mid); padding: 4px 0 4px 14px; display: flex; flex-direction: column; gap: 2px; }
+.leave span { font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+
+/* fields */
+.fields { display: flex; flex-direction: column; gap: 18px; padding: 14px 0 8px; }
+.sec { display: flex; flex-direction: column; gap: 4px; padding-top: 14px; border-top: 1px solid var(--line); }
+.sec h2 { font-size: 24px; line-height: 1.15; }
+.q { display: flex; flex-direction: column; gap: 8px; }
+.q-h { display: flex; flex-direction: column; gap: 2px; }
+.q-l { font-weight: 600; font-size: 15px; }
+.q-hint { font-size: 13px; color: var(--muted); }
+textarea, input[type="text"], input[type="password"] { width: 100%; background: var(--surface); border: 1px solid var(--line); border-radius: 10px; padding: 11px 13px; font-size: 16px; line-height: 1.45; color: var(--ink); }
+textarea { resize: vertical; min-height: 52px; }
+textarea::placeholder, input::placeholder { color: var(--muted); opacity: 0.8; }
+textarea:focus, input:focus { border-color: var(--gold-mid); outline: none; box-shadow: 0 0 0 3px var(--gold-soft); }
+.scores { display: grid; grid-template-columns: repeat(5, minmax(0, 1fr)); gap: 8px; max-width: 360px; }
+.sc { height: 46px; border-radius: 10px; border: 1px solid var(--line); background: var(--surface); font-size: 18px; font-weight: 600; font-variant-numeric: tabular-nums; color: var(--body); }
+.sc.on, .opt.on { background: var(--sel-bg); border-color: var(--sel-bg); color: var(--sel-fg); }
+.scale-ends { display: flex; justify-content: space-between; max-width: 360px; font-size: 12px; color: var(--muted); }
+.test { display: grid; grid-template-columns: minmax(0, 1fr); gap: 8px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 14px; }
+.test .tn { font-family: var(--display); font-size: 22px; line-height: 1; }
+.opts { display: flex; flex-wrap: wrap; gap: 8px; }
+.opt { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; font-size: 14px; font-weight: 500; color: var(--body); }
+.card { background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 16px; display: flex; flex-direction: column; gap: 12px; min-width: 0; }
+.card h3 { font-family: var(--display); font-weight: 500; font-size: 24px; line-height: 1.1; }
+.draft .letter { font-family: var(--display); font-size: 34px; line-height: 1; color: var(--gold); }
+.draft .line { font-family: var(--display); font-style: italic; font-size: 22px; line-height: 1.25; }
+.crit { display: grid; grid-template-columns: minmax(0, 1fr); gap: 6px; padding-top: 10px; border-top: 1px solid var(--line); }
+.crit .cl { font-size: 14px; font-weight: 600; }
+.crit .cl span { font-weight: 400; color: var(--muted); }
+.total { font-size: 13px; font-weight: 700; color: var(--gold); letter-spacing: 0.04em; font-variant-numeric: tabular-nums; }
+.stories { display: grid; grid-template-columns: repeat(auto-fill, minmax(220px, 1fr)); gap: 10px; }
+.story { text-align: left; display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; color: var(--body); }
+.story b { color: var(--ink); font-size: 15px; }
+.story .tag { font-size: 10px; font-weight: 700; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.story.on { border: 2px solid var(--gold-mid); background: var(--gold-soft); padding: 11px 13px; }
+.story.on .tag { color: var(--gold); }
+.words { display: flex; flex-wrap: wrap; gap: 8px; }
+.w { border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 8px 14px; font-size: 15px; color: var(--body); }
+.w.always { background: var(--gold-mid); border-color: var(--gold-mid); color: #141A26; font-weight: 600; }
+.w.never { border-style: dashed; border-color: var(--bad); color: var(--bad); text-decoration: line-through; background: var(--bad-soft); }
+.legend { font-size: 12px; color: var(--muted); }
+.men { display: flex; flex-direction: column; gap: 10px; }
+.man { display: grid; grid-template-columns: 28px minmax(0, 1fr); gap: 8px 10px; align-items: start; }
+.man .n { font-family: var(--display); font-size: 22px; color: var(--gold); line-height: 1.6; }
+.man .mf { display: grid; grid-template-columns: minmax(0, 1.2fr) minmax(0, 1fr) minmax(0, 0.8fr); gap: 8px; }
+.dec { display: grid; grid-template-columns: 34px minmax(0, 1fr); gap: 4px 10px; padding: 12px 0; border-top: 1px solid var(--line); }
+.dec .n { font-family: var(--display); font-size: 24px; color: var(--gold); line-height: 1.1; }
+.dec .dt { font-weight: 600; }
+.dec .do { font-size: 12px; color: var(--muted); }
+.dec .opts { grid-column: 2; }
+.note { font-size: 13px; color: var(--muted); background: var(--sunk); border-radius: 10px; padding: 10px 12px; }
+
+/* submit bar */
+.act { position: sticky; bottom: 0; z-index: 4; background: var(--bg); border-top: 1px solid var(--line); margin-top: 12px; padding: 10px 0 calc(10px + env(safe-area-inset-bottom, 0px)); display: flex; align-items: center; gap: 12px; flex-wrap: wrap; }
+.act .info { flex: 1 1 180px; font-size: 13px; color: var(--muted); }
+.act .info b { color: var(--good); }
+.next { display: flex; justify-content: space-between; flex-wrap: wrap; gap: 12px; padding: 12px 0 0; }
+
+/* who screen */
+.who-hero { padding: 36px 0 18px; display: flex; flex-direction: column; gap: 12px; }
+.who-hero h1 { font-size: clamp(36px, 8vw, 54px); line-height: 1.02; }
+.who-hero p { color: var(--body); max-width: 56ch; }
+.people { display: grid; grid-template-columns: repeat(auto-fill, minmax(210px, 1fr)); gap: 10px; }
+.person { text-align: left; display: flex; align-items: center; gap: 12px; background: var(--surface); border: 1px solid var(--line); border-radius: 14px; padding: 14px; }
+.person b { display: block; font-size: 16px; }
+.person span.r { font-size: 13px; color: var(--muted); }
+.steps { display: grid; grid-template-columns: repeat(auto-fit, minmax(190px, 1fr)); gap: 10px; padding: 18px 0; }
+.step { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; color: var(--body); }
+.step .n { font-family: var(--display); font-size: 26px; line-height: 1; color: var(--gold); }
+.other { display: grid; grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) auto; gap: 8px; }
+
+/* room answers */
+.room { margin-top: 18px; padding-top: 18px; border-top: 3px solid var(--gold-mid); display: flex; flex-direction: column; gap: 16px; }
+.room > h2 { font-size: 28px; }
+.waiting { font-size: 14px; color: var(--muted); border: 1px dashed var(--line); border-radius: 12px; padding: 14px; margin-top: 16px; }
+
+/* compare */
+.cmp { display: flex; flex-direction: column; gap: 18px; min-width: 0; }
+.cmp h3 { font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.15; }
+.lesson { background: var(--navy); color: var(--on-navy); border-radius: 14px; padding: 16px 18px; display: flex; flex-direction: column; gap: 6px; }
+.lesson .eyebrow { color: #E0B95A; }
+.lesson p { font-family: var(--display); font-size: 21px; line-height: 1.3; }
+.lesson small { color: var(--navy-muted); font-size: 13px; }
+.scroll { overflow-x: auto; -webkit-overflow-scrolling: touch; }
+table.tbl { width: 100%; border-collapse: collapse; font-size: 14px; min-width: 560px; }
+.tbl th { text-align: left; font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--gold); padding: 8px 10px; border-bottom: 2px solid var(--line); vertical-align: bottom; }
+.tbl td { padding: 10px; border-bottom: 1px solid var(--line); vertical-align: top; color: var(--body); }
+.tbl td.lab { color: var(--ink); font-weight: 600; width: 22%; }
+.tbl td.num, .tbl th.num { text-align: right; font-variant-numeric: tabular-nums; }
+.tbl tr.top td { background: var(--gold-soft); }
+.tbl textarea, .tbl input { font-size: 14px; padding: 8px 10px; }
+.chip { display: inline-flex; align-items: center; gap: 4px; font-size: 11px; font-weight: 700; letter-spacing: 0.06em; text-transform: uppercase; border-radius: 999px; padding: 2px 8px; background: var(--sunk); color: var(--muted); white-space: nowrap; }
+.chip.good { background: var(--good-soft); color: var(--good); }
+.chip.warn { background: var(--warn-soft); color: var(--warn); }
+.chip.bad { background: var(--bad-soft); color: var(--bad); }
+.chip.gold { background: var(--gold-soft); color: var(--gold); }
+.empty { color: var(--muted); font-style: italic; }
+.agreed { border-left: 3px solid var(--good); padding-left: 10px; color: var(--ink); }
+.grid2 { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; }
+.quote { display: flex; flex-direction: column; gap: 6px; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; min-width: 0; }
+.quote p { color: var(--ink); overflow-wrap: anywhere; }
+.by { display: flex; align-items: center; gap: 8px; font-size: 12px; color: var(--muted); }
+.by .av { width: 22px; height: 22px; font-size: 9px; }
+.trk { display: grid; grid-template-columns: 150px minmax(0, 1fr) 150px; gap: 14px; align-items: center; padding: 10px 0; border-bottom: 1px solid var(--line); }
+.trk .tl b { display: block; font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.1; }
+.trk .tl span { font-size: 12px; color: var(--muted); }
+.track { position: relative; height: 60px; border-radius: 8px; background: var(--sunk); }
+.track .tick { position: absolute; top: 0; bottom: 0; width: 1px; background: var(--line); }
+.track .tick span { position: absolute; bottom: -18px; left: -4px; font-size: 10px; color: var(--muted); font-variant-numeric: tabular-nums; }
+.track .dot { position: absolute; transform: translateX(-50%); width: 24px; height: 24px; border-radius: 50%; display: grid; place-items: center; font-size: 9px; font-weight: 700; background: var(--surface); border: 1.5px solid var(--gold-mid); color: var(--gold); }
+.track .mk { position: absolute; top: -4px; bottom: -4px; width: 3px; transform: translateX(-50%); border-radius: 2px; }
+.track .mk.room { background: var(--gold-mid); }
+.track .mk.audit { background: var(--bad); }
+.trk .tv { display: flex; flex-direction: column; gap: 2px; text-align: right; font-variant-numeric: tabular-nums; font-size: 13px; color: var(--muted); }
+.trk .tv b { font-size: 20px; color: var(--ink); }
+.trk .tv .gap { color: var(--bad); font-weight: 600; }
+.keys { display: flex; flex-wrap: wrap; gap: 14px; font-size: 12px; color: var(--muted); padding-top: 12px; }
+.keys i { display: inline-block; width: 12px; height: 12px; border-radius: 3px; vertical-align: -2px; margin-right: 6px; }
+.bars { display: flex; flex-direction: column; gap: 8px; }
+.brow { display: grid; grid-template-columns: minmax(0, 220px) minmax(0, 1fr) auto; gap: 12px; align-items: center; }
+.brow .bl { font-size: 14px; font-weight: 600; color: var(--ink); }
+.brow .bl span { display: block; font-size: 11px; font-weight: 600; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); }
+.bt { height: 14px; background: var(--sunk); border-radius: 7px; overflow: hidden; }
+.bt i { display: block; height: 100%; background: var(--gold-mid); border-radius: 7px; }
+.brow .bn { font-size: 13px; color: var(--muted); font-variant-numeric: tabular-nums; display: flex; align-items: center; gap: 6px; }
+.brow.chosen .bl { color: var(--gold); }
+.wordcloud { display: flex; flex-wrap: wrap; gap: 8px; }
+.wc { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 6px 12px; font-size: 14px; }
+.wc .a { color: var(--gold); font-weight: 700; font-size: 12px; }
+.wc .x { color: var(--bad); font-weight: 700; font-size: 12px; }
+.wc.always { background: var(--gold-mid); border-color: var(--gold-mid); color: #141A26; font-weight: 600; }
+.wc.always .a, .wc.always .x { color: #141A26; }
+.wc.never { border-style: dashed; border-color: var(--bad); color: var(--bad); text-decoration: line-through; }
+.fac { border: 1px dashed var(--gold-mid); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 8px; background: var(--surface); }
+.fac > .eyebrow::before { content: "Facilitator · "; color: var(--muted); }
+.star { width: 32px; height: 32px; border-radius: 50%; border: 1px solid var(--line); background: var(--surface); font-size: 15px; color: var(--muted); }
+.star.on { background: var(--gold-mid); border-color: var(--gold-mid); color: #141A26; }
+
+/* console */
+.console { display: grid; grid-template-columns: 270px minmax(0, 1fr); gap: 28px; padding-top: 18px; }
+.side { display: flex; flex-direction: column; gap: 18px; position: sticky; top: calc(env(safe-area-inset-top, 0px) + 70px); align-self: start; }
+.side h4 { margin: 0 0 6px; font-size: 11px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--muted); }
+.plist { display: flex; flex-direction: column; gap: 6px; }
+.prow { display: grid; grid-template-columns: 28px minmax(0, 1fr) auto; gap: 10px; align-items: center; font-size: 13px; }
+.prow b { display: block; font-size: 13px; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.prow span.r { font-size: 11px; color: var(--muted); }
+.on-dot { width: 8px; height: 8px; border-radius: 50%; background: var(--line); }
+.on-dot.live { background: var(--good); box-shadow: 0 0 0 3px var(--good-soft); }
+.nav { display: flex; flex-direction: column; gap: 4px; }
+.nav button { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: 8px; align-items: center; text-align: left; border: 1px solid transparent; background: transparent; border-radius: 10px; padding: 8px 10px; font-size: 14px; color: var(--body); }
+.nav button small { display: block; font-size: 10px; letter-spacing: 0.12em; text-transform: uppercase; color: var(--muted); }
+.nav button.cur { background: var(--surface); border-color: var(--line); color: var(--ink); font-weight: 600; }
+.nav .cnt { font-size: 12px; font-variant-numeric: tabular-nums; color: var(--muted); display: flex; gap: 6px; align-items: center; }
+.clock { display: flex; align-items: baseline; gap: 10px; flex-wrap: wrap; font-size: 13px; color: var(--muted); }
+.clock b { font-family: var(--display); font-size: 22px; color: var(--ink); font-weight: 500; font-variant-numeric: tabular-nums; }
+.mhead { display: flex; flex-wrap: wrap; gap: 14px 24px; align-items: flex-end; justify-content: space-between; padding-bottom: 14px; border-bottom: 1px solid var(--line); }
+.mhead h1 { font-size: clamp(28px, 3vw, 40px); line-height: 1.05; }
+.mhead .lv { font-size: 14px; color: var(--body); max-width: 60ch; }
+.tools { display: flex; flex-wrap: wrap; gap: 8px; align-items: center; }
+.tgroup { display: inline-flex; align-items: center; gap: 4px; border: 1px solid var(--line); border-radius: 10px; padding: 3px; background: var(--surface); }
+.tgroup span { font-size: 11px; font-weight: 700; letter-spacing: 0.1em; text-transform: uppercase; color: var(--muted); padding: 0 6px; }
+.q .tgroup, .fac .tgroup { align-self: flex-start; }
+.quote .chip { align-self: flex-start; }
+.tgroup button { white-space: nowrap; border: 0; background: transparent; border-radius: 7px; padding: 5px 9px; font-size: 13px; font-weight: 600; color: var(--body); }
+.tgroup button.on { background: var(--sel-bg); color: var(--sel-fg); }
+.srow { display: flex; flex-wrap: wrap; gap: 8px; padding: 14px 0; }
+.spill { display: inline-flex; align-items: center; gap: 8px; border: 1px solid var(--line); background: var(--surface); border-radius: 999px; padding: 4px 12px 4px 4px; font-size: 13px; }
+.spill .av { width: 24px; height: 24px; font-size: 9px; }
+.hiddencard { border: 1px dashed var(--line); border-radius: 14px; padding: 28px; display: flex; flex-direction: column; gap: 10px; align-items: flex-start; }
+.hiddencard h3 { font-family: var(--display); font-weight: 500; font-size: 26px; }
+.peekbar { font-size: 12px; font-weight: 600; color: var(--warn); background: var(--warn-soft); border-radius: 8px; padding: 6px 10px; }
+.summary textarea { min-height: 460px; font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace; font-size: 13px; line-height: 1.55; }
+.gate { max-width: 420px; margin: 60px auto; display: flex; flex-direction: column; gap: 12px; }
+.gate h1 { font-size: 40px; }
+.confirm { display: flex; flex-direction: column; gap: 8px; border: 1px solid var(--bad); background: var(--bad-soft); border-radius: 10px; padding: 10px; font-size: 13px; color: var(--ink); }
+.toast { position: fixed; left: 50%; bottom: calc(18px + env(safe-area-inset-bottom, 0px)); transform: translateX(-50%); z-index: 20; background: var(--navy); color: var(--on-navy); border-radius: 10px; padding: 10px 16px; font-size: 14px; max-width: min(92vw, 420px); box-shadow: 0 8px 24px rgba(0,0,0,0.25); }
+.mine { display: flex; flex-direction: column; gap: 14px; padding-top: 18px; }
+.mine dl { display: grid; grid-template-columns: minmax(0, 200px) minmax(0, 1fr); gap: 6px 14px; margin: 0; font-size: 14px; }
+.mine dt { color: var(--muted); }
+.mine dd { margin: 0; color: var(--ink); overflow-wrap: anywhere; }
+
+.pill.line { background: transparent; border: 1px solid var(--gold-mid); color: var(--gold); }
+.howto { background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; display: flex; flex-direction: column; gap: 4px; }
+.howto p { color: var(--ink); font-size: 15px; }
+.part { display: flex; flex-direction: column; gap: 4px; padding-top: 18px; border-top: 1px solid var(--line); }
+.part h2 { font-size: 26px; line-height: 1.15; }
+.needs { display: grid; grid-template-columns: repeat(auto-fit, minmax(240px, 1fr)); gap: 12px; padding: 8px 0 4px; }
+.need { background: var(--surface); border: 1px solid var(--line); border-top: 3px solid var(--gold-mid); border-radius: 12px; padding: 14px 16px; display: flex; flex-direction: column; gap: 10px; min-width: 0; }
+.need-h { display: flex; gap: 12px; align-items: flex-start; }
+.need-h h3 { font-family: var(--display); font-weight: 500; font-size: 22px; line-height: 1.15; margin: 0; }
+.nn { flex: none; display: inline-grid; place-items: center; width: 32px; height: 32px; border-radius: 50%; background: var(--sel-bg); color: var(--sel-fg); font-family: var(--display); font-size: 17px; }
+.meter { height: 8px; border-radius: 4px; background: var(--sunk); overflow: hidden; }
+.meter i { display: block; height: 100%; background: var(--gold-mid); border-radius: 4px; }
+.out { border-top: 1px dashed var(--line); padding-top: 8px; color: var(--ink); }
+.out span { display: block; font-size: 10px; font-weight: 700; letter-spacing: 0.14em; text-transform: uppercase; color: var(--gold); }
+.plist2 { display: flex; flex-direction: column; gap: 6px; padding-top: 6px; }
+.prow2 { display: grid; grid-template-columns: 10px minmax(0, 1fr) auto; gap: 12px; align-items: center; text-align: left; background: var(--surface); border: 1px solid var(--line); border-radius: 12px; padding: 12px 14px; color: var(--body); }
+.prow2 .pt { display: flex; flex-direction: column; gap: 2px; min-width: 0; }
+.prow2 b { color: var(--ink); font-size: 15px; }
+.tl { list-style: none; margin: 0; padding: 4px 0 0; display: flex; flex-direction: column; }
+.tl li { display: grid; grid-template-columns: 110px minmax(0, 1fr); gap: 12px; padding: 10px 0; border-top: 1px solid var(--line); font-size: 14px; color: var(--body); }
+.tl li b { color: var(--gold); }
+.miss { outline: 2px solid var(--warn); outline-offset: 6px; border-radius: 10px; }
+.warnb { color: var(--warn); }
+.needs-mini { padding: 24px 0 8px; display: flex; flex-direction: column; gap: 10px; }
+.nm { display: grid; grid-template-columns: repeat(auto-fit, minmax(200px, 1fr)); gap: 12px; }
+.nm > div { display: flex; gap: 10px; align-items: flex-start; font-size: 14px; }
+.nm b { display: block; }
+.ctx summary { cursor: pointer; color: var(--gold); font-weight: 600; font-size: 13px; padding: 6px 0 2px; }
+.ctx-in { display: flex; flex-direction: column; gap: 6px; padding: 8px 0; }
+.crow { display: grid; grid-template-columns: 150px minmax(0, 1fr) auto; gap: 10px; font-size: 13px; color: var(--body); }
+.crow b { color: var(--ink); }
+.dctx { grid-column: 2; }
+.oc { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 8px; }
+.oc li { display: grid; grid-template-columns: 22px minmax(0, 1fr); gap: 8px; font-size: 14px; color: var(--body); }
+.oc li b { display: block; color: var(--ink); }
+.oc .ck { display: inline-grid; place-items: center; width: 20px; height: 20px; border-radius: 50%; background: var(--sunk); color: var(--muted); font-size: 12px; font-weight: 700; }
+.oc li.ok .ck { background: var(--good-soft); color: var(--good); }
+@media (max-width: 620px) { .crow, .tl li { grid-template-columns: minmax(0, 1fr); gap: 2px; } }
+@media (max-width: 900px) {
+  .console { grid-template-columns: minmax(0, 1fr); }
+  .side { position: static; }
+}
+@media (max-width: 620px) {
+  .man .mf { grid-template-columns: minmax(0, 1fr); }
+  .trk { grid-template-columns: minmax(0, 1fr); gap: 8px; }
+  .trk .tv { flex-direction: row; gap: 12px; text-align: left; align-items: baseline; }
+  .track { margin-bottom: 16px; }
+  .brow { grid-template-columns: minmax(0, 1fr) auto; }
+  .brow .bt { grid-column: 1 / -1; grid-row: 2; }
+  .other { grid-template-columns: minmax(0, 1fr); }
+  .mine dl { grid-template-columns: minmax(0, 1fr); }
+  .brand-t { display: none; }
+}
+@media (prefers-reduced-motion: no-preference) {
+  .sc, .opt, .w, .story, .rail button { transition: background-color 120ms ease, border-color 120ms ease, color 120ms ease; }
+}
+</style>
+</head>
+<body>
+
+<div id="app"><p class="wrap muted" style="padding-top:40px">Opening the TBR live workbook…</p></div>
+<div id="toast" class="toast" role="status" aria-live="polite" hidden></div>
+
+<script>
+(function () {
+  'use strict';
+
+  // ------------------------------------------------------------------
+  // Content: the six workbook pages, in the order of the session deck
+  // ------------------------------------------------------------------
+  var ROSTER = [ // speaking order: Brand Manager first, MD/CEO last
+    { id: 'benedict', name: 'Otunwa Benedict', role: 'Brand Manager' },
+    { id: 'oluwatosin', name: 'Oluwatosin Damilola', role: 'General Manager' },
+    { id: 'shedrack', name: 'Shedrack Hazoume', role: 'MD/CEO' }
+  ];
+  var AUDIT = { known: 1.3, trusted: 2.5, wanted: 3.0, easy: 2.0, overall: 2.0 };
+  var TESTS = [
+    { id: 'known', t: 'Known', q: 'Did he find TBR easily?' },
+    { id: 'trusted', t: 'Trusted', q: 'Did what he found make him trust TBR?' },
+    { id: 'wanted', t: 'Wanted', q: 'Did it make him want TBR, at TBR’s prices?' },
+    { id: 'easy', t: 'Easy', q: 'Could he book in one step?' }
+  ];
+  var FACTS = [
+    { id: 'fact_years', t: 'Years in business', h: 'The founding year is best: “Since 20__”' },
+    { id: 'fact_places', t: 'Countries and cities served', h: 'Name them' },
+    { id: 'fact_where', t: 'Where to find TBR in each city', h: 'Showroom, factory or home visit; one phone number per city' },
+    { id: 'fact_founder', t: 'The founder’s story in one sentence', h: 'Start from: a man who could not find clothes that fit, and trained at the Savile Row Bespoke Academy' }
+  ];
+  var NAMES = [ { id: 'tbr', t: 'TBR' }, { id: 'hazoume', t: 'Hazoumé' }, { id: 'maestro', t: 'TBR Maestro' }, { id: 'elite', t: 'Elite Club' } ];
+  var ROLES = [ { id: 'lead', t: 'Lead now' }, { id: 'support', t: 'Support TBR' }, { id: 'pause', t: 'Pause for now' } ];
+  var DRAFTS = [
+    { id: 'A', line: 'Savile Row-trained tailoring that comes to you.', note: 'Leads with craft and convenience' },
+    { id: 'B', line: 'Celebrating men of consequence, one fitting at a time.', note: 'Leads with meaning' },
+    { id: 'C', line: 'The quiet statement, made to measure.', note: 'Leads with the client' }
+  ];
+  var CRIT = [
+    { id: 'simple', t: 'Simple', q: 'Could a client repeat it to a friend?' },
+    { id: 'specific', t: 'Specific', q: 'Is it TBR’s alone? 5 means no rival could say it.' },
+    { id: 'true', t: 'True', q: 'Does TBR deliver it every time?' }
+  ];
+  var CHOICES = [ { id: 'A', t: 'A' }, { id: 'B', t: 'B' }, { id: 'C', t: 'C' }, { id: 'own', t: 'My own line' }, { id: 'blend', t: 'A blend' } ];
+  var STORIES = [
+    { id: 'celebrating', t: 'Celebrating men', d: 'TBR’s three-year goal, which no rival owns: a yearly Men’s Day campaign, portraits of respected men.', test: 'Wanted' },
+    { id: 'worth', t: 'Worth the price', d: 'Where the cloth comes from, the hours of handwork, the fitting stages.', test: 'Wanted' },
+    { id: 'come', t: 'We come to you', d: 'A day with a TBR consultant on a home or office visit.', test: 'Easy' },
+    { id: 'fit', t: 'The perfect fit', d: 'The founding story, before-and-after fittings, a fit guide for tall and broad men.', test: 'Wanted' },
+    { id: 'clients', t: 'Our clients', d: 'One-minute stories from the right kind of man, shared with his permission.', test: 'Trusted' },
+    { id: 'cities', t: 'Our cities', d: 'City pages, and posts in French for Abidjan and Dakar.', test: 'Known' }
+  ];
+  var TONE = ['assured', 'discreet', 'regal', 'warm', 'precise', 'generous', 'understated', 'confident', 'celebratory', 'rooted', 'modern', 'playful', 'loud', 'flashy'];
+  var CHANNELS = [ { id: 'instagram', t: 'Instagram' }, { id: 'facebook', t: 'Facebook' }, { id: 'linkedin', t: 'LinkedIn' }, { id: 'whatsapp', t: 'WhatsApp status' }, { id: 'website', t: 'The website' } ];
+  var GO = [ { id: 'yes', t: 'Yes, launch on Thursday' }, { id: 'notyet', t: 'Not yet' } ];
+  var VIEWS = [ { id: 'yes', t: 'Yes' }, { id: 'no', t: 'No' }, { id: 'notyet', t: 'Not yet' } ];
+  var RHYTHM = [ { id: 'weekly', t: 'Weekly, Fridays' }, { id: 'fortnightly', t: 'Every two weeks' } ];
+  var DECISIONS = [
+    { id: 'd1', t: 'Approve the week-one fixes, starting Monday 16 November', owner: 'General Manager' },
+    { id: 'd2', t: 'The TBR fact sheet: one version of the story', owner: 'MD/CEO' },
+    { id: 'd3', t: 'A role for each brand name: lead, support or pause', owner: 'MD/CEO' },
+    { id: 'd4', t: 'The promise to build on, and three tone words', owner: 'MD/CEO' },
+    { id: 'd5', t: 'The TBR man and three stories for 90 days', owner: 'Brand Manager' },
+    { id: 'd6', t: 'Launch “celebrating men” on Thursday 19 November', owner: 'MD/CEO' },
+    { id: 'd7', t: 'The six-week plan and review rhythm, no ads before the fixes, the PR priority, the Day-30 date', owner: 'General Manager' }
+  ];
+  var PAGES = [
+    { id: 'ex1', short: 'Ex 1', no: 'Exercise 1', stage: 'Measure', mins: '8 min', slides: 'Slide 4', feeds: ['plan'], tip: 'Be honest, not kind. Score what a stranger would see in 60 seconds, not what you know about TBR.', title: 'The 60-second phone test',
+      lead: 'A friend has just recommended TBR. You have never met us. Look TBR up on your phone, as he would.',
+      why: 'Referrals built TBR. Before a referred man calls, he checks TBR on his phone. What you see now is what he sees every week.',
+      leave: 'Three surprises on the flipchart, in your words.' },
+    { id: 'ex2', short: 'Ex 2', no: 'Exercise 2', stage: 'Cut', mins: '14 min', slides: 'Slides 12–13', feeds: ['identity'], tip: 'Write the exact fact you could prove to a journalist. Not sure? Write your best guess with a question mark; the MD/CEO confirms it by Friday.', title: 'The TBR fact sheet and the brand names',
+      lead: 'Agree one version of TBR’s own facts, told the same way everywhere. Then give each brand name one clear role.',
+      why: 'A careful buyer who finds several versions of the same facts doubts all of them. Today he can find four.',
+      leave: 'Decision 2, the fact sheet, and Decision 3, a role for each name. Where answers differ, the MD/CEO decides.',
+      lesson: 'A premium brand cannot have several versions of its own facts. When facts disagree, a careful buyer doubts all of them.' },
+    { id: 'ex3', short: 'Ex 3', no: 'Exercise 3', stage: 'Cut', mins: '7 min', slides: 'Slides 14–15', feeds: ['identity'], tip: 'Score fast; your first instinct is fine. A blend of two drafts is welcome. Do not polish the words today.', title: 'Choose the promise',
+      lead: 'Choose the one sentence that every post, page, fitting and press pitch must prove.',
+      why: 'TBR’s edge is a combination no rival has: Savile Row-trained craft, a tailor who comes to you, and a brand that celebrates men.',
+      leave: 'Decision 4, the working promise. The tone words are added in Exercise 4.',
+      lesson: 'A rival can copy one of TBR’s strengths. Not all three together: Savile Row-trained craft, we come to you, celebrating men.' },
+    { id: 'ex4', short: 'Ex 4', no: 'Exercise 4', stage: 'Fit', mins: '20 min', slides: 'Slides 17–19', feeds: ['identity', 'blueprint'], tip: 'Be specific. Picture a real client you could name, not “everyone with money”. Choose exactly three stories, three places and three words each way.', title: 'The TBR man, three stories and the tone',
+      lead: 'Agree the one man TBR is built for, the stories that show him why TBR is worth the price, and how TBR sounds.',
+      why: 'Your words, from your form: “A high-profile individual who wants to make a quiet statement with his presence.”',
+      leave: 'Decision 5, the TBR man and three stories, and the tone words for Decision 4.',
+      lesson: 'Respected men over loud influencers. Business press over gossip blogs. Private events over mass promotions.' },
+    { id: 'ex5', short: 'Ex 5', no: 'Exercise 5', stage: 'Finish', mins: '8 min', slides: 'Slide 21', feeds: ['blueprint', 'plan'], tip: 'Name real men you could call this week, and one owner. Done on Thursday beats perfect next month.', title: 'The Men’s Day launch',
+      lead: 'Launch “celebrating men” on International Men’s Day, Thursday 19 November, one week from today.',
+      why: 'No rival owns this idea. Last year’s Men’s Day conversations reached 24 and 40 views as long videos. The idea was right; the format hid it.',
+      leave: 'Decision 6, with the men, the message, the channels and one owner.',
+      lesson: 'Short clips, a founder message and client portraits travel further than long videos. Seven days is tight: the minimum is the message, three portraits and two clips.' },
+    { id: 'dec', short: 'Decisions', no: 'Page 6', stage: 'Finish', mins: '6 min', slides: 'Slides 20–28', feeds: ['plan', 'blueprint'], tip: 'Give your honest view on each decision. “Not yet” is a good answer when it comes with a name and a date. Then commit to one action of your own.', title: 'The decision page',
+      lead: 'Seven decisions before we leave. Mark your view on each. The MD/CEO decides.',
+      why: 'A “not yet” counts when it has a name and a date.',
+      leave: 'Seven decisions with owners, and one action of your own this week.',
+      lesson: 'An open question with an owner and a date is better than a vague yes.' }
+  ];
+  var REQ = {
+    ex1: ['saw_google', 'saw_instagram', 'saw_booking', 'score_known', 'score_trusted', 'score_wanted', 'score_easy', 'surprise'],
+    ex2: ['fact_years', 'fact_places', 'fact_where', 'fact_founder', 'names.tbr.role', 'names.hazoume.role', 'names.maestro.role', 'names.elite.role'],
+    ex3: ['promise.A.simple', 'promise.A.specific', 'promise.A.true', 'promise.B.simple', 'promise.B.specific', 'promise.B.true', 'promise.C.simple', 'promise.C.specific', 'promise.C.true', 'choice'],
+    ex4: ['man_describe', 'man_proof', 'man_trust', 'stories', 'places', 'tone'],
+    ex5: ['men.0.name', 'founder_line', 'channels', 'owner', 'go'],
+    dec: ['views.d1', 'views.d2', 'views.d3', 'views.d4', 'views.d5', 'views.d6', 'views.d7', 'action.what']
+  };
+  var PLACES = [
+    { id: 'instagram', t: 'Instagram', d: 'The shop window he checks before he calls' },
+    { id: 'whatsapp', t: 'WhatsApp', d: 'The front door: one tap from every page and post' },
+    { id: 'google', t: 'Google search', d: '“Bespoke suits Lagos”, “groomsmen agbada”' },
+    { id: 'maps', t: 'Google Maps', d: 'A verified listing in every city' },
+    { id: 'linkedin', t: 'LinkedIn', d: 'Where executives look up the founder' },
+    { id: 'press', t: 'Press and private events', d: 'Business titles and private rooms' }
+  ];
+  var NAME_NOTES = {
+    tbr: 'The house: made-to-measure menswear and home fittings. The name clients know.',
+    hazoume: 'Ready-to-wear. No products online yet.',
+    maestro: 'Role unclear: shares the website, with nothing to say how it differs.',
+    elite: 'Members: planned as a members’ programme with its own events.'
+  };
+  var FIXES = [
+    ['Days 1–3', 'A real booking form and a WhatsApp button on every page', 'General Manager'],
+    ['Days 1–2', 'Real client quotes and videos replace the “John Doe” reviews', 'Brand Manager'],
+    ['Days 1–5', 'Fix the last old Instagram links: contact page and press', 'Brand Manager'],
+    ['Days 2–5', 'Today’s fact sheet, published and used everywhere', 'MD/CEO'],
+    ['Days 2–6', 'Business basics: company email, one number per city, policies', 'General Manager'],
+    ['Days 3–7', 'Start measuring visits, booking clicks and WhatsApp chats', 'Cerebre']
+  ];
+  var WEEKS = [
+    ['Week 1 · 16–20 Nov', 'Fix', 'Booking and WhatsApp, real reviews, one story, the basics. Men’s Day on Thursday.'],
+    ['Week 2 · 23–27 Nov', 'Grow', 'Instagram refresh; past clients asked to follow, review and refer; Google Maps.'],
+    ['Week 3 · 30 Nov–4 Dec', 'Be seen', 'Press pitches, the founder on LinkedIn, four new website pages.'],
+    ['Week 4 · 7–11 Dec', 'Convert', 'WhatsApp ad test, ₦1.5M–₦2.5M; groomsmen offer online.'],
+    ['Weeks 5–6 · 14–24 Dec', 'Scale', 'The December peak: more of what the ad test proved.']
+  ];
+  var NEXT = [
+    ['Mon 16 Nov', 'Written summary of today’s decisions; week-one fixes start'],
+    ['Thu 19 Nov', '“Celebrating men” goes live on International Men’s Day'],
+    ['Fri 20 Nov', 'First weekly review, 45 minutes, TBR and Cerebre together'],
+    ['Fri 27 Nov', 'The TBR Brand Platform, for sign-off'],
+    ['Wed 16 Dec', 'Day-30 board review and the 12-month blueprint']
+  ];
+  var NEEDS = [
+    { id: 'identity', n: '1', t: 'A clear brand identity', short: 'Brand identity', d: 'To crystallise our positioning, messaging and tone of voice',
+      out: 'The TBR Brand Platform, for sign-off on Friday 27 November', pages: ['ex2', 'ex3', 'ex4'],
+      fields: [['ex2', 'fact_years'], ['ex2', 'fact_places'], ['ex2', 'fact_where'], ['ex2', 'fact_founder'], ['ex2', 'names.tbr.role'], ['ex2', 'names.hazoume.role'], ['ex2', 'names.maestro.role'], ['ex2', 'names.elite.role'], ['ex3', 'choice'], ['ex4', 'man_describe'], ['ex4', 'man_proof'], ['ex4', 'man_trust'], ['ex4', 'stories'], ['ex4', 'tone']],
+      keys: { ex2: ['fact_years', 'fact_places', 'fact_where', 'fact_founder', 'names'], ex3: ['promise', 'own_line', 'choice', 'blend', 'change'], ex4: ['man_describe', 'man_proof', 'man_trust', 'stories', 'tone_always', 'tone_never'] } },
+    { id: 'blueprint', n: '2', t: 'A one-year blueprint', short: 'One-year blueprint', d: 'Market presence, audience engagement and our PR roadmap',
+      out: 'The 12-month blueprint: draft on 4 December, approved at the Day-30 review', pages: ['ex4', 'ex5', 'dec'],
+      fields: [['ex4', 'places'], ['ex4', 'first_piece'], ['ex5', 'men.0.name'], ['ex5', 'founder_line'], ['ex5', 'channels'], ['dec', 'pr']],
+      keys: { ex4: ['places', 'first_piece'], ex5: ['men', 'founder_line', 'channels'], dec: ['pr'] } },
+    { id: 'plan', n: '3', t: 'A 30-day action plan', short: '30-day plan', d: 'Four to six weeks, with weekly or bi-weekly reviews',
+      out: 'Six weeks of action, reviewed every Friday from 20 November', pages: ['ex1', 'ex5', 'dec'],
+      fields: [['ex1', 'score_known'], ['ex1', 'score_trusted'], ['ex1', 'score_wanted'], ['ex1', 'score_easy'], ['ex1', 'surprise'], ['ex5', 'owner'], ['ex5', 'go'], ['dec', 'views.d1'], ['dec', 'views.d6'], ['dec', 'views.d7'], ['dec', 'rhythm'], ['dec', 'action.what']],
+      keys: { ex1: ['saw_google', 'saw_instagram', 'saw_booking', 'scores', 'surprise'], ex5: ['owner', 'go', 'go_if'], dec: ['views', 'rhythm', 'day30', 'action', 'parking'] } }
+  ];
+  var SCHEDULE = [
+    [0, 'Opening'], [10, 'Exercise 1 · phone test'], [18, 'Measure · the findings'], [35, 'Exercise 2 · facts and names'],
+    [49, 'What sets TBR apart'], [53, 'Exercise 3 · the promise'], [60, 'Break'], [65, 'Exercise 4 · the TBR man'],
+    [85, 'Week 1 · fix first'], [89, 'Exercise 5 · Men’s Day'], [97, 'The plan and success'], [112, 'Decisions'], [118, 'Close'], [120, 'Over time']
+  ];
+
+  // ------------------------------------------------------------------
+  // Utilities
+  // ------------------------------------------------------------------
+  function $(s, el) { return (el || document).querySelector(s); }
+  function $$(s, el) { return Array.prototype.slice.call((el || document).querySelectorAll(s)); }
+  function esc(s) { return String(s == null ? '' : s).replace(/[&<>"']/g, function (c) { return { '&': '&amp;', '<': '&lt;', '>': '&gt;', '"': '&quot;', "'": '&#39;' }[c]; }); }
+  function nl(s) { return esc(s).replace(/\n/g, '<br>'); }
+  function getPath(o, p) { return String(p).split('.').reduce(function (a, k) { return a == null ? undefined : a[k]; }, o); }
+  function setPath(o, p, v) {
+    var ks = String(p).split('.'), t = o;
+    for (var i = 0; i < ks.length - 1; i++) {
+      if (t[ks[i]] == null || typeof t[ks[i]] !== 'object' || Array.isArray(t[ks[i]])) t[ks[i]] = {};
+      t = t[ks[i]];
+    }
+    var k = ks[ks.length - 1];
+    if (v === undefined || v === null || v === '') delete t[k]; else t[k] = v;
+  }
+  function isFilled(v) {
+    if (v == null) return false;
+    if (typeof v === 'string') return v.trim() !== '';
+    if (Array.isArray(v)) return v.length > 0;
+    if (typeof v === 'object') return Object.keys(v).length > 0;
+    return true;
+  }
+  function merge(t, p) {
+    Object.keys(p).forEach(function (k) {
+      var v = p[k];
+      if (v === null) { delete t[k]; return; }
+      if (typeof v === 'object' && !Array.isArray(v) && t[k] && typeof t[k] === 'object' && !Array.isArray(t[k])) merge(t[k], v);
+      else t[k] = (typeof v === 'object' && v !== null) ? JSON.parse(JSON.stringify(v)) : v;
+    });
+    return t;
+  }
+  function patchAt(p, v) {
+    var o = {}, t = o, ks = String(p).split('.');
+    ks.forEach(function (k, i) { if (i === ks.length - 1) t[k] = (v === undefined ? null : v); else { t[k] = {}; t = t[k]; } });
+    return o;
+  }
+  function initials(n) { return String(n || '?').split(/\s+/).filter(Boolean).slice(0, 2).map(function (w) { return w.charAt(0).toUpperCase(); }).join(''); }
+  function mean(a) { return a.length ? a.reduce(function (x, y) { return x + y; }, 0) / a.length : null; }
+  function f1(n) { return (Math.round(n * 10) / 10).toFixed(1); }
+  function norm(s) { return String(s || '').toLowerCase().replace(/[^a-z0-9]+/g, ' ').trim(); }
+  function slug(s) { return String(s || '').toLowerCase().normalize('NFKD').replace(/[^a-z0-9]+/g, '-').replace(/^-+|-+$/g, '').slice(0, 30); }
+  function pageById(id) { return PAGES.filter(function (p) { return p.id === id; })[0]; }
+  function needById(id) { return NEEDS.filter(function (n) { return n.id === id; })[0]; }
+  function labelOf(list, id) { var x = list.filter(function (o) { return o.id === id; })[0]; return x ? x.t : (id || ''); }
+  function order(pid) { for (var i = 0; i < ROSTER.length; i++) if (ROSTER[i].id === pid) return i; return 50; }
+  function errMsg(e) { return (e && e.message) ? e.message : String(e || 'Something went wrong'); }
+  var store = {
+    get: function (k, d) { try { var v = localStorage.getItem(k); return v == null ? d : JSON.parse(v); } catch (e) { return d; } },
+    set: function (k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} },
+    del: function (k) { try { localStorage.removeItem(k); } catch (e) {} }
+  };
+  var toastTimer = null;
+  function toast(msg) {
+    var t = $('#toast'); t.textContent = msg; t.hidden = false;
+    clearTimeout(toastTimer); toastTimer = setTimeout(function () { t.hidden = true; }, 2600);
+  }
+  var htmlCache = {};
+  function setHtml(el, html) {
+    if (!el) return false;
+    var k = el.id || '';
+    if (k && htmlCache[k] === html && el.innerHTML !== '') return false;
+    if (k) htmlCache[k] = html;
+    var sl = el.scrollLeft; el.innerHTML = html; if (sl) el.scrollLeft = sl;
+    return true;
+  }
+  function autoGrow(el) { if (el && el.tagName === 'TEXTAREA') { el.style.height = 'auto'; el.style.height = Math.min(el.scrollHeight + 2, 520) + 'px'; } }
+  function copyText(text, ta) {
+    function fallback() { if (ta) { ta.focus(); ta.select(); toast('Selected. Press Ctrl+C or Cmd+C to copy.'); } else toast('Copy is not available here.'); }
+    try {
+      if (navigator.clipboard && navigator.clipboard.writeText) navigator.clipboard.writeText(text).then(function () { toast('Copied'); }, fallback);
+      else fallback();
+    } catch (e) { fallback(); }
+  }
+
+  // ------------------------------------------------------------------
+  // Backend: Google Apps Script when served by it; the Cerebre Plus proxy
+  // (app/api/tbr-form/route.ts) when hosted at /tbr-form;
+  // an in-browser preview otherwise (e.g. the file opened locally)
+  // ------------------------------------------------------------------
+  var GAS = !!(window.google && google.script && google.script.run);
+  var API_URL = !GAS && location.protocol.indexOf('http') === 0 && location.pathname.indexOf('/tbr-form') === 0 ? '/api/tbr-form' : '';
+  var LIVE = GAS || !!API_URL;
+  var DEMO_PIN = 'demo';
+  var Demo = {
+    key: 'tbr-live-demo-v1', mem: null,
+    load: function () {
+      try { var v = localStorage.getItem(this.key); if (v) return JSON.parse(v); } catch (e) {}
+      return this.mem ? JSON.parse(JSON.stringify(this.mem)) : { answers: {}, board: {}, presence: {} };
+    },
+    save: function (db) { this.mem = db; try { localStorage.setItem(this.key, JSON.stringify(db)); } catch (e) {} },
+    api: function (req) {
+      var db = this.load(), now = Date.now(), fac = req.pin === DEMO_PIN, out;
+      if (req.op === 'state') {
+        if (req.person) db.presence[req.person] = { name: req.name, role: req.role, page: req.page, view: req.view, at: now };
+        var rev = db.board.revealed || {};
+        var all = Object.keys(db.answers).map(function (k) { return db.answers[k]; });
+        out = { now: now, facilitator: fac, board: db.board, presence: db.presence,
+          status: all.map(function (a) { return { person: a.person, name: a.name, role: a.role, page: a.page, submitted: a.submitted, updated: a.updated }; }),
+          answers: all.filter(function (a) { return fac || a.person === req.person || rev[a.page] === true; }) };
+      } else if (req.op === 'save') {
+        db.answers[req.person + '|' + req.page] = { person: req.person, name: req.name, role: req.role, page: req.page, submitted: !!req.submitted, updated: now, data: req.data || {} };
+        out = { ok: true, updated: now };
+      } else if (req.op === 'board') {
+        if (!fac) return Promise.reject(new Error('Wrong facilitator PIN.'));
+        merge(db.board, req.patch || {}); db.board.updatedAt = now; out = { ok: true, board: db.board };
+      } else if (req.op === 'summary') {
+        if (!fac) return Promise.reject(new Error('Wrong facilitator PIN.'));
+        db.summary = String(req.text || ''); out = { ok: true };
+      } else if (req.op === 'pin') {
+        out = { ok: fac };
+      } else if (req.op === 'reset') {
+        if (!fac) return Promise.reject(new Error('Wrong facilitator PIN.'));
+        db = { answers: {}, board: { resetAt: now }, presence: {} }; out = { ok: true };
+      }
+      this.save(db);
+      return new Promise(function (res) { setTimeout(function () { res(JSON.parse(JSON.stringify(out))); }, 90); });
+    }
+  };
+  function api(req) {
+    if (!LIVE) return Demo.api(req);
+    if (!GAS) {
+      return fetch(API_URL, { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(req), cache: 'no-store' })
+        .then(function (res) { return res.json().catch(function () { return { ok: false, error: 'The workbook server did not answer (' + res.status + ').' }; }); })
+        .then(function (j) { if (!j || j.ok !== true) throw new Error((j && j.error) || 'Something went wrong'); return j.result; });
+    }
+    return new Promise(function (res, rej) {
+      google.script.run.withSuccessHandler(res).withFailureHandler(function (e) { rej(e instanceof Error ? e : new Error(errMsg(e))); }).api(req);
+    });
+  }
+
+  // ------------------------------------------------------------------
+  // State
+  // ------------------------------------------------------------------
+  var S = {
+    view: 'participant', me: null, page: 'ex1', mine: {}, mineAt: 0, dirty: {}, answers: [], status: [], board: {}, presence: {},
+    offset: 0, pin: '', fac: false, follow: true, lastNow: undefined, loaded: false, peek: {}, bpage: 'ex1',
+    askSubmit: null, confirmReset: false, lastMain: '', lastRoom: '', fails: 0, saveState: 'idle', checkedUploads: false, pend: []
+  };
+  function serverNow() { return Date.now() + S.offset; }
+  function D() { return S.mine[S.page] || {}; }
+  function backupKey() { return 'tbr-live-mine-' + (S.me ? S.me.id : 'none'); }
+  function backup() { S.mineAt = Date.now(); store.set(backupKey(), { at: S.mineAt, mine: S.mine }); }
+
+  // ------------------------------------------------------------------
+  // Boot
+  // ------------------------------------------------------------------
+  function boot() {
+    if (GAS && google.script.url && google.script.url.getLocation) {
+      google.script.url.getLocation(function (loc) { start((loc && loc.parameter) || {}); });
+    } else {
+      var h = (location.hash || '').replace('#', ''), params = {};
+      try { new URLSearchParams(location.search).forEach(function (v, k) { params[k] = v; }); } catch (e) {}
+      if (h === 'board') params.view = 'board';
+      else if (h.indexOf('p-') === 0) params.p = h.slice(2);
+      start(params);
+    }
+  }
+  function start(params) {
+    S.view = params.view === 'board' ? 'board' : 'participant';
+    S.loaded = false; S.lastMain = ''; S.lastRoom = ''; S.lastNow = undefined; S.checkedUploads = false;
+    if (S.view === 'board') {
+      S.pin = LIVE ? store.get('tbr-live-pin', '') : DEMO_PIN;
+      S.bpage = store.get('tbr-live-bpage', 'ex1');
+      S.me = null;
+    } else {
+      S.pin = '';
+      var fromUrl = params.p ? ROSTER.filter(function (r) { return r.id === params.p; })[0] : null;
+      S.me = fromUrl || store.get('tbr-live-me', null);
+      if (fromUrl) store.set('tbr-live-me', fromUrl);
+      loadBackup();
+      S.page = store.get('tbr-live-page', 'home');
+      if (!pageById(S.page) && S.page !== 'mine' && S.page !== 'home') S.page = 'home';
+    }
+    renderLoading();
+    poll();
+  }
+  function loadBackup() {
+    S.mine = {}; S.mineAt = 0; S.dirty = {};
+    if (!S.me) return;
+    var b = store.get(backupKey(), null);
+    if (b && b.mine) { S.mine = b.mine; S.mineAt = b.at || 0; }
+  }
+
+  // ------------------------------------------------------------------
+  // Polling and saving
+  // ------------------------------------------------------------------
+  var pollTimer = null;
+  function poll() {
+    clearTimeout(pollTimer);
+    var req = { op: 'state', view: S.view, pin: S.pin, page: S.view === 'board' ? S.bpage : S.page };
+    if (S.view === 'participant' && S.me) { req.person = S.me.id; req.name = S.me.name; req.role = S.me.role; }
+    api(req).then(function (r) { S.fails = 0; applyState(r); }, function () { S.fails++; renderConn(); })
+      .then(function () { pollTimer = setTimeout(poll, document.hidden ? 10000 : (S.view === 'board' ? 3000 : 3500)); });
+  }
+  document.addEventListener('visibilitychange', function () { if (!document.hidden) poll(); });
+
+  function applyState(r) {
+    S.offset = (r.now || Date.now()) - Date.now();
+    S.fac = !!r.facilitator;
+    S.board = r.board || {};
+    S.pend.forEach(function (rec) { if (rec.p) merge(S.board, JSON.parse(JSON.stringify(rec.p))); });
+    S.presence = r.presence || {};
+    S.status = r.status || [];
+    S.answers = r.answers || [];
+    var rerenderPage = false;
+    if (S.view === 'participant' && S.me) {
+      if (S.board.resetAt && S.mineAt && S.mineAt < S.board.resetAt) { S.mine = {}; S.dirty = {}; backup(); rerenderPage = true; }
+      S.answers.forEach(function (a) {
+        if (a.person !== S.me.id) return;
+        if (!isFilled(S.mine[a.page])) { S.mine[a.page] = a.data || {}; if (a.page === S.page) rerenderPage = true; }
+      });
+      if (!S.checkedUploads) {
+        S.checkedUploads = true;
+        Object.keys(S.mine).forEach(function (p) {
+          var srv = S.status.filter(function (x) { return x.person === S.me.id && x.page === p; })[0];
+          var local = S.mine[p] || {};
+          if (isFilled(local) && (!srv || (srv.updated || 0) < (local._updated || 0) - 2000)) S.dirty[p] = true;
+        });
+        if (Object.keys(S.dirty).some(function (k) { return S.dirty[k]; })) scheduleSave();
+      }
+      var now = S.board.now || null;
+      if (now !== S.lastNow) {
+        S.lastNow = now;
+        if (now && S.follow && now !== S.page && pageById(now)) { S.page = now; store.set('tbr-live-page', now); rerenderPage = true; if (S.loaded) toast('The room moved to ' + pageById(now).no + '.'); }
+      }
+    }
+    if (!S.loaded) { S.loaded = true; render(); return; }
+    if (rerenderPage && S.view === 'participant') renderParticipant(); else update();
+  }
+
+  var saveTimer = null;
+  function scheduleSave(fast) { clearTimeout(saveTimer); setSave('pending'); saveTimer = setTimeout(flush, fast ? 50 : 900); }
+  function flush() {
+    if (!S.me) return;
+    var pages = Object.keys(S.dirty).filter(function (p) { return S.dirty[p]; });
+    if (!pages.length) { setSave('saved'); return; }
+    var p = pages[0], d = S.mine[p] || {};
+    S.dirty[p] = false; setSave('saving');
+    api({ op: 'save', person: S.me.id, name: S.me.name, role: S.me.role, page: p, data: d, submitted: !!d._submitted, readable: readable(p, d) })
+      .then(function () {
+        var st = S.status.filter(function (x) { return x.person === S.me.id && x.page === p; })[0];
+        if (st) { st.submitted = !!d._submitted; st.updated = serverNow(); } else S.status.push({ person: S.me.id, name: S.me.name, role: S.me.role, page: p, submitted: !!d._submitted, updated: serverNow() });
+        if (Object.keys(S.dirty).some(function (k) { return S.dirty[k]; })) flush(); else setSave('saved');
+      }, function (e) {
+        S.dirty[p] = true; setSave('error', errMsg(e));
+        clearTimeout(saveTimer); saveTimer = setTimeout(flush, 4000);
+      });
+  }
+  function setSave(st, msg) {
+    S.saveState = st;
+    var el = $('#saveState'); if (!el) return;
+    el.className = 'save' + (st === 'error' ? ' err' : '');
+    el.textContent = st === 'saving' || st === 'pending' ? 'Saving…' : st === 'saved' ? 'Saved' : st === 'error' ? 'Not saved yet · retrying' : '';
+    if (st === 'error' && msg) el.title = msg;
+  }
+  function setField(p, v) {
+    if (!S.me || !pageById(S.page)) return;
+    var d = S.mine[S.page] || (S.mine[S.page] = {});
+    setPath(d, p, v); d._updated = Date.now();
+    var mf = document.querySelector('[data-f="' + p + '"]'), mb = mf && mf.closest('.miss'); if (mb) mb.classList.remove('miss');
+    S.dirty[S.page] = true; backup(); scheduleSave();
+    refreshControls(); renderRail(); renderAct();
+  }
+
+  // ------------------------------------------------------------------
+  // Rendering: shared
+  // ------------------------------------------------------------------
+  function renderLoading() { $('#app').innerHTML = demoStrip() + '<p class="wrap muted" style="padding-top:40px">Opening the TBR live workbook…</p>'; }
+  function render() {
+    if (S.view === 'board') renderBoard();
+    else if (!S.me) renderWho();
+    else renderParticipant();
+  }
+  function update() {
+    if (S.view === 'board') { if (S.fac || !LIVE) { renderSide(); renderClock(); renderMain(false); } }
+    else if (S.me) { renderRail(); renderAmbient(); renderRoom(false); renderAct(); renderConn(); }
+  }
+  function demoStrip() {
+    if (LIVE) return '';
+    return '<div class="demo"><div class="demo-in"><b>Preview</b><span class="sp">Answers stay in this browser only. For the session, use the Google Apps Script links.</span>' +
+      '<button data-act="demo-view" data-v="participant" class="' + (S.view === 'participant' ? 'on' : '') + '">Participant</button>' +
+      '<button data-act="demo-view" data-v="board" class="' + (S.view === 'board' ? 'on' : '') + '">Facilitator dashboard</button>' +
+      '<button data-act="demo-fill">Fill sample answers</button><button data-act="demo-clear">Clear preview</button></div></div>';
+  }
+  function renderConn() {
+    var el = $('#conn'); if (!el) return;
+    el.textContent = S.fails >= 2 ? 'Reconnecting…' : '';
+  }
+  function who(name, sz) { return '<span class="av' + (sz ? ' ' + sz : '') + '" aria-hidden="true">' + esc(initials(name)) + '</span>'; }
+
+  // ------------------------------------------------------------------
+  // Participant: choose who you are
+  // ------------------------------------------------------------------
+  function renderWho() {
+    var cards = ROSTER.map(function (r) {
+      return '<button class="person" data-act="pick" data-id="' + r.id + '">' + who(r.name, 'lg') + '<span><b>' + esc(r.name) + '</b><span class="r">' + esc(r.role) + '</span></span></button>';
+    }).join('');
+    $('#app').innerHTML = demoStrip() +
+      '<header class="bar"><div class="bar-in wide"><div class="brand"><span class="mark">TBR</span><span class="brand-t">Live workbook</span></div></div></header>' +
+      '<main class="wrap"><section class="who-hero"><p class="eyebrow">TBR Africa · Brand workshop · Thursday 12 November, 1:00 PM</p>' +
+      '<h1>From well-made to well-known.</h1><p>Your live workbook for this afternoon. You write first, then we talk. Your answers stay private until the facilitator opens them to the room.</p></section>' +
+      '<p class="q-l" style="padding-bottom:8px">Who are you?</p><div class="people">' + cards + '</div>' +
+      '<details style="padding-top:12px"><summary class="small muted" style="cursor:pointer">Someone else from TBR is joining</summary>' +
+      '<div class="other" style="padding-top:10px"><input type="text" id="oName" placeholder="Your name" aria-label="Your name"><input type="text" id="oRole" placeholder="Your role" aria-label="Your role"><button class="btn" data-act="pick-other">Start</button></div></details>' +
+      '<div class="needs-mini"><p class="eyebrow">Today builds the three things TBR asked for</p><div class="nm">' +
+      NEEDS.map(function (n) { return '<div><span class="nn">' + n.n + '</span><span><b>' + esc(n.t) + '</b><span class="small muted">' + esc(n.d) + '</span></span></div>'; }).join('') + '</div></div></main>';
+  }
+
+  // ------------------------------------------------------------------
+  // Participant: the workbook
+  // ------------------------------------------------------------------
+  function renderParticipant() {
+    htmlCache = {};
+    $('#app').innerHTML = demoStrip() +
+      '<header class="bar"><div class="bar-in wide"><div class="brand"><span class="mark">TBR</span><span class="brand-t">Live workbook</span></div>' +
+      '<div class="bar-r"><span id="conn" class="conn"></span><span id="saveState" class="save" aria-live="polite"></span>' +
+      '<button class="me" data-act="switch" title="Not you? Change">' + who(S.me.name) + '<span>' + esc(S.me.name) + '</span></button></div></div></header>' +
+      '<div class="wrap"><nav class="rail" id="rail" aria-label="Workbook pages"></nav><div class="ambient" id="ambient"></div><main id="page"></main></div>';
+    renderRail(); renderAmbient(); renderPage(); setSave(S.saveState);
+  }
+  function progress(pid, d) {
+    var req = REQ[pid] || [], done = 0; d = d || {};
+    req.forEach(function (p) { if (isFilled(getPath(d, p))) done++; });
+    return { done: done, total: req.length };
+  }
+  function stateOf(pid, d) {
+    d = d || {}; if (d._submitted) return 'done';
+    return progress(pid, d).done > 0 ? 'part' : 'none';
+  }
+  function renderRail() {
+    var el = $('#rail'); if (!el) return;
+    var now = S.board.now;
+    var html = '<button data-act="go" data-page="home" class="' + (S.page === 'home' ? 'cur' : '') + '">Overview</button>' + PAGES.map(function (p) {
+      return '<button data-act="go" data-page="' + p.id + '" class="' + (S.page === p.id ? 'cur' : '') + '" aria-current="' + (S.page === p.id ? 'page' : 'false') + '">' +
+        '<span class="st ' + stateOf(p.id, S.mine[p.id]) + '"></span><span><span class="stg">' + esc(p.stage) + '</span> ' + esc(p.short) + '</span>' +
+        (now === p.id ? '<span class="here">Room</span>' : '') + '</button>';
+    }).join('') + '<button data-act="go" data-page="mine" class="' + (S.page === 'mine' ? 'cur' : '') + '">My answers</button>';
+    setHtml(el, html);
+  }
+  function timerHtml() {
+    var t = S.board.timer;
+    if (!t || !t.endsAt) return '';
+    var left = Math.max(0, Math.round((t.endsAt - serverNow()) / 1000));
+    if (left <= 0 && serverNow() - t.endsAt > 15000) return '';
+    var m = Math.floor(left / 60), s = left % 60;
+    return '<div class="timer" role="timer"><span class="tl">' + (left > 0 ? 'Writing time · in silence' : 'Time is up · pens down') + '</span><span class="tv" data-timer>' + m + ':' + (s < 10 ? '0' : '') + s + '</span></div>';
+  }
+  function renderAmbient() {
+    var el = $('#ambient'); if (!el) return;
+    var h = timerHtml(), now = S.board.now, rev = S.board.revealed || {};
+    if (now && now !== S.page && pageById(now)) {
+      h += '<div class="banner"><p>The room is on <b>' + esc(pageById(now).no) + ' · ' + esc(pageById(now).title) + '</b>.</p><button class="btn sm" data-act="go" data-page="' + now + '">Go there</button></div>';
+    }
+    if (pageById(S.page) && rev[S.page]) h += '<div class="banner"><p>The room’s answers for this page are open.</p><button class="btn sm ghost" data-act="to-room">See them</button></div>';
+    setHtml(el, h);
+  }
+  function needChips(p) {
+    return (p.feeds || []).map(function (id) { var n = needById(id); return '<span class="chip gold">Builds need ' + n.n + ' · ' + esc(n.short) + '</span>'; }).join(' ');
+  }
+  function renderPage() {
+    var el = $('#page'); if (!el) return;
+    if (S.page === 'mine') { el.innerHTML = mineHtml(); return; }
+    if (S.page === 'home') { el.innerHTML = homeHtml(); return; }
+    var p = pageById(S.page);
+    el.innerHTML =
+      '<section class="intro"><div class="meta"><span class="eyebrow">' + esc(p.no) + ' · ' + esc(p.stage) + '</span><span class="pill">' + esc(p.mins) + '</span><span class="pill line">On screen: ' + esc(p.slides) + '</span></div>' +
+      '<h1>' + esc(p.title) + '</h1><p class="lead">' + esc(p.lead) + '</p><p class="why">' + esc(p.why) + '</p>' +
+      '<div class="howto"><span class="eyebrow">How to answer well</span><p>' + esc(p.tip) + '</p></div>' +
+      '<div class="leave"><span>What we leave with</span>' + esc(p.leave) + '<div class="opts" style="padding-top:8px">' + needChips(p) + '</div></div></section>' +
+      '<form class="fields" id="fields" autocomplete="off">' + FORMS[p.id]() + '</form>' +
+      '<div class="act" id="act"></div><div id="room"></div>' + nextHtml(p.id);
+    refreshControls(); renderAct(); S.lastRoom = ''; renderRoom(true);
+    $$('textarea', el).forEach(autoGrow);
+  }
+  function needProgress(n) {
+    var done = 0;
+    n.fields.forEach(function (f) { if (isFilled(getPath(S.mine[f[0]] || {}, f[1]))) done++; });
+    return { done: done, total: n.fields.length };
+  }
+  function timelineHtml() {
+    return '<div class="sec"><h2>What happens after today</h2></div><ol class="tl">' + NEXT.map(function (x) { return '<li><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span></li>'; }).join('') + '</ol>';
+  }
+  function homeHtml() {
+    var needs = NEEDS.map(function (n) {
+      var pr = needProgress(n), pct = Math.round(pr.done / pr.total * 100);
+      return '<div class="need"><div class="need-h"><span class="nn">' + n.n + '</span><div><h3>' + esc(n.t) + '</h3><p class="small muted">“' + esc(n.d) + '”</p></div></div>' +
+        '<div class="meter" role="img" aria-label="' + pr.done + ' of ' + pr.total + ' answers in"><i style="width:' + pct + '%"></i></div>' +
+        '<p class="small"><b>' + pr.done + ' of ' + pr.total + '</b> of your answers in · from ' + n.pages.map(function (pid) { return esc(pageById(pid).short); }).join(', ') + '</p>' +
+        '<p class="small out"><span>Becomes</span>' + esc(n.out) + '</p></div>';
+    }).join('');
+    var list = PAGES.map(function (p) {
+      var st = stateOf(p.id, S.mine[p.id]), pr = progress(p.id, S.mine[p.id]);
+      return '<button class="prow2" data-act="go" data-page="' + p.id + '"><span class="st ' + st + '"></span><span class="pt"><span class="small muted">' + esc(p.no) + ' · ' + esc(p.stage) + ' · ' + esc(p.mins) + ' · ' + esc(p.slides) + '</span><b>' + esc(p.title) + '</b></span><span class="small muted">' + (st === 'done' ? 'Submitted' : pr.done + ' of ' + pr.total) + '</span></button>';
+    }).join('');
+    var target = (S.board.now && pageById(S.board.now)) ? S.board.now : (PAGES.filter(function (p) { return stateOf(p.id, S.mine[p.id]) !== 'done'; })[0] || PAGES[0]).id;
+    return '<section class="intro"><span class="eyebrow">' + esc(S.me.role) + ' · Overview</span><h1>Welcome, ' + esc(S.me.name) + '.</h1>' +
+      '<p class="lead">Today builds the three things TBR asked for. Every answer you give here feeds one of them, and the room turns them into decisions.</p></section>' +
+      '<div class="needs">' + needs + '</div>' +
+      '<div class="sec"><h2>How it works</h2></div><div class="steps">' +
+      '<div class="step"><span class="n">1</span><span>The slide on screen tells you which page is open. Each page says how long you have and what the room leaves with.</span></div>' +
+      '<div class="step"><span class="n">2</span><span>Write your own answer in silence. Tap the options or type a line or two. Everything saves as you go.</span></div>' +
+      '<div class="step"><span class="n">3</span><span>Tap <b>Submit to the room</b>. Nobody sees your answer until the facilitator reveals everyone’s together.</span></div>' +
+      '<div class="step"><span class="n">4</span><span>We compare, discuss and agree. The agreed answer goes on the decision board.</span></div></div>' +
+      '<div class="sec"><h2>Your six pages</h2><p class="q-hint">The room moves through them with the slides. You can go back to any page at any time.</p></div><div class="plist2">' + list + '</div>' +
+      timelineHtml() +
+      '<div class="next"><button class="btn" data-act="go" data-page="' + target + '">Open ' + esc(pageById(target).no) + '</button></div>';
+  }
+  function nextHtml(pid) {
+    var i = PAGES.map(function (p) { return p.id; }).indexOf(pid);
+    var n = PAGES[i + 1];
+    return '<div class="next"><button class="link" data-act="go" data-page="home">Overview</button>' + (n ? '<button class="link" data-act="go" data-page="' + n.id + '">Next: ' + esc(n.no) + ' · ' + esc(n.title) + '</button>' : '<button class="link" data-act="go" data-page="mine">See my contribution</button>') + '</div>';
+  }
+  function missingFor(pid) { return (REQ[pid] || []).filter(function (p) { return !isFilled(getPath(S.mine[pid] || {}, p)); }); }
+  function renderAct() {
+    var el = $('#act'); if (!el || !pageById(S.page)) return;
+    var d = D(), pr = progress(S.page, d), miss = missingFor(S.page), html;
+    if (S.askSubmit === S.page && miss.length && !d._submitted) {
+      html = '<span class="info"><b class="warnb">' + miss.length + (miss.length === 1 ? ' answer is' : ' answers are') + ' still blank.</b> Fill ' + (miss.length === 1 ? 'it' : 'them') + ' first, or submit what you have.</span>' +
+        '<button class="btn ghost" data-act="show-missing">Show me</button><button class="btn" data-act="submit-anyway">Submit anyway</button>';
+    } else {
+      html = '<span class="info">' + (d._submitted ? '<b>Submitted to the room.</b> You can still change your answers.' : pr.done + ' of ' + pr.total + ' answered. Submit when you are ready.') + '</span>' +
+        '<button class="btn' + (d._submitted ? ' ghost' : '') + '" data-act="submit">' + (d._submitted ? 'Update my answer' : 'Submit to the room') + '</button>';
+    }
+    setHtml(el, html);
+  }
+  function renderRoom(force) {
+    var el = $('#room'); if (!el || !pageById(S.page)) return;
+    var rev = (S.board.revealed || {})[S.page] === true;
+    var html;
+    if (rev) html = '<section class="room" id="roomSec"><p class="eyebrow">Open to the room</p><h2>The room’s answers</h2>' + compare(S.page, listFor(S.page), false) + '</section>';
+    else html = D()._submitted ? '<p class="waiting">Your answer is in. Everyone’s answers open here when the facilitator reveals them.</p>' : '';
+    if (!force && html === S.lastRoom) return;
+    S.lastRoom = html; el.innerHTML = html;
+  }
+  function mineHtml() {
+    var out = '<section class="intro"><span class="eyebrow">' + esc(S.me.name) + ' · ' + esc(S.me.role) + '</span><h1>My contribution</h1><p class="lead">Your answers, arranged by the three things TBR asked for. This is what you bring to each one.</p></section><div class="mine">';
+    var text = [S.me.name + ' (' + S.me.role + ') · TBR brand workshop, 12 November 2026', ''];
+    NEEDS.forEach(function (n) {
+      var rows = [];
+      Object.keys(n.keys).forEach(function (pid) {
+        lines(pid, S.mine[pid]).forEach(function (l) { if (n.keys[pid].indexOf(l[2]) > -1) rows.push([pageById(pid).short, l[0], l[1]]); });
+      });
+      out += '<div class="card"><div class="need-h"><span class="nn">' + n.n + '</span><div><h3>' + esc(n.t) + '</h3><p class="small muted">Becomes: ' + esc(n.out) + '</p></div></div>' +
+        (rows.length ? '<dl>' + rows.map(function (r) { return '<dt>' + esc(r[1]) + ' <span class="small">· ' + esc(r[0]) + '</span></dt><dd>' + nl(r[2]) + '</dd>'; }).join('') + '</dl>' : '<p class="empty">Nothing yet.</p>') + '</div>';
+      text.push('NEED ' + n.n + ' · ' + n.t.toUpperCase());
+      rows.forEach(function (r) { text.push('  ' + r[1] + ' (' + r[0] + '): ' + r[2]); });
+      text.push('');
+    });
+    out += '<textarea id="mineText" rows="6" readonly aria-label="My contribution as text">' + esc(text.join('\n')) + '</textarea><div><button class="btn ghost" data-act="copy-mine">Copy my contribution</button></div></div>' + timelineHtml();
+    return out;
+  }
+
+  // field builders
+  function val(p) { return getPath(D(), p); }
+  function ta(p, ph, rows) { return '<textarea data-f="' + p + '" rows="' + (rows || 2) + '" placeholder="' + esc(ph || '') + '">' + esc(val(p) || '') + '</textarea>'; }
+  function inp(p, ph) { return '<input type="text" data-f="' + p + '" value="' + esc(val(p) || '') + '" placeholder="' + esc(ph || '') + '">'; }
+  function q(label, hint, inner) { return '<div class="q"><div class="q-h"><span class="q-l">' + label + '</span>' + (hint ? '<span class="q-hint">' + hint + '</span>' : '') + '</div>' + inner + '</div>'; }
+  function sec(title, hint) { return '<div class="sec"><h2>' + esc(title) + '</h2>' + (hint ? '<p class="q-hint">' + hint + '</p>' : '') + '</div>'; }
+  function scores(p) { var h = '<div class="scores" role="group">'; for (var n = 1; n <= 5; n++) h += '<button type="button" class="sc" data-f="' + p + '" data-v="' + n + '" data-num="1" aria-pressed="false" aria-label="' + n + ' out of 5">' + n + '</button>'; return h + '</div>'; }
+  function opts(p, list, extra) { return '<div class="opts" role="group">' + list.map(function (o) { return '<button type="button" class="opt" data-f="' + p + '" data-v="' + o.id + '"' + (extra || '') + ' aria-pressed="false">' + esc(o.t) + '</button>'; }).join('') + '</div>'; }
+
+  function part(label, title, meta) { return '<div class="part"><span class="eyebrow">' + esc(label) + '</span><h2>' + esc(title) + '</h2>' + (meta ? '<p class="q-hint">' + meta + '</p>' : '') + '</div>'; }
+  var FORMS = {
+    ex1: function () {
+      return part('Step 1', 'Look', '60 seconds for each step, timed out loud.') +
+        q('1 · Search Google for “TBR Africa”', 'What comes up first?', ta('saw_google', 'e.g. Our website, then another “TBR Africa”')) +
+        q('2 · Open Instagram and find TBR', 'How many followers? Would you trust it?', ta('saw_instagram', 'e.g. 155 followers, last post three weeks ago')) +
+        q('3 · Try to book a fitting on tbrafrica.com', 'How far did you get?', ta('saw_booking', 'e.g. Three clicks, then a message form')) +
+        part('Step 2', 'Score it, as the referred man would', '1 means he gives up. 5 means he books today. Two minutes, in silence.') +
+        TESTS.map(function (t) { return '<div class="test"><span class="tn">' + t.t + '</span><span class="q-hint">' + esc(t.q) + '</span>' + scores('score_' + t.id) + '<div class="scale-ends"><span>He gives up</span><span>He books today</span></div></div>'; }).join('') +
+        part('Step 3', 'One surprise') +
+        q('The one thing that surprised me most', 'One sentence. Kalu writes three on the flipchart.', ta('surprise', 'e.g. How hard it is to book'));
+    },
+    ex2: function () {
+      return part('Part A · Slide 12 · 8 min', 'One version of TBR’s facts', 'Two minutes, in silence. We compare and agree one version together.') +
+        FACTS.map(function (f) { return q(esc(f.t), esc(f.h), f.id === 'fact_years' ? inp(f.id, 'Since 20__') : ta(f.id, f.id === 'fact_founder' ? 'One sentence a client could repeat' : '', f.id === 'fact_founder' ? 3 : 2)); }).join('') +
+        part('Part B · Slide 13 · 6 min', 'One house, clear rooms', 'A small audience split across several names grows more slowly than one. For each name, say what it is for, then choose a role.') +
+        NAMES.map(function (n) { return '<div class="card"><h3>' + esc(n.t) + '</h3><p class="small muted">' + esc(NAME_NOTES[n.id]) + '</p>' + ta('names.' + n.id + '.purpose', 'What is it for, in one sentence?') + opts('names.' + n.id + '.role', ROLES) + '</div>'; }).join('');
+    },
+    ex3: function () {
+      return part('Slide 15 · 3 min in silence', 'Score each draft', '1 is weak, 5 is strong. For “Specific”, 5 means no rival could say it.') +
+        DRAFTS.map(function (dr) {
+          return '<div class="card draft"><div style="display:flex;justify-content:space-between;align-items:baseline;gap:12px"><span class="letter">' + dr.id + '</span><span class="total" data-total="' + dr.id + '"></span></div>' +
+            '<p class="line">“' + esc(dr.line) + '”</p><p class="q-hint">' + esc(dr.note) + '</p>' +
+            CRIT.map(function (c) { return '<div class="crit"><span class="cl">' + c.t + ' <span>· ' + esc(c.q) + '</span></span>' + scores('promise.' + dr.id + '.' + c.id) + '</div>'; }).join('') + '</div>';
+        }).join('') +
+        part('Then', 'Choose') +
+        q('My own line', 'Optional', inp('own_line', 'Write your own promise')) +
+        q('My choice', '', opts('choice', CHOICES)) +
+        '<div data-showif="choice=blend">' + q('A blend of which two?', '', inp('blend', 'e.g. A, with the spirit of B')) + '</div>' +
+        q('The words I would change', 'Optional', ta('change', '')) +
+        '<p class="note">This is a working line, not a final tagline. Cerebre refines the words into the Brand Platform after the session.</p>';
+    },
+    ex4: function () {
+      return '<p class="note">The rules for reaching him: respected men over loud influencers · business press over gossip blogs · private events over mass promotions.</p>' +
+        part('Part A · Slide 17 · 8 min', 'The TBR man', 'Three minutes in silence. Stuck? Think of the client who has sent TBR the most new clients, and describe him.') +
+        q('1 · Describe him in two lines', 'His work, his cities, his occasions', ta('man_describe', 'e.g. A Lagos director in his forties; boardrooms, weddings, church events', 3)) +
+        q('2 · What must he see before he hears ₦475,500?', 'The proof that makes the price feel right', ta('man_proof', 'e.g. Where the cloth comes from, the fitting stages, men like him wearing TBR', 3)) +
+        q('3 · Whose opinion does he trust?', '', ta('man_trust', 'e.g. His business peers, his pastor, his wife')) +
+        part('Part B · Slide 18 · 7 min', 'Three stories for the next 90 days', 'Clients pay premium prices when they can see what they are paying for. Choose exactly three; we cannot do all six well at once.') +
+        '<div class="q"><p class="small muted" data-countof="stories" data-max="3"></p>' +
+        '<div class="stories">' + STORIES.map(function (st) { return '<button type="button" class="story" data-f="stories" data-v="' + st.id + '" data-multi="3" aria-pressed="false"><span class="tag">Answers: ' + st.test + '</span><b>' + esc(st.t) + '</b><span class="small">' + esc(st.d) + '</span></button>'; }).join('') + '</div></div>' +
+        q('The first piece we could publish in the next two weeks', '', ta('first_piece', 'e.g. A one-minute clip of a home fitting')) +
+        part('Part C · Slide 19 · 5 min', 'Where he looks, and how TBR sounds', 'Wherever he meets TBR, it must sound like one brand.') +
+        q('Where should TBR show up first?', 'Choose three', '<p class="small muted" data-countof="places" data-max="3"></p><div class="stories">' + PLACES.map(function (pl) { return '<button type="button" class="story" data-f="places" data-v="' + pl.id + '" data-multi="3" aria-pressed="false"><b>' + esc(pl.t) + '</b><span class="small">' + esc(pl.d) + '</span></button>'; }).join('') + '</div>') +
+        q('How TBR sounds', 'Tap a word once for “always”, twice for “never”, three times to clear. Three of each.', '<p class="small muted" data-tricount="tone"></p><div class="words">' + TONE.map(function (w) { return '<button type="button" class="w" data-f="tone" data-v="' + w + '" data-tri="3" aria-pressed="false">' + w + '</button>'; }).join('') + '</div><p class="legend">Gold = always. Struck through = never.</p>');
+    },
+    ex5: function () {
+      var men = '';
+      for (var i = 0; i < 5; i++) men += '<div class="man"><span class="n">' + (i + 1) + '</span><div class="mf">' + inp('men.' + i + '.name', 'Name') + inp('men.' + i + '.why', 'Why him') + inp('men.' + i + '.asker', 'Who asks him') + '</div></div>';
+      return '<div class="grid2"><div class="quote"><b>Short clips</b><span class="small muted">The 2025 Men’s Day conversations, cut into one-minute clips.</span></div><div class="quote"><b>A founder message</b><span class="small muted">The MD/CEO, in under a minute, on why TBR celebrates men.</span></div><div class="quote"><b>Client portraits</b><span class="small muted">Respected TBR clients, photographed and quoted with their permission.</span></div></div>' +
+        part('Slide 21 · 3 min alone, then 5 together', 'Plan it') +
+        q('The five men we would feature', 'Each is asked for permission this week', '<div class="men">' + men + '</div>') +
+        q('What the founder says, in one sentence', '', ta('founder_line', 'e.g. Why TBR exists to celebrate men of consequence')) +
+        q('Where it goes live', 'Choose all that apply', opts('channels', CHANNELS, ' data-multi="0"')) +
+        q('One owner', 'One name, not a team', inp('owner', 'Name')) +
+        part('Then', 'Go or no-go') +
+        q('Do we launch on Thursday, 19 November?', '', opts('go', GO)) +
+        '<div data-showif="go=notyet">' + q('Who decides, and by when?', '', '<div class="mf" style="display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1fr);gap:8px">' + inp('go_who', 'Name') + inp('go_when', 'By when') + '</div>') + '</div>' +
+        '<p class="note">If time is short, the minimum version is the founder message, three client portraits and two clips. If the website fixes are not live by Thursday, every post points to WhatsApp.</p>';
+    },
+    dec: function () {
+      var fixes = '<details class="ctx"><summary>What Decision 1 covers: the week-one fixes (slide 20)</summary><div class="ctx-in">' + FIXES.map(function (x) { return '<div class="crow"><b>' + esc(x[0]) + '</b><span>' + esc(x[1]) + '</span><span class="small muted">' + esc(x[2]) + '</span></div>'; }).join('') + '<p class="small muted">Already done by TBR: the homepage Instagram link and a contact form. No ads until these are live.</p></div></details>';
+      var weeks = '<details class="ctx"><summary>What Decision 7 covers: the six weeks (slide 23)</summary><div class="ctx-in">' + WEEKS.map(function (x) { return '<div class="crow"><b>' + esc(x[0]) + '</b><span><b>' + esc(x[1]) + '.</b> ' + esc(x[2]) + '</span><span></span></div>'; }).join('') + '<p class="small muted">Every Friday, 45 minutes, together: last week’s numbers, what is done, what is stuck, next week’s three priorities.</p></div></details>';
+      return part('Slide 28', 'Seven decisions', 'Your view on each. The board shows the room’s decision.') +
+        '<div>' + DECISIONS.map(function (d, i) { return '<div class="dec"><span class="n">' + (i + 1) + '</span><div><p class="dt">' + esc(d.t) + '</p><p class="do">Owner: ' + esc(d.owner) + '</p></div>' + opts('views.' + d.id, VIEWS) + (d.id === 'd1' ? '<div class="dctx">' + fixes + '</div>' : '') + (d.id === 'd7' ? '<div class="dctx">' + weeks + '</div>' : '') + '</div>'; }).join('') + '</div>' +
+        part('Decision 7', 'The details', 'Six weeks: fix, grow, be seen, convert, then scale. A WhatsApp ad test of ₦1.5M–₦2.5M, only after the fixes.') +
+        q('The review rhythm I prefer', '45 minutes, TBR and Cerebre together', opts('rhythm', RHYTHM)) +
+        q('The Day-30 board review date', 'Proposed: Wednesday 16 December', inp('day30', 'Wed 16 Dec, or another date')) +
+        q('The one PR milestone that would most change how clients see TBR this year', 'Feeds the PR roadmap in the 12-month blueprint (slide 22)', ta('pr', 'e.g. An unpaid feature in a business title')) +
+        part('Your commitment', 'My one action this week') +
+        q('What I will do', 'Something you own and can finish by Friday', ta('action.what', 'e.g. Replace the placeholder reviews with three real client quotes')) + q('By when', '', inp('action.when', 'Day and date')) +
+        part('Optional', 'Parking lot', 'A good question that should not stop today’s decisions.') +
+        q('My question', '', ta('parking', ''));
+    }
+  };
+
+  function refreshControls() {
+    var d = D();
+    $$('button[data-f][data-v]').forEach(function (b) {
+      var p = b.dataset.f, v = b.dataset.num ? Number(b.dataset.v) : b.dataset.v, cur = getPath(d, p), on = false;
+      if (b.dataset.multi !== undefined) on = Array.isArray(cur) && cur.indexOf(v) > -1;
+      else if (b.dataset.tri !== undefined) { var st = cur && cur[v]; b.classList.toggle('always', st === 'always'); b.classList.toggle('never', st === 'never'); on = !!st; }
+      else on = cur === v;
+      b.classList.toggle('on', on && b.dataset.tri === undefined); b.setAttribute('aria-pressed', on ? 'true' : 'false');
+    });
+    $$('[data-total]').forEach(function (el) {
+      var id = el.dataset.total, s = CRIT.map(function (c) { return Number(getPath(d, 'promise.' + id + '.' + c.id)) || 0; });
+      el.textContent = s.some(Boolean) ? (s.reduce(function (a, b) { return a + b; }, 0) + ' / 15') : '– / 15';
+    });
+    $$('[data-countof]').forEach(function (el) { var cur = getPath(d, el.dataset.countof); el.textContent = (Array.isArray(cur) ? cur.length : 0) + ' of ' + el.dataset.max + ' chosen'; });
+    $$('[data-tricount]').forEach(function (el) {
+      var cur = getPath(d, el.dataset.tricount) || {}, vals = Object.keys(cur).map(function (k) { return cur[k]; });
+      el.textContent = 'Always ' + vals.filter(function (x) { return x === 'always'; }).length + ' of 3 · Never ' + vals.filter(function (x) { return x === 'never'; }).length + ' of 3';
+    });
+    $$('[data-showif]').forEach(function (el) { var a = el.dataset.showif.split('='); el.hidden = getPath(d, a[0]) !== a[1]; });
+  }
+  function handleChoice(b) {
+    if (!S.me || !pageById(S.page)) return;
+    var p = b.dataset.f, v = b.dataset.num ? Number(b.dataset.v) : b.dataset.v, d = D(), cur = getPath(d, p);
+    if (b.dataset.multi !== undefined) {
+      var max = Number(b.dataset.multi) || 0, arr = Array.isArray(cur) ? cur.slice() : [], i = arr.indexOf(v);
+      if (i > -1) arr.splice(i, 1);
+      else { if (max && arr.length >= max) { toast('Choose up to ' + max + '. Untick one first.'); return; } arr.push(v); }
+      setField(p, arr.length ? arr : undefined);
+    } else if (b.dataset.tri !== undefined) {
+      var mx = Number(b.dataset.tri) || 3, map = JSON.parse(JSON.stringify(cur || {})), st = map[v] || '';
+      var count = function (s) { return Object.keys(map).filter(function (k) { return k !== v && map[k] === s; }).length; };
+      var next = st === '' ? 'always' : st === 'always' ? 'never' : '';
+      if (next === 'always' && count('always') >= mx) next = 'never';
+      if (next === 'never' && count('never') >= mx) next = '';
+      if (next) map[v] = next; else delete map[v];
+      setField(p, Object.keys(map).length ? map : undefined);
+    } else {
+      setField(p, cur === v ? undefined : v);
+    }
+  }
+
+  // ------------------------------------------------------------------
+  // Readable lines (Sheet, My answers, summary)
+  // ------------------------------------------------------------------
+  function lines(pid, d) {
+    d = d || {}; var L = [];
+    function add(k, label, v) { if (isFilled(v)) L.push([label, Array.isArray(v) ? v.join(', ') : String(v).trim(), k]); }
+    if (pid === 'ex1') {
+      add('saw_google', 'Google', d.saw_google); add('saw_instagram', 'Instagram', d.saw_instagram); add('saw_booking', 'Booking', d.saw_booking);
+      add('scores', 'Phone-test scores (1–5)', TESTS.filter(function (t) { return d['score_' + t.id]; }).map(function (t) { return t.t + ' ' + d['score_' + t.id]; }).join(' · '));
+      add('surprise', 'Surprise', d.surprise);
+    } else if (pid === 'ex2') {
+      FACTS.forEach(function (f) { add(f.id, f.t, d[f.id]); });
+      NAMES.forEach(function (n) { var x = (d.names || {})[n.id] || {}; if (isFilled(x)) add('names', n.t, [labelOf(ROLES, x.role), x.purpose].filter(isFilled).join(' · ')); });
+    } else if (pid === 'ex3') {
+      DRAFTS.forEach(function (dr) {
+        var sc = (d.promise || {})[dr.id] || {};
+        if (isFilled(sc)) add('promise', 'Draft ' + dr.id, CRIT.map(function (c) { return c.t + ' ' + (sc[c.id] || '–'); }).join(', ') + ' · total ' + CRIT.reduce(function (a, c) { return a + (Number(sc[c.id]) || 0); }, 0) + '/15');
+      });
+      add('own_line', 'My own line', d.own_line); add('choice', 'My choice', d.choice ? labelOf(CHOICES, d.choice) : ''); add('blend', 'Blend', d.blend); add('change', 'Words to change', d.change);
+    } else if (pid === 'ex4') {
+      add('man_describe', 'The TBR man', d.man_describe); add('man_proof', 'What he must see before ₦475,500', d.man_proof); add('man_trust', 'Whose opinion he trusts', d.man_trust);
+      add('stories', 'Three stories', (d.stories || []).map(function (x) { return labelOf(STORIES, x); }));
+      add('first_piece', 'First piece to publish', d.first_piece);
+      add('places', 'Where TBR shows up first', (d.places || []).map(function (x) { return labelOf(PLACES, x); }));
+      var tn = d.tone || {};
+      add('tone_always', 'TBR always sounds', Object.keys(tn).filter(function (k) { return tn[k] === 'always'; }));
+      add('tone_never', 'TBR never sounds', Object.keys(tn).filter(function (k) { return tn[k] === 'never'; }));
+    } else if (pid === 'ex5') {
+      for (var i = 0; i < 5; i++) { var m = (d.men || {})[i] || {}; if (isFilled(m.name)) add('men', 'Man ' + (i + 1), [m.name, m.why, m.asker ? 'asked by ' + m.asker : ''].filter(isFilled).join(' · ')); }
+      add('founder_line', 'Founder message', d.founder_line); add('channels', 'Where it goes live', (d.channels || []).map(function (c) { return labelOf(CHANNELS, c); }));
+      add('owner', 'Men’s Day owner', d.owner); add('go', 'Launch on Thursday', d.go ? labelOf(GO, d.go) : ''); add('go_if', 'If not yet', [d.go_who, d.go_when].filter(isFilled).join(' · '));
+    } else if (pid === 'dec') {
+      DECISIONS.forEach(function (x, j) { var v = (d.views || {})[x.id]; if (v) add('views', 'Decision ' + (j + 1), labelOf(VIEWS, v)); });
+      add('rhythm', 'Review rhythm', d.rhythm ? labelOf(RHYTHM, d.rhythm) : ''); add('day30', 'Day-30 date', d.day30); add('pr', 'PR milestone', d.pr);
+      var a = d.action || {}; add('action', 'My action this week', [a.what, a.when ? 'by ' + a.when : ''].filter(isFilled).join(' · ')); add('parking', 'Parking lot', d.parking);
+    }
+    return L;
+  }
+  function readable(pid, d) { return lines(pid, d).map(function (l) { return l[0] + ': ' + l[1]; }).join('\n'); }
+
+  // ------------------------------------------------------------------
+  // Compare views: what the room said, side by side
+  // ------------------------------------------------------------------
+  function listFor(pid) {
+    var map = {};
+    S.answers.forEach(function (a) { if (a.page === pid) map[a.person] = a; });
+    if (S.view === 'participant' && S.me && S.mine[pid]) {
+      map[S.me.id] = { person: S.me.id, name: S.me.name, role: S.me.role, page: pid, submitted: !!S.mine[pid]._submitted, data: S.mine[pid] };
+    }
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return order(a.person) - order(b.person) || String(a.name).localeCompare(String(b.name)); });
+  }
+  function B(p) { return getPath(S.board, p); }
+  function bText(p, ph, rows, fac) {
+    var v = B(p) || '';
+    if (fac) return rows ? '<textarea data-b="' + p + '" rows="' + rows + '" placeholder="' + esc(ph || '') + '">' + esc(v) + '</textarea>' : '<input type="text" data-b="' + p + '" value="' + esc(v) + '" placeholder="' + esc(ph || '') + '">';
+    return isFilled(v) ? '<div class="agreed">' + nl(v) + '</div>' : '<span class="empty">Not agreed yet</span>';
+  }
+  function bSeg(p, list, fac) {
+    var cur = B(p);
+    if (!fac) return cur ? '<span class="chip good">' + esc(labelOf(list, cur)) + '</span>' : '<span class="empty">Not agreed yet</span>';
+    return '<div class="tgroup">' + list.map(function (o) { return '<button type="button" data-bset="' + p + '" data-bv="' + esc(o.id) + '" class="' + (cur === o.id ? 'on' : '') + '">' + esc(o.t) + '</button>'; }).join('') + '</div>';
+  }
+  function byline(a) { return '<span class="by">' + who(a.name) + esc(a.name) + (a.role ? ' · ' + esc(a.role) : '') + '</span>'; }
+  function quotes(L, key, title) {
+    var items = L.filter(function (a) { return isFilled(getPath(a.data, key)); });
+    if (!items.length) return '';
+    return (title ? '<h3>' + esc(title) + '</h3>' : '') + '<div class="grid2">' + items.map(function (a) { return '<div class="quote"><p>' + nl(getPath(a.data, key)) + '</p>' + byline(a) + '</div>'; }).join('') + '</div>';
+  }
+  function lesson(text, small) { return '<div class="lesson"><span class="eyebrow">The lesson</span><p>' + esc(text) + '</p>' + (small ? '<small>' + esc(small) + '</small>' : '') + '</div>'; }
+  function compare(pid, L, fac) {
+    if (!L.length) return '<p class="empty">No answers yet.</p>';
+    return '<div class="cmp">' + CMP[pid](L, fac) + '</div>';
+  }
+
+  var CMP = {
+    ex1: function (L) {
+      var avgs = [], rows = '';
+      TESTS.forEach(function (t) {
+        var pts = L.map(function (a) { return { a: a, v: Number(getPath(a.data, 'score_' + t.id)) || 0 }; }).filter(function (p) { return p.v > 0; });
+        var avg = mean(pts.map(function (p) { return p.v; }));
+        if (avg != null) avgs.push(avg);
+        var seen = {}, dots = pts.map(function (p) { var k = p.v; seen[k] = (seen[k] || 0) + 1; return '<span class="dot" style="left:' + (p.v * 20) + '%;top:' + (4 + (seen[k] - 1) * 18) + 'px" title="' + esc(p.a.name) + ': ' + p.v + ' of 5">' + esc(initials(p.a.name)) + '</span>'; }).join('');
+        var ticks = [0, 2, 4, 6, 8, 10].map(function (n) { return '<span class="tick" style="left:' + (n * 10) + '%"><span>' + n + '</span></span>'; }).join('');
+        var room = avg != null ? avg * 2 : null;
+        rows += '<div class="trk"><div class="tl"><b>' + t.t + '</b><span>' + esc(t.q) + '</span></div>' +
+          '<div class="track">' + ticks + (room != null ? '<span class="mk room" style="left:' + (room * 10) + '%" title="Room average"></span>' : '') + '<span class="mk audit" style="left:' + (AUDIT[t.id] * 10) + '%" title="The audit"></span>' + dots + '</div>' +
+          '<div class="tv"><span>Room <b>' + (room != null ? f1(room) : '–') + '</b> /10</span><span>Audit <b>' + f1(AUDIT[t.id]) + '</b></span>' + (room != null ? '<span class="gap">' + (room - AUDIT[t.id] >= 0 ? '+' : '') + f1(room - AUDIT[t.id]) + ' vs the audit</span>' : '') + '</div></div>';
+      });
+      var overall = avgs.length ? mean(avgs) * 2 : null;
+      var html = '<div><h3>How the room scored TBR, against the audit</h3>' + rows +
+        '<div class="keys"><span><i style="background:var(--surface);border:1.5px solid var(--gold-mid);border-radius:50%"></i>Each person (1–5, doubled to read out of 10)</span><span><i style="background:var(--gold-mid)"></i>Room average</span><span><i style="background:var(--bad)"></i>The Brand Health Tracker</span></div></div>';
+      html += lesson(overall != null ? ('The room scores TBR ' + f1(overall) + ' out of 10. The audit scored 2.0. From inside, TBR feels better known than it is.') : 'From inside, TBR feels better known than it is.', 'A stranger only sees what is online. That gap is where referred clients are lost.');
+      html += quotes(L, 'surprise', 'The surprises');
+      var saw = [['saw_google', 'Google'], ['saw_instagram', 'Instagram'], ['saw_booking', 'Booking']];
+      html += '<details><summary class="small muted" style="cursor:pointer">What each person saw</summary><div class="scroll"><table class="tbl"><thead><tr><th>Step</th>' + L.map(function (a) { return '<th>' + esc(a.name) + '</th>'; }).join('') + '</tr></thead><tbody>' +
+        saw.map(function (s) { return '<tr><td class="lab">' + s[1] + '</td>' + L.map(function (a) { var v = getPath(a.data, s[0]); return '<td>' + (isFilled(v) ? nl(v) : '<span class="empty">–</span>') + '</td>'; }).join('') + '</tr>'; }).join('') + '</tbody></table></div></details>';
+      return html;
+    },
+    ex2: function (L, fac) {
+      var html = '<div><h3>One version of TBR’s facts</h3><div class="scroll"><table class="tbl"><thead><tr><th>Line</th>' + L.map(function (a) { return '<th>' + esc(a.name) + '</th>'; }).join('') + '<th>Agreed version</th></tr></thead><tbody>';
+      FACTS.forEach(function (f) {
+        var vals = L.map(function (a) { return getPath(a.data, f.id); }).filter(isFilled), ns = vals.map(norm);
+        var chip = vals.length >= 2 ? (ns.every(function (x) { return x === ns[0]; }) ? '<span class="chip good">Same answer</span>' : '<span class="chip warn">Answers differ</span>') : '';
+        html += '<tr><td class="lab">' + esc(f.t) + '<br>' + chip + '</td>' + L.map(function (a) { var v = getPath(a.data, f.id); return '<td>' + (isFilled(v) ? nl(v) : '<span class="empty">–</span>') + '</td>'; }).join('') +
+          '<td style="min-width:200px">' + bText('agreed.facts.' + f.id, 'The version we will use everywhere', 2, fac) + '</td></tr>';
+      });
+      html += '</tbody></table></div></div>' + lesson(pageById('ex2').lesson);
+      html += '<div><h3>One house, clear rooms</h3><div class="grid2">' + NAMES.map(function (n) {
+        var tally = ROLES.map(function (r) {
+          var by = L.filter(function (a) { return getPath(a.data, 'names.' + n.id + '.role') === r.id; });
+          return '<span class="chip' + (by.length ? ' gold' : '') + '">' + esc(r.t) + ' ' + by.length + '</span>';
+        }).join(' ');
+        var purposes = L.filter(function (a) { return isFilled(getPath(a.data, 'names.' + n.id + '.purpose')); }).map(function (a) { return '<p class="small"><b>' + esc(initials(a.name)) + '</b> ' + esc(getPath(a.data, 'names.' + n.id + '.purpose')) + '</p>'; }).join('');
+        return '<div class="card"><h3>' + esc(n.t) + '</h3><div class="opts">' + tally + '</div>' + (purposes || '<p class="empty small">No purpose written.</p>') +
+          '<div class="' + (fac ? 'fac' : '') + '">' + (fac ? '<span class="eyebrow">Agreed role</span>' : '<span class="small muted">Agreed role: </span>') + bSeg('agreed.names.' + n.id, ROLES, fac) + '</div></div>';
+      }).join('') + '</div></div>';
+      return html;
+    },
+    ex3: function (L, fac) {
+      var best = null, rows = DRAFTS.map(function (dr) {
+        var totals = L.map(function (a) { var s = getPath(a.data, 'promise.' + dr.id) || {}; var vals = CRIT.map(function (c) { return Number(s[c.id]) || 0; }); return { a: a, s: s, t: vals.reduce(function (x, y) { return x + y; }, 0), full: vals.every(Boolean) }; });
+        var avg = mean(totals.filter(function (x) { return x.full; }).map(function (x) { return x.t; }));
+        if (avg != null && (!best || avg > best.avg)) best = { id: dr.id, avg: avg };
+        return { dr: dr, totals: totals, avg: avg };
+      });
+      var html = '<div><h3>The three drafts, scored</h3><div class="scroll"><table class="tbl"><thead><tr><th>Draft</th>' + L.map(function (a) { return '<th class="num">' + esc(a.name) + '</th>'; }).join('') + '<th class="num">Room average</th></tr></thead><tbody>' +
+        rows.map(function (r) {
+          return '<tr class="' + (best && best.id === r.dr.id ? 'top' : '') + '"><td class="lab"><span style="font-family:var(--display);font-size:20px;color:var(--gold)">' + r.dr.id + '</span> “' + esc(r.dr.line) + '”' + (best && best.id === r.dr.id ? '<br><span class="chip gold">Top score</span>' : '') + '</td>' +
+            r.totals.map(function (x) { return '<td class="num">' + (x.t ? '<b>' + x.t + '</b>/15<br><span class="small muted">' + CRIT.map(function (c) { return c.t.charAt(0) + (c.id === 'specific' ? 'p' : '') + ' ' + (x.s[c.id] || '–'); }).join(' · ') + '</span>' : '<span class="empty">–</span>') + '</td>'; }).join('') +
+            '<td class="num"><b>' + (r.avg != null ? f1(r.avg) : '–') + '</b>/15</td></tr>';
+        }).join('') + '</tbody></table></div><p class="small muted" style="padding-top:6px">S = Simple · Sp = Specific · T = True</p></div>';
+      var ch = CHOICES.map(function (c) { var by = L.filter(function (a) { return a.data.choice === c.id; }); return by.length ? '<span class="chip gold">' + esc(c.t) + ' · ' + by.map(function (a) { return esc(initials(a.name)); }).join(', ') + '</span>' : ''; }).join(' ');
+      if (ch.trim()) html += '<div><h3>First choices</h3><div class="opts">' + ch + '</div></div>';
+      html += quotes(L, 'own_line', 'Lines written in the room') + quotes(L, 'blend', 'Blends suggested') + quotes(L, 'change', 'Words to change');
+      html += lesson(pageById('ex3').lesson, 'A common outcome: A becomes the promise (what TBR does), B the campaign idea (what TBR stands for), C guides the tone.');
+      html += '<div class="' + (fac ? 'fac' : '') + '">' + (fac ? '<span class="eyebrow">The working promise</span>' : '<h3>The working promise</h3>') + bText('agreed.promise', 'The line we agree today', 2, fac) +
+        (fac ? '<div class="opts">' + DRAFTS.map(function (dr) { return '<button type="button" class="btn sm ghost" data-bset="agreed.promise" data-bv="' + esc(dr.line) + '">Use ' + dr.id + '</button>'; }).join('') + '</div>' : '') + '</div>';
+      return html;
+    },
+    ex4: function (L, fac) {
+      var html = '<div><h3>The TBR man, in your words</h3>' +
+        [['man_describe', 'Describe him in two lines'], ['man_proof', 'What he must see before he hears ₦475,500'], ['man_trust', 'Whose opinion he trusts']].map(function (x) { var qh = quotes(L, x[0], ''); return qh ? '<p class="eyebrow" style="padding:12px 0 6px">' + esc(x[1]) + '</p>' + qh : ''; }).join('') + '</div>';
+      html += '<div class="' + (fac ? 'fac' : '') + '">' + (fac ? '<span class="eyebrow">One portrait of the TBR man</span>' : '<h3>One portrait of the TBR man</h3>') + bText('agreed.portrait', 'Two lines the room agrees on', 3, fac) + '</div>';
+      var n = L.length, chosen = B('agreed.stories') || [];
+      var votes = STORIES.map(function (s) { var by = L.filter(function (a) { return (a.data.stories || []).indexOf(s.id) > -1; }); return { s: s, by: by }; }).sort(function (a, b) { return b.by.length - a.by.length; });
+      html += '<div><h3>Three stories for 90 days: the votes</h3><div class="bars">' + votes.map(function (v) {
+        var on = chosen.indexOf(v.s.id) > -1;
+        return '<div class="brow' + (on ? ' chosen' : '') + '"><span class="bl"><span>' + esc(v.s.test) + '</span>' + esc(v.s.t) + '</span><span class="bt"><i style="width:' + (n ? v.by.length / n * 100 : 0) + '%"></i></span>' +
+          '<span class="bn">' + v.by.length + ' of ' + n + (v.by.length ? ' · ' + v.by.map(function (a) { return esc(initials(a.name)); }).join(', ') : '') +
+          (fac ? ' <button type="button" class="star' + (on ? ' on' : '') + '" data-btoggle="agreed.stories" data-bv="' + v.s.id + '" data-max="3" aria-pressed="' + on + '" title="Choose this story">' + (on ? '✓' : '+') + '</button>' : (on ? ' <span class="chip good">Chosen</span>' : '')) + '</span></div>';
+      }).join('') + '</div></div>';
+      html += quotes(L, 'first_piece', 'First pieces to publish in two weeks');
+      var chosenP = B('agreed.places') || [];
+      var pv = PLACES.map(function (pl) { var by = L.filter(function (a) { return (a.data.places || []).indexOf(pl.id) > -1; }); return { p: pl, by: by }; }).sort(function (a, b) { return b.by.length - a.by.length; });
+      html += '<div><h3>Where TBR shows up first: the votes</h3><div class="bars">' + pv.map(function (v) {
+        var on = chosenP.indexOf(v.p.id) > -1;
+        return '<div class="brow' + (on ? ' chosen' : '') + '"><span class="bl"><span>' + esc(v.p.d) + '</span>' + esc(v.p.t) + '</span><span class="bt"><i style="width:' + (n ? v.by.length / n * 100 : 0) + '%"></i></span>' +
+          '<span class="bn">' + v.by.length + ' of ' + n + (v.by.length ? ' · ' + v.by.map(function (a) { return esc(initials(a.name)); }).join(', ') : '') +
+          (fac ? ' <button type="button" class="star' + (on ? ' on' : '') + '" data-btoggle="agreed.places" data-bv="' + v.p.id + '" data-max="3" aria-pressed="' + on + '" title="Choose this place">' + (on ? '✓' : '+') + '</button>' : (on ? ' <span class="chip good">Chosen</span>' : '')) + '</span></div>';
+      }).join('') + '</div></div>';
+      var tone = B('agreed.tone') || {};
+      html += '<div><h3>How TBR sounds</h3>' + (fac ? '<p class="small muted" style="padding-bottom:8px">Tap a word to set the agreed tone: once for always, twice for never, three times to clear.</p>' : '') + '<div class="wordcloud">' + TONE.map(function (w) {
+        var a = L.filter(function (x) { return (x.data.tone || {})[w] === 'always'; }).length, nv = L.filter(function (x) { return (x.data.tone || {})[w] === 'never'; }).length;
+        var st = tone[w] || '', inner = esc(w) + (a ? ' <span class="a">✓' + a + '</span>' : '') + (nv ? ' <span class="x">×' + nv + '</span>' : '');
+        return fac ? '<button type="button" class="wc ' + st + '" data-btri="agreed.tone" data-bv="' + w + '" data-max="3">' + inner + '</button>' : '<span class="wc ' + st + '">' + inner + '</span>';
+      }).join('') + '</div><p class="legend" style="padding-top:8px">✓ = votes for always · × = votes for never · gold = agreed always · struck through = agreed never</p></div>';
+      html += lesson(pageById('ex4').lesson);
+      return html;
+    },
+    ex5: function (L, fac) {
+      var men = {}, orderKeys = [];
+      L.forEach(function (a) {
+        for (var i = 0; i < 5; i++) {
+          var m = getPath(a.data, 'men.' + i) || {};
+          if (!isFilled(m.name)) continue;
+          var k = norm(m.name);
+          if (!men[k]) { men[k] = { name: m.name.trim(), by: [], why: [], asker: [] }; orderKeys.push(k); }
+          men[k].by.push(initials(a.name)); if (isFilled(m.why)) men[k].why.push(m.why.trim()); if (isFilled(m.asker)) men[k].asker.push(m.asker.trim());
+        }
+      });
+      var list = orderKeys.map(function (k) { return men[k]; }).sort(function (a, b) { return b.by.length - a.by.length; });
+      var chosen = B('agreed.men') || [];
+      var html = '<div><h3>The men we would feature</h3>' + (list.length ? '<div class="scroll"><table class="tbl"><thead><tr>' + (fac ? '<th></th>' : '') + '<th>Name</th><th>Suggested by</th><th>Why him</th><th>Who asks him</th></tr></thead><tbody>' +
+        list.map(function (m) {
+          var on = chosen.indexOf(m.name) > -1;
+          return '<tr class="' + (on ? 'top' : '') + '">' + (fac ? '<td><button type="button" class="star' + (on ? ' on' : '') + '" data-btoggle="agreed.men" data-bv="' + esc(m.name) + '" data-max="5" aria-pressed="' + on + '" title="Choose">' + (on ? '✓' : '+') + '</button></td>' : '') +
+            '<td class="lab">' + esc(m.name) + (m.by.length > 1 ? ' <span class="chip gold">' + m.by.length + ' votes</span>' : '') + (!fac && on ? ' <span class="chip good">Chosen</span>' : '') + '</td><td>' + esc(m.by.join(', ')) + '</td><td>' + esc(m.why.join(' · ')) + '</td><td>' + esc(m.asker.join(' · ')) + '</td></tr>';
+        }).join('') + '</tbody></table></div>' : '<p class="empty">No names yet.</p>') + '</div>';
+      html += quotes(L, 'founder_line', 'What the founder says');
+      var n = L.length;
+      html += '<div><h3>Where it goes live</h3><div class="bars">' + CHANNELS.map(function (c) {
+        var by = L.filter(function (a) { return (a.data.channels || []).indexOf(c.id) > -1; });
+        return '<div class="brow"><span class="bl">' + esc(c.t) + '</span><span class="bt"><i style="width:' + (n ? by.length / n * 100 : 0) + '%"></i></span><span class="bn">' + by.length + ' of ' + n + '</span></div>';
+      }).join('') + '</div></div>';
+      var owners = L.filter(function (a) { return isFilled(a.data.owner); }).map(function (a) { return '<span class="chip gold">' + esc(a.data.owner) + ' · ' + esc(initials(a.name)) + '</span>'; }).join(' ');
+      var goes = GO.map(function (g) { var by = L.filter(function (a) { return a.data.go === g.id; }); return '<span class="chip' + (by.length ? (g.id === 'yes' ? ' good' : ' warn') : '') + '">' + esc(g.t) + ' · ' + by.length + '</span>'; }).join(' ');
+      html += '<div class="grid2"><div class="quote"><b>Owner suggested</b><div class="opts">' + (owners || '<span class="empty">None yet</span>') + '</div></div><div class="quote"><b>Launch on Thursday?</b><div class="opts">' + goes + '</div></div></div>';
+      html += lesson(pageById('ex5').lesson);
+      html += '<div class="' + (fac ? 'fac' : '') + '">' + (fac ? '<span class="eyebrow">The Men’s Day decision</span>' : '<h3>The Men’s Day decision</h3>') +
+        '<div class="q"><span class="q-l">Go or not yet</span>' + bSeg('agreed.mensday.go', GO, fac) + '</div>' +
+        '<div class="q"><span class="q-l">Owner</span>' + bText('agreed.mensday.owner', 'One name', 0, fac) + '</div>' +
+        '<div class="q"><span class="q-l">The founder’s message</span>' + bText('agreed.mensday.message', 'One sentence', 2, fac) + '</div></div>';
+      return html;
+    },
+    dec: function (L, fac) {
+      var html = '<div><h3>The decision board</h3><div class="scroll"><table class="tbl"><thead><tr><th>#</th><th>Decision</th><th>Views</th><th>Decision</th><th>Owner and date</th></tr></thead><tbody>' +
+        DECISIONS.map(function (d, i) {
+          var views = L.map(function (a) { var v = getPath(a.data, 'views.' + d.id); return v ? '<span class="chip ' + (v === 'yes' ? 'good' : v === 'no' ? 'bad' : 'warn') + '" title="' + esc(a.name) + '">' + esc(initials(a.name)) + ' ' + esc(labelOf(VIEWS, v)) + '</span>' : ''; }).join(' ');
+          var st = B('decisions.' + d.id + '.status');
+          var stHtml = fac ? bSeg('decisions.' + d.id + '.status', [{ id: 'yes', t: 'Agreed' }, { id: 'notyet', t: 'Not yet' }, { id: 'no', t: 'No' }], true)
+            : (st ? '<span class="chip ' + (st === 'yes' ? 'good' : st === 'no' ? 'bad' : 'warn') + '">' + (st === 'yes' ? 'Agreed' : st === 'no' ? 'No' : 'Not yet') + '</span>' : '<span class="empty">Open</span>');
+          var own = fac ? '<input type="text" data-b="decisions.' + d.id + '.owner" value="' + esc(B('decisions.' + d.id + '.owner') || '') + '" placeholder="' + esc(d.owner) + '"><input type="text" style="margin-top:6px" data-b="decisions.' + d.id + '.note" value="' + esc(B('decisions.' + d.id + '.note') || '') + '" placeholder="By when, or a note">'
+            : esc(B('decisions.' + d.id + '.owner') || d.owner) + (B('decisions.' + d.id + '.note') ? '<br><span class="small">' + esc(B('decisions.' + d.id + '.note')) + '</span>' : '');
+          return '<tr><td class="num" style="font-family:var(--display);font-size:20px;color:var(--gold)">' + (i + 1) + '</td><td class="lab" style="width:34%">' + esc(d.t) + '</td><td>' + (views || '<span class="empty">–</span>') + '</td><td>' + stHtml + '</td><td style="min-width:190px">' + own + '</td></tr>';
+        }).join('') + '</tbody></table></div></div>';
+      var rh = RHYTHM.map(function (r) { var by = L.filter(function (a) { return a.data.rhythm === r.id; }); return '<span class="chip' + (by.length ? ' gold' : '') + '">' + esc(r.t) + ' · ' + by.length + '</span>'; }).join(' ');
+      html += '<div><h3>Decision 7 in detail</h3><div class="grid2"><div class="quote"><b>Review rhythm</b><div class="opts">' + rh + '</div>' + (fac ? '' : '') + '</div>' +
+        '<div class="quote"><b>Day-30 board review</b>' + (L.filter(function (a) { return isFilled(a.data.day30); }).map(function (a) { return '<span class="small">' + esc(a.data.day30) + ' · ' + esc(initials(a.name)) + '</span>'; }).join('') || '<span class="empty">No dates yet</span>') + '</div></div>' +
+        quotes(L, 'pr', 'The PR milestone that matters most') +
+        '<div class="' + (fac ? 'fac' : '') + '" style="margin-top:12px">' + (fac ? '<span class="eyebrow">Agreed for Decision 7</span>' : '') +
+        '<div class="q"><span class="q-l">Review rhythm</span>' + bSeg('agreed.rhythm', RHYTHM, fac) + '</div>' +
+        '<div class="q"><span class="q-l">Day-30 board review</span>' + bText('agreed.day30', 'Wednesday 16 December', 0, fac) + '</div>' +
+        '<div class="q"><span class="q-l">The one PR priority</span>' + bText('agreed.pr', 'One milestone', 0, fac) + '</div></div></div>';
+      var acts = L.filter(function (a) { return isFilled(getPath(a.data, 'action.what')); });
+      html += '<div><h3>One action each, this week</h3>' + (acts.length ? '<div class="grid2">' + acts.map(function (a) { return '<div class="quote"><p>' + nl(a.data.action.what) + '</p>' + (a.data.action.when ? '<span class="chip gold">By ' + esc(a.data.action.when) + '</span>' : '') + byline(a) + '</div>'; }).join('') + '</div>' : '<p class="empty">No actions yet.</p>') + '</div>';
+      html += quotes(L, 'parking', 'Parking lot');
+      html += lesson(pageById('dec').lesson);
+      return html;
+    }
+  };
+
+  // ------------------------------------------------------------------
+  // Facilitator dashboard
+  // ------------------------------------------------------------------
+  function people() {
+    var map = {};
+    ROSTER.forEach(function (r) { map[r.id] = { id: r.id, name: r.name, role: r.role }; });
+    S.status.forEach(function (s) { if (!map[s.person]) map[s.person] = { id: s.person, name: s.name, role: s.role }; });
+    Object.keys(S.presence).forEach(function (k) { var p = S.presence[k]; if (!map[k] && p && p.name) map[k] = { id: k, name: p.name, role: p.role }; });
+    return Object.keys(map).map(function (k) { return map[k]; }).sort(function (a, b) { return order(a.id) - order(b.id) || a.name.localeCompare(b.name); });
+  }
+  function pstate(pid, page) {
+    var s = S.status.filter(function (x) { return x.person === pid && x.page === page; })[0];
+    if (!s) return { k: 'none', t: 'Not started' };
+    return s.submitted ? { k: 'done', t: 'Submitted' } : { k: 'part', t: 'Writing' };
+  }
+  function online(pid) { var p = S.presence[pid]; return !!(p && serverNow() - p.at < 20000); }
+
+  function renderBoard() {
+    if (LIVE && !S.fac) { renderGate(); return; }
+    htmlCache = {};
+    $('#app').innerHTML = demoStrip() +
+      '<header class="bar"><div class="bar-in wide"><div class="brand"><span class="mark">TBR</span><span class="brand-t">Facilitator dashboard</span></div>' +
+      '<div class="bar-r"><span id="conn" class="conn"></span><div class="clock" id="clock"></div></div></div></header>' +
+      '<div class="console wide"><aside class="side" id="side"></aside><main id="main"></main></div>';
+    renderSide(); renderClock(); renderMain(true);
+  }
+  function renderGate() {
+    $('#app').innerHTML = '<div class="gate"><span class="mark">TBR</span><h1>Facilitator dashboard</h1><p class="muted">Enter the facilitator PIN set in the Apps Script code. This device remembers it.</p>' +
+      '<input type="password" id="pinIn" inputmode="numeric" placeholder="PIN" aria-label="Facilitator PIN" value="' + esc(S.pin || '') + '"><button class="btn" data-act="pin-go">Open the dashboard</button><p class="small" id="pinMsg" style="color:var(--bad)"></p></div>';
+    var pi = $('#pinIn'); if (pi) pi.addEventListener('keydown', function (e) { if (e.key === 'Enter') actions['pin-go'](); });
+  }
+  function renderClock() {
+    var el = $('#clock'); if (!el) return;
+    var t = S.board.timer, timer = '';
+    if (t && t.endsAt && t.endsAt > serverNow() - 15000) {
+      var left = Math.max(0, Math.round((t.endsAt - serverNow()) / 1000));
+      timer = '<span class="chip gold" data-timer-board>' + (left > 0 ? 'Timer ' + Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2) : 'Time is up') + '</span>';
+    }
+    var start = S.board.startedAt;
+    if (!start) { setHtml(el, timer + '<button class="btn sm ghost" data-act="start-clock">Start the session clock</button>'); return; }
+    var m = Math.max(0, Math.floor((serverNow() - start) / 60000)), seg = SCHEDULE[0];
+    SCHEDULE.forEach(function (s) { if (m >= s[0]) seg = s; });
+    setHtml(el, timer + '<b>' + Math.floor(m / 60) + ':' + ('0' + m % 60).slice(-2) + '</b><span>On plan: ' + esc(seg[1]) + '</span>');
+  }
+  function renderSide() {
+    var el = $('#side'); if (!el) return;
+    var ppl = people(), rev = S.board.revealed || {};
+    var ph = ppl.map(function (p) {
+      var pr = S.presence[p.id], where = pr && pr.page && pageById(pr.page) ? pageById(pr.page).short : '';
+      return '<div class="prow">' + who(p.name) + '<span><b>' + esc(p.name) + '</b><span class="r">' + esc(p.role || '') + (where && online(p.id) ? ' · on ' + esc(where) : '') + '</span></span><span class="on-dot' + (online(p.id) ? ' live' : '') + '" title="' + (online(p.id) ? 'Online' : 'Not connected') + '"></span></div>';
+    }).join('');
+    var nav = PAGES.map(function (p) {
+      var sub = ppl.filter(function (x) { return pstate(x.id, p.id).k === 'done'; }).length;
+      return '<button data-act="bpage" data-page="' + p.id + '" class="' + (S.bpage === p.id ? 'cur' : '') + '"><span><small>' + esc(p.stage) + (S.board.now === p.id ? ' · room is here' : '') + '</small>' + esc(p.no) + ' · ' + esc(p.title) + '</span><span class="cnt">' + (rev[p.id] ? '<span class="chip good">Open</span>' : '') + sub + '/' + ppl.length + '</span></button>';
+    }).join('') + '<button data-act="bpage" data-page="summary" class="' + (S.bpage === 'summary' ? 'cur' : '') + '"><span><small>TBR’s three needs</small>Outcome pack</span><span class="cnt"></span></button>';
+    var reset = S.confirmReset ? '<div class="confirm"><b>Clear every answer and decision?</b><span>Use this after a rehearsal. It cannot be undone.</span><div class="opts"><button class="btn sm danger" data-act="reset-yes">Clear everything</button><button class="btn sm ghost" data-act="reset-no">Keep</button></div></div>'
+      : '<button class="link small" data-act="reset-ask">Clear all answers (after a rehearsal)</button>';
+    setHtml(el, '<div><h4>In the room</h4><div class="plist">' + ph + '</div></div><div><h4>Pages</h4><div class="nav">' + nav + '</div></div><div><h4>Settings</h4>' + reset + '</div>');
+  }
+  function renderMain(force) {
+    var el = $('#main'); if (!el) return;
+    var ae = document.activeElement;
+    if (!force && ae && el.contains(ae) && (ae.tagName === 'TEXTAREA' || ae.tagName === 'INPUT')) return;
+    var html = S.bpage === 'summary' ? summaryHtml() : mainPageHtml();
+    if (!force && html === S.lastMain) return;
+    var y = window.scrollY;
+    S.lastMain = html; el.innerHTML = html;
+    $$('textarea', el).forEach(autoGrow);
+    if (!force) window.scrollTo(0, y);
+  }
+  function mainPageHtml() {
+    var p = pageById(S.bpage) || PAGES[0], ppl = people(), rev = (S.board.revealed || {})[p.id] === true, peek = !!S.peek[p.id];
+    var t = S.board.timer, timerOn = t && t.endsAt > serverNow();
+    var sub = ppl.filter(function (x) { return pstate(x.id, p.id).k === 'done'; }).length;
+    var head = '<div class="mhead"><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><span class="eyebrow">' + esc(p.no) + ' · ' + esc(p.stage) + ' · ' + esc(p.mins) + ' · ' + esc(p.slides) + '</span><h1>' + esc(p.title) + '</h1><p class="lv"><b>What we leave with:</b> ' + esc(p.leave) + '</p></div>' +
+      '<div class="tools">' +
+      (S.board.now === p.id ? '<span class="chip good">The room is here</span>' : '<button class="btn sm ghost" data-act="room-here">Send the room here</button>') +
+      '<span class="tgroup"><span>Timer</span><button data-act="timer" data-min="2">2</button><button data-act="timer" data-min="3">3</button><button data-act="timer" data-min="5">5</button>' + (timerOn ? '<button data-act="timer-stop">Stop</button>' : '') + '</span>' +
+      (rev ? '<button class="btn sm ghost" data-act="reveal">Hide from the room</button>' : '<button class="btn sm gold" data-act="reveal">Reveal to the room</button>') +
+      (!rev ? '<button class="btn sm ghost" data-act="peek">' + (peek ? 'Stop peeking' : 'Peek here') + '</button>' : '') + '</div></div>';
+    var srow = '<div class="srow">' + ppl.map(function (x) { var st = pstate(x.id, p.id); return '<span class="spill">' + who(x.name) + esc(x.name.split(' ')[0]) + ' <span class="chip ' + (st.k === 'done' ? 'good' : st.k === 'part' ? 'warn' : '') + '">' + st.t + '</span></span>'; }).join('') + '</div>';
+    var body;
+    if (rev || peek) body = (peek && !rev ? '<p class="peekbar">Peeking: only this screen shows the answers. If this screen is projected, the room can see them.</p>' : '') + compare(p.id, listFor(p.id), true);
+    else body = '<div class="hiddencard"><span class="eyebrow">Answers hidden</span><h3>' + sub + ' of ' + ppl.length + ' submitted</h3><p class="muted">Reveal when everyone is ready. The Brand Manager speaks first and the MD/CEO last.</p><button class="btn gold" data-act="reveal">Reveal to the room</button></div>';
+    return head + srow + body;
+  }
+  function statusText(x) {
+    if (!x || !x.status) return 'Open';
+    return (x.status === 'yes' ? 'Agreed' : x.status === 'no' ? 'No' : 'Not yet') + (x.owner ? ' · ' + x.owner : '') + (x.note ? ' · ' + x.note : '');
+  }
+  function agreedItems() {
+    var b = S.board || {}, ag = b.agreed || {}, dec = b.decisions || {};
+    var facts = ag.facts || {}, nf = FACTS.filter(function (f) { return isFilled(facts[f.id]); }).length;
+    var nm = ag.names || {}, named = NAMES.filter(function (x) { return nm[x.id]; });
+    var tone = ag.tone || {}, alw = Object.keys(tone).filter(function (k) { return tone[k] === 'always'; }), nev = Object.keys(tone).filter(function (k) { return tone[k] === 'never'; });
+    var st = ag.stories || [], pl = ag.places || [], md = ag.mensday || {}, men = ag.men || [];
+    var agreedN = DECISIONS.filter(function (x) { return (dec[x.id] || {}).status === 'yes'; }).length;
+    var acts = {}; S.answers.forEach(function (a) { if (a.page === 'dec' && isFilled(getPath(a.data, 'action.what'))) acts[a.person] = 1; });
+    var nActs = Object.keys(acts).length, nPeople = people().length;
+    return {
+      identity: [
+        ['The fact sheet', nf + ' of 4 facts agreed', nf === 4],
+        ['A role for each name', named.length ? named.map(function (x) { return x.t + ': ' + labelOf(ROLES, nm[x.id]); }).join(' · ') : 'Not agreed yet', named.length === 4],
+        ['The working promise', ag.promise ? '“' + ag.promise + '”' : 'Not agreed yet', isFilled(ag.promise)],
+        ['The TBR man', ag.portrait || 'Not agreed yet', isFilled(ag.portrait)],
+        ['Three stories (message pillars)', st.length ? st.map(function (x) { return labelOf(STORIES, x); }).join(', ') : 'Not agreed yet', st.length === 3],
+        ['Tone of voice', (alw.length || nev.length) ? 'Always ' + (alw.join(', ') || '–') + ' · never ' + (nev.join(', ') || '–') : 'Not agreed yet', alw.length === 3 && nev.length === 3]
+      ],
+      blueprint: [
+        ['Where TBR shows up first (market presence)', pl.length ? pl.map(function (x) { return labelOf(PLACES, x); }).join(', ') : 'Not agreed yet', pl.length === 3],
+        ['The men to celebrate (engagement)', men.length ? men.join(', ') : 'Not agreed yet', men.length >= 3],
+        ['The founder’s message', md.message || 'Not agreed yet', isFilled(md.message)],
+        ['The one PR priority (PR roadmap)', ag.pr || 'Not agreed yet', isFilled(ag.pr)]
+      ],
+      plan: [
+        ['Decisions agreed', agreedN + ' of 7', agreedN === 7],
+        ['Week-one fixes (Decision 1)', statusText(dec.d1), (dec.d1 || {}).status === 'yes'],
+        ['Men’s Day launch', md.go ? labelOf(GO, md.go) + (md.owner ? ' · owner ' + md.owner : '') : 'Not agreed yet', md.go === 'yes' && isFilled(md.owner)],
+        ['Review rhythm', ag.rhythm ? labelOf(RHYTHM, ag.rhythm) : 'Not agreed yet', isFilled(ag.rhythm)],
+        ['Day-30 board review', ag.day30 || 'Not agreed yet', isFilled(ag.day30)],
+        ['One action each this week', nActs + ' of ' + nPeople + ' people', nActs >= nPeople && nPeople > 0]
+      ]
+    };
+  }
+  function summaryHtml() {
+    var it = agreedItems();
+    var cards = NEEDS.map(function (n) {
+      var items = it[n.id], ok = items.filter(function (x) { return x[2]; }).length;
+      return '<div class="need"><div class="need-h"><span class="nn">' + n.n + '</span><div><h3>' + esc(n.t) + '</h3><p class="small muted">“' + esc(n.d) + '”</p></div></div>' +
+        '<div class="meter"><i style="width:' + Math.round(ok / items.length * 100) + '%"></i></div><p class="small"><b>' + ok + ' of ' + items.length + '</b> inputs agreed</p>' +
+        '<ul class="oc">' + items.map(function (x) { return '<li class="' + (x[2] ? 'ok' : '') + '"><span class="ck">' + (x[2] ? '✓' : '·') + '</span><span><b>' + esc(x[0]) + '</b><span class="small">' + esc(x[1]) + '</span></span></li>'; }).join('') + '</ul>' +
+        '<p class="small out"><span>Becomes</span>' + esc(n.out) + '</p></div>';
+    }).join('');
+    return '<div class="mhead"><div style="display:flex;flex-direction:column;gap:8px;min-width:0"><span class="eyebrow">TBR’s three needs</span><h1>Outcome pack</h1><p class="lv">What today produced for each thing TBR asked for. A tick means the room agreed it; the rest is what to close before Monday’s summary.</p></div>' +
+      '<div class="tools"><button class="btn ghost" data-act="save-summary">Save to the Google Sheet</button><button class="btn" data-act="copy-summary">Copy as text</button></div></div>' +
+      '<div class="needs" style="padding-top:16px">' + cards + '</div>' +
+      '<div class="summary" style="padding-top:18px"><p class="eyebrow" style="padding-bottom:8px">As text, for Monday’s summary</p><textarea id="sumText" readonly aria-label="Outcome pack as text">' + esc(buildSummary()) + '</textarea></div>';
+  }
+  function buildSummary() {
+    var b = S.board || {}, ag = b.agreed || {}, it = agreedItems(), out = [];
+    var all = function (pid) { var m = {}; S.answers.forEach(function (a) { if (a.page === pid) m[a.person] = a; }); return Object.keys(m).map(function (k) { return m[k]; }).sort(function (x, y) { return order(x.person) - order(y.person); }); };
+    out.push('TBR AFRICA BRAND WORKSHOP · OUTCOME PACK');
+    out.push('Thursday 12 November 2026, 1:00–3:00 PM · compiled ' + new Date(serverNow()).toLocaleString());
+    out.push('');
+    NEEDS.forEach(function (n) {
+      out.push('NEED ' + n.n + ' · ' + n.t.toUpperCase() + ' (“' + n.d + '”)');
+      it[n.id].forEach(function (x) { out.push((x[2] ? '[x] ' : '[ ] ') + x[0] + ': ' + x[1]); });
+      out.push('Becomes: ' + n.out);
+      out.push('');
+    });
+    out.push('THE SEVEN DECISIONS');
+    DECISIONS.forEach(function (d, i) { var x = (b.decisions || {})[d.id] || {}; out.push((i + 1) + '. ' + d.t + ' — ' + statusText(x) + (x.owner ? '' : ' · owner ' + d.owner)); });
+    out.push('');
+    var facts = ag.facts || {};
+    if (FACTS.some(function (f) { return isFilled(facts[f.id]); })) {
+      out.push('THE FACT SHEET');
+      FACTS.forEach(function (f) { if (isFilled(facts[f.id])) out.push(f.t + ': ' + facts[f.id]); });
+      out.push('');
+    }
+    var e1 = all('ex1');
+    if (e1.length) {
+      out.push('THE PHONE TEST · THE ROOM AGAINST THE AUDIT (out of 10)');
+      TESTS.forEach(function (t) {
+        var v = e1.map(function (a) { return Number(getPath(a.data, 'score_' + t.id)) || 0; }).filter(Boolean), m = mean(v);
+        out.push(t.t + ': room ' + (m != null ? f1(m * 2) : '–') + ' · audit ' + f1(AUDIT[t.id]));
+      });
+      out.push('');
+    }
+    var dec = all('dec');
+    out.push('ACTIONS THIS WEEK');
+    var any = false;
+    dec.forEach(function (a) { var x = a.data.action || {}; if (isFilled(x.what)) { any = true; out.push('- ' + a.name + ' (' + a.role + '): ' + x.what.trim() + (x.when ? ' · by ' + x.when : '')); } });
+    if (!any) out.push('- None recorded yet');
+    var park = dec.filter(function (a) { return isFilled(a.data.parking); });
+    if (park.length) { out.push(''); out.push('PARKING LOT'); park.forEach(function (a) { out.push('- ' + a.data.parking.trim() + ' (' + a.name + ')'); }); }
+    out.push('');
+    out.push('NEXT DATES');
+    NEXT.forEach(function (x) { out.push('- ' + (x[0] === 'Wed 16 Dec' && ag.day30 ? ag.day30 : x[0]) + ': ' + x[1]); });
+    return out.join('\n');
+  }
+
+  var boardTimers = {}, quietRecs = {};
+  function dropPend(rec) { var i = S.pend.indexOf(rec); if (i > -1) S.pend.splice(i, 1); }
+  function patchBoard(patch) {
+    var rec = { p: JSON.parse(JSON.stringify(patch)) };
+    S.pend.push(rec);
+    merge(S.board, JSON.parse(JSON.stringify(patch)));
+    renderSide(); renderClock(); renderMain(true);
+    return api({ op: 'board', pin: S.pin, patch: patch }).then(function (r) {
+      dropPend(rec);
+      if (r && r.board) { S.board = r.board; S.pend.forEach(function (x) { if (x.p) merge(S.board, JSON.parse(JSON.stringify(x.p))); }); }
+    }, function (e) { dropPend(rec); toast('Not saved: ' + errMsg(e)); });
+  }
+  function patchBoardQuiet(path, value) {
+    clearTimeout(boardTimers[path]);
+    setPath(S.board, path, value);
+    var rec = quietRecs[path] || (quietRecs[path] = { p: null });
+    rec.p = patchAt(path, value === '' ? null : value);
+    if (S.pend.indexOf(rec) < 0) S.pend.push(rec);
+    boardTimers[path] = setTimeout(function () {
+      var send = rec.p;
+      api({ op: 'board', pin: S.pin, patch: send }).then(function () {
+        if (rec.p === send) { dropPend(rec); delete quietRecs[path]; }
+      }, function (e) { toast('Not saved: ' + errMsg(e)); });
+    }, 700);
+  }
+
+  // ------------------------------------------------------------------
+  // Events
+  // ------------------------------------------------------------------
+  var actions = {
+    'pick': function (t) { var r = ROSTER.filter(function (x) { return x.id === t.dataset.id; })[0]; if (r) choose(r); },
+    'pick-other': function () {
+      var n = ($('#oName').value || '').trim(), r = ($('#oRole').value || '').trim();
+      if (!n) { toast('Type your name first.'); return; }
+      choose({ id: 'g-' + (slug(n) || 'guest'), name: n, role: r || 'TBR Africa' });
+    },
+    'switch': function () { flush(); S.me = null; store.del('tbr-live-me'); renderWho(); },
+    'go': function (t) { flush(); S.page = t.dataset.page; store.set('tbr-live-page', S.page); renderParticipant(); window.scrollTo(0, 0); setTimeout(poll, 50); },
+    'submit': function () {
+      if (!D()._submitted && missingFor(S.page).length) { S.askSubmit = S.page; renderAct(); return; }
+      doSubmit();
+    },
+    'submit-anyway': function () { S.askSubmit = null; doSubmit(); },
+    'show-missing': function () {
+      S.askSubmit = null; renderAct();
+      var first = null;
+      missingFor(S.page).forEach(function (p) {
+        var el = document.querySelector('[data-f="' + p + '"]'); if (!el) return;
+        var box = el.closest('.q, .test, .crit, .card, .dec') || el; box.classList.add('miss'); if (!first) first = box;
+      });
+      if (first) first.scrollIntoView({ behavior: 'smooth', block: 'center' });
+    },
+    'save-summary': function () {
+      api({ op: 'summary', pin: S.pin, text: buildSummary() }).then(function () { toast('Saved to the “Outcome pack” tab of the Google Sheet'); }, function (e) { toast('Not saved: ' + errMsg(e)); });
+    },
+    'to-room': function () { var r = $('#room'); if (r) r.scrollIntoView({ behavior: 'smooth', block: 'start' }); },
+    'copy-mine': function () { var ta = $('#mineText'); copyText(ta ? ta.value : '', ta); },
+    'copy-summary': function () { var ta = $('#sumText'); copyText(ta ? ta.value : '', ta); },
+    'bpage': function (t) { S.bpage = t.dataset.page; store.set('tbr-live-bpage', S.bpage); renderSide(); renderMain(true); window.scrollTo(0, 0); },
+    'room-here': function () { patchBoard({ now: S.bpage }); },
+    'timer': function (t) { var m = Number(t.dataset.min) || 2; patchBoard({ timer: { endsAt: serverNow() + m * 60000, mins: m, page: S.bpage } }); },
+    'timer-stop': function () { patchBoard({ timer: null }); },
+    'reveal': function () { var r = {}; r[S.bpage] = !((S.board.revealed || {})[S.bpage] === true); patchBoard({ revealed: r }); },
+    'peek': function () { S.peek[S.bpage] = !S.peek[S.bpage]; renderMain(true); },
+    'start-clock': function () { patchBoard({ startedAt: serverNow() }); },
+    'reset-ask': function () { S.confirmReset = true; renderSide(); },
+    'reset-no': function () { S.confirmReset = false; renderSide(); },
+    'reset-yes': function () {
+      S.confirmReset = false;
+      api({ op: 'reset', pin: S.pin }).then(function () { S.board = { resetAt: serverNow() }; S.answers = []; S.status = []; toast('Cleared'); renderSide(); renderMain(true); }, function (e) { toast('Not cleared: ' + errMsg(e)); });
+    },
+    'pin-go': function () {
+      var v = ($('#pinIn').value || '').trim();
+      api({ op: 'pin', pin: v }).then(function (r) {
+        if (r && r.ok) { S.pin = v; store.set('tbr-live-pin', v); S.fac = true; renderBoard(); poll(); }
+        else { var m = $('#pinMsg'); if (m) m.textContent = 'That PIN is not right. Check FACILITATOR_PIN in the Apps Script code.'; }
+      }, function (e) { var m = $('#pinMsg'); if (m) m.textContent = errMsg(e); });
+    },
+    'demo-view': function (t) { location.hash = t.dataset.v === 'board' ? 'board' : ''; start({ view: t.dataset.v }); },
+    'demo-fill': function () { demoFill(); toast('Sample answers added for the three leaders.'); poll(); },
+    'demo-clear': function () { Demo.save({ answers: {}, board: { resetAt: Date.now() }, presence: {} }); store.del('tbr-live-me'); store.del('tbr-live-page'); ROSTER.forEach(function (r) { store.del('tbr-live-mine-' + r.id); }); start({ view: S.view }); toast('Preview cleared'); }
+  };
+  function doSubmit() {
+    var was = !!D()._submitted;
+    setField('_submitted', true); scheduleSave(true);
+    toast(was ? 'Updated' : 'Submitted to the room');
+    renderRoom(true);
+  }
+  function choose(r) {
+    S.me = r; store.set('tbr-live-me', r); loadBackup(); S.checkedUploads = false; S.lastNow = undefined;
+    renderParticipant(); poll();
+  }
+  document.addEventListener('click', function (e) {
+    var t = e.target.closest('button, [data-act]');
+    if (!t) return;
+    if (t.dataset.f && t.dataset.v !== undefined) { e.preventDefault(); handleChoice(t); return; }
+    if (t.dataset.bset !== undefined) {
+      var p = t.dataset.bset, v = t.dataset.bv, cur = getPath(S.board, p);
+      var isText = p === 'agreed.promise';
+      patchBoard(patchAt(p, (!isText && cur === v) ? null : v)); return;
+    }
+    if (t.dataset.btoggle !== undefined) {
+      var bp = t.dataset.btoggle, bv = t.dataset.bv, max = Number(t.dataset.max) || 0, arr = (getPath(S.board, bp) || []).slice(), i = arr.indexOf(bv);
+      if (i > -1) arr.splice(i, 1); else { if (max && arr.length >= max) { toast('Up to ' + max + '. Remove one first.'); return; } arr.push(bv); }
+      patchBoard(patchAt(bp, arr)); return;
+    }
+    if (t.dataset.btri !== undefined) {
+      var tp = t.dataset.btri, w = t.dataset.bv, mx = Number(t.dataset.max) || 3, map = JSON.parse(JSON.stringify(getPath(S.board, tp) || {})), st = map[w] || '';
+      var cnt = function (s) { return Object.keys(map).filter(function (k) { return k !== w && map[k] === s; }).length; };
+      var next = st === '' ? 'always' : st === 'always' ? 'never' : '';
+      if (next === 'always' && cnt('always') >= mx) next = 'never';
+      if (next === 'never' && cnt('never') >= mx) next = '';
+      patchBoard(patchAt(tp + '.' + w, next || null));
+      return;
+    }
+    var act = t.dataset.act;
+    if (act && actions[act]) { e.preventDefault(); actions[act](t, e); }
+  });
+  document.addEventListener('input', function (e) {
+    var el = e.target;
+    if (el.dataset && el.dataset.f) { setField(el.dataset.f, el.value); autoGrow(el); }
+    else if (el.dataset && el.dataset.b) { patchBoardQuiet(el.dataset.b, el.value); autoGrow(el); }
+  });
+  document.addEventListener('submit', function (e) { e.preventDefault(); });
+  setInterval(function () {
+    if (S.view === 'participant' && S.me) {
+      var t = S.board.timer, el = $('[data-timer]');
+      var show = !!(t && t.endsAt && serverNow() - t.endsAt <= 15000);
+      if (!!el !== show) { renderAmbient(); return; }
+      if (el) {
+        var left = Math.max(0, Math.round((t.endsAt - serverNow()) / 1000));
+        el.textContent = Math.floor(left / 60) + ':' + ('0' + left % 60).slice(-2);
+        var tl = el.parentNode && el.parentNode.querySelector('.tl'); if (tl) tl.textContent = left > 0 ? 'Writing time · in silence' : 'Time is up · pens down';
+      }
+    } else if (S.view === 'board') renderClock();
+  }, 1000);
+  window.addEventListener('beforeunload', function () { if (S.me) flush(); });
+
+  // ------------------------------------------------------------------
+  // Preview only: sample answers so the dashboard can be explored
+  // ------------------------------------------------------------------
+  function demoFill() {
+    var db = Demo.load(), now = Date.now();
+    var S1 = {
+      benedict: {
+        ex1: { saw_google: 'Sample: our website first, then another “TBR Africa” programme.', saw_instagram: 'Sample: a small following for a premium brand.', saw_booking: 'Sample: I reached a message form, not a booking.', score_known: 3, score_trusted: 3, score_wanted: 4, score_easy: 2, surprise: 'Sample: how many steps it takes to book.', _submitted: true },
+        ex2: { fact_years: 'Sample answer', fact_places: 'Sample: the countries in our form', fact_where: 'Sample: showroom, factory, home visits', fact_founder: 'Sample: a man who could not find clothes that fit trained on Savile Row and built TBR.', names: { tbr: { role: 'lead', purpose: 'Sample: the house clients know' }, hazoume: { role: 'support', purpose: 'Sample: ready-to-wear' }, maestro: { role: 'pause' }, elite: { role: 'support', purpose: 'Sample: loyalty' } }, _submitted: true },
+        ex3: { promise: { A: { simple: 4, specific: 4, true: 5 }, B: { simple: 3, specific: 4, true: 3 }, C: { simple: 4, specific: 2, true: 4 } }, choice: 'A', _submitted: true },
+        ex4: { man_describe: 'Sample: a senior professional in Lagos who dresses for weddings and boardrooms.', man_proof: 'Sample: the cloth, the handwork, men like him wearing TBR.', man_trust: 'Sample: his friends and peers.', stories: ['celebrating', 'worth', 'come'], places: ['instagram', 'whatsapp', 'google'], tone: { assured: 'always', discreet: 'always', precise: 'always', loud: 'never', flashy: 'never', playful: 'never' }, _submitted: true },
+        ex5: { men: { 0: { name: 'Sample client one', why: 'Respected', asker: 'MD/CEO' }, 1: { name: 'Sample client two' } }, founder_line: 'Sample: why we celebrate men.', channels: ['instagram', 'linkedin', 'whatsapp'], owner: 'Sample owner', go: 'yes', _submitted: true },
+        dec: { views: { d1: 'yes', d2: 'yes', d3: 'notyet', d4: 'yes', d5: 'yes', d6: 'yes', d7: 'yes' }, rhythm: 'weekly', day30: 'Wed 16 Dec', pr: 'Sample: one unpaid feature in a business title.', action: { what: 'Sample: replace the placeholder reviews', when: 'Wednesday' }, _submitted: true }
+      },
+      oluwatosin: {
+        ex1: { saw_google: 'Sample: the website, and some confusion with another TBR.', saw_instagram: 'Sample: the account looks quiet.', saw_booking: 'Sample: I could only send a message.', score_known: 2, score_trusted: 3, score_wanted: 3, score_easy: 2, surprise: 'Sample: the placeholder reviews.', _submitted: true },
+        ex2: { fact_years: 'Sample answer, different', fact_places: 'Sample: our cities', fact_where: 'Sample: showroom and home visits', fact_founder: 'Sample: Savile Row-trained founder.', names: { tbr: { role: 'lead' }, hazoume: { role: 'pause', purpose: 'Sample: later, when products are online' }, maestro: { role: 'support' }, elite: { role: 'support' } }, _submitted: true },
+        ex3: { promise: { A: { simple: 5, specific: 4, true: 4 }, B: { simple: 3, specific: 3, true: 3 }, C: { simple: 4, specific: 3, true: 3 } }, choice: 'blend', blend: 'Sample: A, with the spirit of B', _submitted: true },
+        ex4: { man_describe: 'Sample: a busy executive who values his time.', man_proof: 'Sample: the fitting process and delivery he can rely on.', man_trust: 'Sample: business peers.', stories: ['come', 'worth', 'clients'], places: ['whatsapp', 'maps', 'instagram'], tone: { warm: 'always', precise: 'always', confident: 'always', loud: 'never', flashy: 'never', playful: 'never' }, _submitted: true },
+        ex5: { men: { 0: { name: 'Sample client one', why: 'A loyal client' }, 1: { name: 'Sample client three' } }, founder_line: 'Sample: men of consequence deserve to be celebrated.', channels: ['instagram', 'whatsapp', 'website'], owner: 'Sample owner', go: 'yes', _submitted: true },
+        dec: { views: { d1: 'yes', d2: 'yes', d3: 'yes', d4: 'yes', d5: 'yes', d6: 'notyet', d7: 'yes' }, rhythm: 'fortnightly', day30: 'Wed 16 Dec', action: { what: 'Sample: brief the developer on the booking form', when: 'Monday' }, parking: 'Sample: who updates the website?', _submitted: true }
+      },
+      shedrack: {
+        ex1: { saw_google: 'Sample: the website came up.', saw_instagram: 'Sample: fewer followers than I expected.', saw_booking: 'Sample: no clear way to book.', score_known: 3, score_trusted: 4, score_wanted: 4, score_easy: 3, surprise: 'Sample: what a stranger does not see.', _submitted: true },
+        ex2: { fact_years: 'Sample answer', fact_places: 'Sample: the countries we serve', fact_where: 'Sample: showroom, factory, home visits', fact_founder: 'Sample: the founder’s story.', names: { tbr: { role: 'lead' }, hazoume: { role: 'support' }, maestro: { role: 'support' }, elite: { role: 'support' } }, _submitted: true },
+        ex3: { promise: { A: { simple: 4, specific: 5, true: 5 }, B: { simple: 4, specific: 4, true: 4 }, C: { simple: 3, specific: 3, true: 4 } }, choice: 'A', _submitted: true },
+        ex4: { man_describe: 'Sample: a man of standing who wants a quiet statement.', man_proof: 'Sample: the craft and the men who already wear TBR.', man_trust: 'Sample: men he respects.', stories: ['celebrating', 'worth', 'fit'], places: ['instagram', 'linkedin', 'press'], tone: { assured: 'always', regal: 'always', understated: 'always', loud: 'never', flashy: 'never', playful: 'never' }, _submitted: true },
+        ex5: { men: { 0: { name: 'Sample client two', why: 'Well known' }, 1: { name: 'Sample client one' } }, founder_line: 'Sample: TBR exists to celebrate men.', channels: ['instagram', 'linkedin'], owner: 'Sample owner', go: 'yes', _submitted: true },
+        dec: { views: { d1: 'yes', d2: 'yes', d3: 'yes', d4: 'yes', d5: 'yes', d6: 'yes', d7: 'yes' }, rhythm: 'weekly', day30: 'Wed 16 Dec', pr: 'Sample: an unpaid business feature.', action: { what: 'Sample: record the founder message', when: 'Tuesday' }, _submitted: true }
+      }
+    };
+    ROSTER.forEach(function (r) {
+      Object.keys(S1[r.id]).forEach(function (pg) { db.answers[r.id + '|' + pg] = { person: r.id, name: r.name, role: r.role, page: pg, submitted: true, updated: now, data: S1[r.id][pg] }; });
+      db.presence[r.id] = { name: r.name, role: r.role, page: 'ex1', at: now };
+    });
+    Demo.save(db);
+  }
+
+  boot();
+})();
+</script>
+</body>
+</html>

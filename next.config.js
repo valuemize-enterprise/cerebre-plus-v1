@@ -227,6 +227,14 @@ const nextConfig = {
     ]
   },
 
+  // ── Rewrites ─────────────────────────────────────────────────
+  async rewrites() {
+    return [
+      // TBR live workshop workbook: a standalone static page (no app layout)
+      { source: '/tbr-form', destination: '/tbr-form.html' },
+    ]
+  },
+
   // ── Webpack customisation ────────────────────────────────────
   webpack(config, { isServer }) {
     // Ignore node-specific modules in browser bundle
