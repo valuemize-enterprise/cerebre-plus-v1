@@ -20,6 +20,9 @@ const SKIP_SESSION_PREFIXES = [
   '/forgot-password',
   '/reset-password',
   '/club',          // public marketing page
+  '/p/',            // partner join pages (co-branded)
+  '/partner/',      // partner read-only report portal
+  '/api/partners/public',
   '/waitlist',
   '/demo',
   '/pricing',

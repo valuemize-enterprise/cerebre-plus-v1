@@ -174,14 +174,38 @@ export default function OnboardingPage() {
 
   const [step,    setStep]    = useState(0)   // 0,1,2 = 3 form steps; 3 = done
   const [form,    setForm]    = useState<FormData>(EMPTY)
+  const formState = form
   const [saving,  setSaving]  = useState(false)
   const [error,   setError]   = useState('')
   const cardRef = useRef<HTMLDivElement>(null)
+
+  const [partnerNote, setPartnerNote] = useState('')
 
   // Pre-fill business name from signup session storage
   useEffect(() => {
     const biz = sessionStorage.getItem('signup_bizname')
     if (biz) setForm(p => ({ ...p, business_name: biz }))
+  }, [])
+
+  // Safety net: if the person arrived through a partner link, make sure they are attached
+  // (the normal path does this when the email code is verified; this covers other sign-in routes).
+  useEffect(() => {
+    let slug = '', code = ''
+    try { slug = sessionStorage.getItem('signup_partner') || ''; code = sessionStorage.getItem('signup_invite') || '' } catch { return }
+    if (!slug) return
+    fetch('/api/partners/claim', {
+      method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ slug, code }),
+    })
+      .then(r => r.json())
+      .then(d => {
+        if (d?.ok && d.partner_name) {
+          setPartnerNote(d.bonus > 0 ? `🎁 ${d.partner_name} added ${d.bonus} bonus coins to your account.` : `You joined through ${d.partner_name}.`)
+        }
+        if (d?.ok || d?.reason === 'not_found' || d?.reason === 'closed') {
+          try { sessionStorage.removeItem('signup_partner'); sessionStorage.removeItem('signup_invite') } catch {}
+        }
+      })
+      .catch(() => {})
   }, [])
 
   const set = useCallback((k: keyof FormData, v: any) =>
@@ -221,11 +245,13 @@ export default function OnboardingPage() {
       : [...form.marketing_challenges, c])
 
   // ── Save all data to Supabase profiles table ─────────────────
-   const saveAndFinish = async () => {
+   const saveAndFinish = async (skipped = false) => {
     setSaving(true); setError('')
     try {
       const { data: { user } } = await supabase.auth.getUser()
-      if (!user) throw new Error('Not authenticated')
+      if (!user) throw new Error('Please sign in again to continue.')
+      // Skipped the last steps? Use a friendly default voice so the AI still sounds right.
+      const form = { ...formState, brand_voice: formState.brand_voice || 'warm_friendly' }
 
       const { error: e } = await supabase.from('profiles').update({
         business_name: form.business_name.trim(),
@@ -252,7 +278,7 @@ export default function OnboardingPage() {
       const res = await fetch('/api/onboarding/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify(form),
+        body: JSON.stringify({ ...form, skipped }),
       })
       if (!res.ok) {
         const { error } = await res.json()
@@ -268,7 +294,7 @@ export default function OnboardingPage() {
   }
 
   const next = () => {
-    if (step === 2) saveAndFinish()
+    if (step === 2) saveAndFinish(false)
     else setStep(s => s + 1)
   }
   const back = () => setStep(s => s - 1)
@@ -278,7 +304,7 @@ export default function OnboardingPage() {
   // ─────────────────────────────────────────────────────────────
   return (
     <div style={{
-      minHeight:'100vh', background:'#080F1F',
+      minHeight:'100dvh', background:'#080F1F',
       display:'flex', flexDirection:'column', alignItems:'center',
       padding:'24px 16px 48px',
     }}>
@@ -294,6 +320,12 @@ export default function OnboardingPage() {
         <span style={{ fontFamily:"'Georgia',serif", fontSize:22, fontWeight:900, color:W, letterSpacing:2 }}>CEREBRE</span>
         <span style={{ fontFamily:"'Georgia',serif", fontSize:22, fontWeight:900, color:GL, letterSpacing:2 }}> PLUS</span>
       </div>
+
+      {partnerNote && step < 3 && (
+        <div role="status" style={{ width:'100%', maxWidth:520, marginBottom:16, padding:'12px 16px', borderRadius:12, background:`${TEAL}14`, border:`1px solid ${TEAL}40`, color:W, fontSize:14, textAlign:'center' }}>
+          {partnerNote}
+        </div>
+      )}
 
       {/* Progress dots (only on form steps) */}
       {step < 3 && <ProgressDots current={step} total={3}/>}
@@ -396,7 +428,7 @@ export default function OnboardingPage() {
                 value={form.whatsapp}
                 onChange={v => set('whatsapp', v)}
                 placeholder="e.g. 08091234567"
-                hint="Optional"
+                hint="Optional, but it goes into your messages so customers can reach you"
               />
             </div>
           </>
@@ -408,7 +440,7 @@ export default function OnboardingPage() {
             <StepHeader step={2} total={3} icon="✍" label={`Tell us about ${form.business_name || 'your business'}`}/>
 
             <p style={{ fontSize:13, color:MUTED, marginBottom:20, lineHeight:1.6, fontStyle:'italic' }}>
-              Tap any suggestion to fill the field instantly. These will make every tool output sound like it was written just for {form.business_name || 'you'}.
+              The more we know, the better your posts and messages sound. Tap a suggestion to fill a box in one tap.
             </p>
 
             {/* Description */}
@@ -587,8 +619,8 @@ export default function OnboardingPage() {
                     type="button"
                     onClick={() => toggleChallenge(c)}
                     style={{
-                      padding:'8px 14px', borderRadius:20, fontFamily:'inherit',
-                      fontSize:12.5, fontWeight:sel?700:500, cursor:'pointer', transition:'all .15s',
+                      padding:'11px 16px', borderRadius:22, fontFamily:'inherit',
+                      fontSize:13.5, minHeight:44, fontWeight:sel?700:500, cursor:'pointer', transition:'all .15s',
                       background: sel ? `${GOLD}18` : FAINT,
                       border:`1.5px solid ${sel ? GOLD+'50' : B}`,
                       color: sel ? GL : MUTED,
@@ -631,9 +663,9 @@ export default function OnboardingPage() {
               }}
             >
               {saving
-                ? <><RefreshCw size={14} style={{ animation:'spin 1s linear infinite' }}/>Saving your profile…</>
+                ? <><RefreshCw size={14} style={{ animation:'spin 1s linear infinite' }}/>Saving…</>
                 : step === 2
-                  ? <><Check size={14}/>Finish & open dashboard →</>
+                  ? <><Check size={14}/>Done, take me in →</>
                   : <>Continue <ChevronRight size={14}/></>
               }
             </button>
@@ -642,15 +674,26 @@ export default function OnboardingPage() {
               <button
                 onClick={back}
                 disabled={saving}
-                style={{ background:'none', border:'none', cursor:'pointer', fontSize:13, color:MUTED, fontFamily:'inherit', padding:'4px' }}
+                style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:MUTED, fontFamily:'inherit', padding:'10px', minHeight:44 }}
               >
                 ← Back
               </button>
             )}
 
+            {step > 0 && (
+              <button
+                onClick={() => saveAndFinish(true)}
+                disabled={saving}
+                style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:TEAL, fontFamily:'inherit', padding:'10px', minHeight:44, fontWeight:700 }}
+              >
+                Skip for now, I'll finish this later
+              </button>
+            )}
+
             {step === 0 && (
-              <p style={{ textAlign:'center', fontSize:11.5, color:'rgba(107,132,160,0.45)', margin:0 }}>
-                Takes about 3 minutes · All details can be updated later
+              <p style={{ textAlign:'center', fontSize:13, color:TEAL, margin:0, lineHeight:1.5 }}>
+                🎁 Finish all 3 steps and get 70 bonus coins<br/>
+                <span style={{ color:MUTED, fontSize:12 }}>About 2 minutes · You can change anything later</span>
               </p>
             )}
           </div>

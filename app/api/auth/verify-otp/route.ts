@@ -3,6 +3,7 @@
 // On success: marks the user's email as verified and allows app access.
 
 import { NextRequest, NextResponse } from 'next/server'
+import { claimPartner } from '@/lib/partners'
 import { createAdminClient }         from '@/lib/supabase/admin'
 import { createServerClient }        from '@/lib/supabase/server'
 import { sendWelcomeEmail }          from '@/lib/email/sender'
@@ -12,7 +13,7 @@ export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
 
   const body = await request.json()
-  const { email, code, referralCode } = body
+  const { email, code, referralCode, partnerSlug, inviteCode } = body
 
   if (!email || !code) {
     return NextResponse.json({ error: 'Email and code are required' }, { status: 400 })
@@ -76,8 +77,8 @@ export async function POST(request: NextRequest) {
       email_confirm: true,  // marks email as confirmed in Supabase
     })
     // Send welcome email (async, non-blocking)
-    const { data: profile } = await admin.from('profiles').select('coin_balances(balance)').eq('id', user.id).single()
-    const balance = (profile as any)?.coin_balances?.balance ?? 50
+    const { data: bal } = await admin.from('coin_balances').select('balance').eq('user_id', user.id).single()
+    const balance = (bal as any)?.balance ?? 70
     sendWelcomeEmail(user.id, balance).catch(() => {})
     // Record referral if a referral code was provided
     if (referralCode) {
@@ -91,7 +92,15 @@ export async function POST(request: NextRequest) {
     }
   }
 
-  return NextResponse.json({ success: true, verified: true })
+  // ── Partner network: attach to partner + grant sponsored bonus ──
+  // Never blocks verification. Safe to repeat (the database call is idempotent).
+  let partner: { name?: string; bonus?: number } | undefined
+  if (user && partnerSlug) {
+    const r = await claimPartner(user.id, String(partnerSlug), inviteCode ? String(inviteCode) : null)
+    if (r.ok) partner = { name: r.partner_name, bonus: r.bonus }
+  }
+
+  return NextResponse.json({ success: true, verified: true, partner })
 }
 
 export const dynamic = 'force-dynamic'

@@ -8,7 +8,7 @@ import { usePathname, useRouter } from 'next/navigation'
 import {
   LayoutDashboard, Users, CreditCard, Crown, Coins,
   Brain, ClipboardList, ShieldCheck, LogOut, Menu, X,
-  ChevronRight, MessageSquare, Bell, Star, Server,
+  ChevronRight, MessageSquare, Bell, Star, Server, Building2,
 } from 'lucide-react'
 import { hasPermission, ROLE_LABELS, ROLE_COLORS, type AdminRole, type Permission } from '@/lib/admin/permissions'
 
@@ -27,6 +27,7 @@ const NAV = [
   { href:'/cerebre-admin/billing',      label:'Billing',     Icon:CreditCard,      perm:'view_billing'       as Permission },
   { href:'/cerebre-admin/sme-club',     label:'SME Club',    Icon:Crown,           perm:'view_sme_club'      as Permission },
   { href:'/cerebre-admin/club',         label:'Club Hub',    Icon:Crown,           perm:'view_sme_club'      as Permission },
+  { href:'/cerebre-admin/partners',     label:'Partners',    Icon:Building2,       perm:'view_sme_club'      as Permission },
   { href:'/cerebre-admin/coins',        label:'Coins',       Icon:Coins,           perm:'grant_coins'        as Permission },
   { href:'/cerebre-admin/ai-insights',  label:'AI Insights', Icon:Brain,           perm:'view_ai_insights'   as Permission },
   { href:'/cerebre-admin/ratings',      label:'Ratings',     Icon:Star,            perm:'view_ratings'       as Permission },

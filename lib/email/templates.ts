@@ -416,3 +416,31 @@ export function clubWelcomeEmail(params: {
     html:    layout(body, `You're in the SME Club — weekly education, real community, coins for participating.`),
   }
 }
+
+
+// ── Partner invite ─────────────────────────────────────────────
+export function partnerInviteEmail(params: {
+  name:        string | null
+  partnerName: string
+  joinUrl:     string
+  code:        string
+  totalCoins:  number
+}) {
+  const { name, partnerName, joinUrl, code, totalCoins } = params
+  const body = `
+    ${h1(`${partnerName} has invited you 🎁`)}
+    ${para(`Hi ${name || 'there'},`)}
+    ${para(`${partnerName} has set you up with Cerebre Plus. It writes your WhatsApp messages, Instagram posts and ads for you, in minutes.`)}
+    ${para(`<strong style="color:#F5B830;">${totalCoins} free coins</strong> are waiting for you. No card. No monthly fee.`)}
+    <div style="margin:22px 0;">
+      ${cta('Claim my free coins →', joinUrl)}
+    </div>
+    ${para(`Your personal invite code is <strong style="letter-spacing:2px;">${code}</strong>. The button above already includes it.`, true)}
+    ${para('It takes about 2 minutes to set up. Then pick what you need and copy it straight into WhatsApp or Instagram.', true)}
+    ${para('<strong>The Cerebre Plus Team</strong>', true)}
+  `
+  return {
+    subject: `${partnerName} has a gift for your business 🎁`,
+    html:    layout(body, `${totalCoins} free coins from ${partnerName}. Set up in 2 minutes.`),
+  }
+}

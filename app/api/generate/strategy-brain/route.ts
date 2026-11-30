@@ -6,6 +6,7 @@ import { NextRequest }       from 'next/server'
 import Anthropic             from '@anthropic-ai/sdk'
 import { createServerClient } from '@/lib/supabase/server'
 import { buildSprintBlueprintPrompt, type SprintBlueprintInputs } from '@/lib/tools/blueprints/sprint-blueprint-prompt'
+import { CEREBRE_TRUTH_AND_PLAIN_RULES } from '@/lib/ai/master-system-prompt'
 
 const client    = new Anthropic()
 const COIN_COST = 50
@@ -85,6 +86,7 @@ export async function POST(request: NextRequest) {
             'Every recommendation references specific numbers, platforms, and actions.',
             'You never use filler phrases or generic advice.',
             'Your output will be formatted with clear section headers so it renders beautifully in the app.',
+            CEREBRE_TRUTH_AND_PLAIN_RULES,
           ].join(' '),
           messages: [{ role: 'user', content: prompt }],
         })

@@ -5,6 +5,7 @@ import { NextRequest }   from 'next/server'
 import Anthropic         from '@anthropic-ai/sdk'
 import { createServerClient } from '@/lib/supabase/server'
 import { buildSprintBlueprintPrompt, type SprintBlueprintInputs } from '@/lib/tools/blueprints/sprint-blueprint-prompt'
+import { CEREBRE_TRUTH_AND_PLAIN_RULES } from '@/lib/ai/master-system-prompt'
 
 const client = new Anthropic()
 const COIN_COST = 50
@@ -53,7 +54,7 @@ export async function POST(request: NextRequest) {
         model:      'claude-sonnet-4-20250514',
         max_tokens: 8000,
         stream:     true,
-        system:     'You are a high-performance marketing strategist. You write precise, actionable marketing execution documents for Nigerian businesses. You never use filler phrases or generic advice. Every recommendation references specific numbers, platforms, and actions.',
+        system:     'You are a high-performance marketing strategist. You write precise, actionable marketing execution documents for Nigerian businesses. You never use filler phrases or generic advice. Every recommendation references specific numbers, platforms, and actions.' + CEREBRE_TRUTH_AND_PLAIN_RULES,
         messages:   [{ role: 'user', content: prompt }],
       })
 
