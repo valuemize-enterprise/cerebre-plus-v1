@@ -101,11 +101,6 @@ export default function RootLayout({ children }: { children: React.ReactNode }) 
                     "priceCurrency": "NGN",
                     "price": "0",
                     "description": "Free to start. Coin-based pricing in naira."
-                  },
-                  "aggregateRating": {
-                    "@type": "AggregateRating",
-                    "ratingValue": "4.8",
-                    "ratingCount": "120"
                   }
                 }
               ]
