@@ -8,6 +8,7 @@ import { gatherCompetitorData }      from '@/lib/competitor/scrapers'
 import { runModule }                 from '@/lib/competitor/module-engine'
 import { calculateModuleCost, type ModuleId, type AnalysisMode } from '@/lib/competitor/types'
 import type { CompetitorProfile }    from '@/lib/competitor/types'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -90,7 +91,7 @@ export async function POST(request: NextRequest) {
 
   // ── Deduct coins ──────────────────────────────────────────
   if (result.status === 'completed') {
-    const { error: deductModErr } = await supabase.rpc('deduct_design_coins' as any, {
+    const { error: deductModErr } = await (createAdminClient() as any).rpc('deduct_design_coins' as any, {
       p_user_id: user.id, p_amount: coinCost,
       p_tool_id: 'competitor-intelligence', p_engine: mode,
     })

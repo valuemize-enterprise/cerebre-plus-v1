@@ -9,6 +9,7 @@ import { getBrandProfile, snapshotBrand } from "@/lib/design/brand-dna";
 import { getDesignCoinCost } from "@/lib/tools/design-registry";
 import { svgToPngSizes } from "@/lib/design/image-processor";
 import { logoSVGPrompt } from "@/lib/design/prompt-templates";
+import { createAdminClient } from '@/lib/supabase/admin'
 
 // ── R2 upload ─────────────────────────────────────────────────
 async function uploadToR2(
@@ -159,7 +160,7 @@ export async function POST(request: NextRequest) {
     }
 
     // ── Deduct coins ──────────────────────────────────────────
-    const { error: deductLogoErr } = await supabase.rpc("deduct_design_coins" as any, {
+    const { error: deductLogoErr } = await (createAdminClient() as any).rpc("deduct_design_coins" as any, {
       p_user_id: user.id,
       p_amount: coinCost,
       p_tool_id: "logo-generator",

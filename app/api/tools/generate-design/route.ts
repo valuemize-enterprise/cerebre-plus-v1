@@ -61,7 +61,7 @@ async function deductCoins(
   engine:   string,
   currentBalance: number
 ): Promise<void> {
-  const { error: rpcErr } = await supabase.rpc('deduct_design_coins', {
+  const { error: rpcErr } = await (createAdminClient() as any).rpc('deduct_design_coins', {
     p_user_id: userId,
     p_amount:  amount,
     p_tool_id: toolId,

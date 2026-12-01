@@ -23,6 +23,7 @@ import { validateOutputSchema }    from '@/lib/tools/output-schemas'
 import { Ratelimit }               from '@upstash/ratelimit'
 import { Redis }                   from '@upstash/redis'
 import { notify }                  from '@/lib/notifications'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 async function trackEvent(event: string, props: Record<string, unknown>) {
   const token = process.env.MIXPANEL_TOKEN
@@ -280,7 +281,7 @@ export async function POST(
     }
 
     if (!skipCoins && generationId) {
-      const { error: deductErr } = await supabase.rpc('deduct_coins_initial' as any, {
+      const { error: deductErr } = await (createAdminClient() as any).rpc('deduct_coins_initial' as any, {
         p_user_id: userId, p_initial_cost: initialCost,
         p_full_cost: fullCost, p_tool_id: toolId, p_generation_id: generationId,
       })
@@ -365,7 +366,7 @@ export async function POST(
           if (event.type === 'message_delta') totalTokens = event.usage?.output_tokens ?? 0
           if (event.type === 'message_stop') {
             if (!skipCoins && generationId) {
-              await supabase.rpc('deduct_coins', { p_user_id: userId, p_amount: fullCost, p_tool_id: toolId, p_generation_id: generationId })
+              await (createAdminClient() as any).rpc('deduct_coins', { p_user_id: userId, p_amount: fullCost, p_tool_id: toolId, p_generation_id: generationId })
             }
             if (generationId) {
               await supabase.from('generations').update({
