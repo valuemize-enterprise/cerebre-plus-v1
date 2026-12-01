@@ -129,7 +129,7 @@ Body: [Benefits (not features) → social proof → ${trust}]
 ${price ? `Investment: [${price} — framed as the outrageously good deal it is]` : ''}
 CTA: [WhatsApp CTA — include ${wa.display} directly in the message]
 
-**Cerebre Expert Note:** [The one Awoof comparison line that would make this convert 3x better]
+**Cerebre Expert Note:** [The one Awoof comparison line that would make this offer easier to say yes to]
 
 ─────────────────────────────────────────
 ## VARIANT C — THE STORY APPROACH
@@ -660,7 +660,7 @@ Image Type: [Face / Product / Outcome graphic / Typography — which performs be
 ━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━━
 [How to adapt this script for 3 other platforms/formats with minimal re-shooting]
 
-💡 CEREBRE TIP: [The Nigerian video content insight that makes ${I(profile)} business videos get 10x more reach in ${C(profile)} — the format, timing, or content type that the algorithm and Nigerian audiences reward right now]
+💡 CEREBRE TIP: [The Nigerian video content insight that helps ${I(profile)} business videos reach more people in ${C(profile)} — the format, timing, or content type that the algorithm and Nigerian audiences reward right now]
 `.trim()
 }
 
@@ -1203,7 +1203,7 @@ SALARY CYCLE STRATEGY (MANDATORY):
 - Days 1–10 of month: Educational and value content — Nigerians are budget-conscious post-salary spending
 - Days 11–20: Engagement and relationship building — testimonials, behind-the-scenes, community
 - Days 21–31 (SALARY WEEK): Maximum promotional intensity — this is when Nigerian buyers have cash and intent
-- The last 7 days of every month = 2.5x more promotional content = 2.5x higher conversion
+- The last 7 days of every month (salary week): buyers have just been paid, so put more promotional content here
 
 ${C(profile)} POSTING TIMES:
 - Instagram: 7:30am (commute), 12:30pm (lunch), 8pm–10pm (evening wind-down)

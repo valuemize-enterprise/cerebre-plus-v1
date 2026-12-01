@@ -9,6 +9,7 @@ import { Coins, RefreshCw, Shield, Gift, CheckCircle2, AlertCircle, ArrowRight }
 import { BULK_PACKS, COIN_BASE_RATE, COIN_MIN_CUSTOM, calcCustomTopUp } from '@/lib/coins/economy'
 import { useUser } from '@/lib/hooks/useUser'
 import { useToast } from '@/components/ui/ModalToastSelect'
+import { supportHref as buildSupportHref } from '@/lib/support'
 
 const GOLD  = '#E09818'
 const GL    = '#F5B830'
@@ -297,9 +298,7 @@ export default function BillingPage() {
   const suggestedPack = shortfall > 0 ? BULK_PACKS.find(p => p.coins >= shortfall) ?? null : null
   const calcDefault   = shortfall > 0 ? Math.max(COIN_MIN_CUSTOM, shortfall) : undefined
 
-  const supportHref = process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP
-    ? `https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP}?text=${encodeURIComponent("Hi, I'd like help with my Cerebre Plus coin purchase")}`
-    : 'mailto:support@cerebreplus.com?subject=Help%20with%20my%20coin%20purchase'
+  const supportHref = buildSupportHref("Hi, I'd like help with my Cerebre Plus coin purchase")
 
   if (loading) return (
     <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 80 }}>

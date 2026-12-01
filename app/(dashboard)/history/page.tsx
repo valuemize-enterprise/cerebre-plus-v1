@@ -272,7 +272,7 @@ export default function HistoryPage() {
     const { data, error } = await q
 
     if (error) {
-      toast({ type:'error', title:'Failed to load history', description:error.message })
+      toast({ type:'error', title:"We couldn't load your history", description:'Please refresh the page. If it keeps happening, message us from the Help page.' })
     } else {
       // Guard the supabase response typing — cast via unknown to avoid SelectQueryError overlap
       const list = (Array.isArray(data) ? data : []) as unknown as Generation[]
@@ -343,7 +343,7 @@ export default function HistoryPage() {
         ) : filtered.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 py-16 text-center">
             <Sparkles className="mx-auto mb-3 h-8 w-8 text-white/50"/>
-            <p className="text-white/40">{query ? `No results for "${query}"` : 'No generations yet — run a tool to get started'}</p>
+            <p className="text-white/40">{query ? `No results for "${query}"` : 'Nothing here yet. Run any tool and your results will show up here.'}</p>
           </div>
         ) : (
           <div className="space-y-3">

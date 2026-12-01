@@ -67,7 +67,7 @@ WhatsApp:          ${wa.display}
 Language:          ${L(p)}
 
 ━━━ NIGERIAN POSITIONING INTELLIGENCE ━━━
-Nigerian buyers trust specificity over generality. A brand that says "We're the best at [specific thing] in [specific city]" converts 3x better than "We're the leading provider of solutions."
+Nigerian buyers trust specificity over generality. A brand that says "We're the best at [specific thing] in [specific city]" usually works better than "We're the leading provider of solutions."
 
 The Nigerian positioning hierarchy (most trusted → least trusted):
 1. Category creator — "The first [X] in [City]" = maximum authority
@@ -486,7 +486,7 @@ Seasonal Factor:  ${inputs.seasonal_factor || 'Standard Nigerian calendar'}
 WhatsApp:         ${wa.display}
 
 ━━━ NIGERIAN AD SPEND INTELLIGENCE ━━━
-Law 4 applied to budgets: Most Nigerian businesses waste 60-70% of their marketing budget on channels that don't convert for their industry. The fear of wasted spend is justified — the answer is precision allocation, not bigger budgets.
+Law 4 applied to budgets: Many small businesses spend part of their marketing budget on channels that don't work for their industry. The fear of wasted spend is justified — the answer is precision allocation, not bigger budgets.
 
 Nigerian ROI benchmarks (${I(p)} industry context):
 - WhatsApp (organic): Highest ROI for most Nigerian businesses — zero cost, high conversion rate
@@ -548,7 +548,7 @@ ${inputs.past_ad_performance}
 **Standard week allocation (Days 1–23):** ₦[X]/day
 **Salary week allocation (Days 24–31):** ₦[X]/day (+[X]% increase)
 
-Why: Nigerian salary week buyers have 3x the purchase intent AND have cash. Moving budget concentration here increases overall monthly ROI by an average of 35-45% without spending more.
+Why: In salary week many buyers have just been paid and are more ready to spend. Putting more of your budget here usually gives better returns without spending more overall (results vary by business).
 
 **Salary week actions:**
 - Day 24: Increase all ad bids by 30%
@@ -749,7 +749,7 @@ Text overlay: [If video/image — what text appears on screen]
 Thumbnail (if video): [Bold text that works without sound]
 ` : ''}
 
-**Cerebre Expert Note:** [What Cerebre Plus would change to make this ad convert 2x better in ${C(p)}]
+**Cerebre Expert Note:** [What Cerebre Plus would change to make this ad work harder in ${C(p)}]
 
 ---
 

@@ -368,9 +368,9 @@ export default function CalendarPage() {
                   isToday={dateStr === today}
                   isCurrentMonth={!!day}
                   onEventClick={setSelected}
-                  onAddClick={(d) => {
-                    // Quick add — could open a modal; for now link to tools
-                    alert(`Quick add for ${d} — feature coming. Use the Generate calendar tool to bulk-create posts.`)
+                  onAddClick={() => {
+                    // Quick add: planning happens in the Content Calendar tool
+                    window.location.href = '/tools/content-calendar'
                   }}
                 />
               )
