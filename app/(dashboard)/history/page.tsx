@@ -39,6 +39,7 @@ import type {
   CaptionOutput, WhatsAppOutput, StrategyOutput, CalendarOutput,
   EmailOutput, DocumentOutput, ScriptOutput, IntelligenceOutput,
 } from '@/lib/tools/output-schemas'
+import { generationToText } from '@/lib/tools/output-to-text'
 
 // ── Type ───────────────────────────────────────────────────────
 type Generation = {
@@ -128,11 +129,14 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
 }) {
   const { toast } = useToast()
   const [copied, setCopied] = useState(false)
+  const [sharing, setSharing] = useState(false)
   const router = useRouter()
 
   const tool    = getTool(gen.tool_id)
   const isV2    = gen.schema_version === 2 && gen.output_json != null
   const rawText = gen.output || ''
+  // Readable text for copying and sharing (new-format results are stored as structured data).
+  const plainText = generationToText({ output_json: gen.output_json, output_content: gen.output }, { headline: true })
   const preview = isV2
     ? (gen.output_json?.headline as string ?? gen.tool_name)
     : rawText.replace(/#{1,6}\s/g, '').replace(/\*+/g, '').slice(0, 80)
@@ -141,18 +145,36 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
   const time = new Date(gen.created_at).toLocaleTimeString('en-NG', { hour:'2-digit', minute:'2-digit', timeZone:'Africa/Lagos' })
 
   const copy = async () => {
-    const txt = isV2
-      ? (gen.output_json?.headline as string ?? '') + '\n\n' + rawText
-      : rawText
-    try { await navigator.clipboard?.writeText(txt) } catch {}
+    try { await navigator.clipboard?.writeText(plainText) } catch {}
     setCopied(true)
     toast({ type:'success', title:'Copied!', description:'Output copied to clipboard' })
     setTimeout(() => setCopied(false), 2000)
   }
 
-  const shareWA = () => {
-    const text = encodeURIComponent(rawText.slice(0, 2000))
-    window.open(`https://wa.me/?text=${text}`, '_blank')
+  // Shares a link to a read-only copy of this result. If a link can't be made,
+  // it falls back to sending the text itself.
+  const shareWA = async () => {
+    if (sharing) return
+    setSharing(true)
+    // Open the tab now, before the request, so phone browsers don't block it.
+    const tab = window.open('', '_blank')
+    const go = (url: string) => { if (tab) tab.location.href = url; else window.location.href = url }
+    try {
+      const res = await fetch('/api/share/create', {
+        method: 'POST',
+        headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify({ generationId: gen.id }),
+      })
+      const data = await res.json().catch(() => null)
+      if (res.ok && data?.waMessage) { go(`https://wa.me/?text=${encodeURIComponent(data.waMessage)}`); return }
+    } catch {}
+    finally { setSharing(false) }
+    if (!plainText) {
+      tab?.close()
+      toast({ type:'error', title:"We couldn't create a share link", description:'Please try again in a moment.' })
+      return
+    }
+    go(`https://wa.me/?text=${encodeURIComponent(plainText.slice(0, 2000))}`)
   }
 
   return (
@@ -261,9 +283,9 @@ export default function HistoryPage() {
     // Now selects the new JSON columns
     let q = supabase
       .from('generations')
-      .select('id, tool_id, tool_name, output_content, output_json, output_group, schema_version, created_at, coins_deducted, initial_coin_cost, status')
+      .select('id, tool_id, tool_name, output:output_content, output_json, output_group, schema_version, created_at, coins_deducted, initial_coin_cost, status')
       .eq('user_id', userId)
-      // .eq('status', 'complete')
+      .eq('status', 'completed')
       .order('created_at', { ascending: false })
       .range(offset, offset + PER_PAGE - 1)
 

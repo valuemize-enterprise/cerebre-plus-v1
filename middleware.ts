@@ -25,6 +25,7 @@ const SKIP_SESSION_PREFIXES = [
   '/api/partners/public',
   '/waitlist',
   '/demo',
+  '/shared/',       // public share links (read through the server, no session)
   '/pricing',
   '/privacy',
   '/terms',

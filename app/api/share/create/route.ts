@@ -1,69 +1,85 @@
-// ═══════════════════════════════════════════════════════════════
+// ══════════════════════════════════════════════════════════════
 // /app/api/share/create/route.ts
-// Creates a share token for a generation output.
-// Returns the public URL + pre-filled WhatsApp share message.
-// Tokens expire after 30 days.
-// ═══════════════════════════════════════════════════════════════
+// Makes (or reuses) a private share link for one finished result.
+// Returns the public URL and a ready-to-send WhatsApp message.
+// Links last 30 days.
+//
+// Only the server writes share links. The signed-in user's session
+// proves who owns the result; the link itself is saved with the
+// server key, because browsers can no longer write to share_tokens.
+// ══════════════════════════════════════════════════════════════
 
 import { NextRequest, NextResponse } from 'next/server'
+import { randomBytes }               from 'crypto'
 import { createServerClient }        from '@/lib/supabase/server'
+import { createAdminClient }         from '@/lib/supabase/admin'
+
+const LINK_DAYS = 30
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
   const { data: { user } } = await supabase.auth.getUser()
-  if (!user) return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
+  if (!user) return NextResponse.json({ error: 'Please sign in again to share this.' }, { status: 401 })
 
-  const { generationId } = await request.json() as { generationId: string }
-  if (!generationId) return NextResponse.json({ error: 'generationId required' }, { status: 400 })
-
-  // Verify ownership
-  const { data: gen } = await supabase
-    .from('generations')
-    .select('id, tool_name, user_id')
-    .eq('id', generationId)
-    .eq('user_id', user.id)
-    .single()
-
-  if (!gen) return NextResponse.json({ error: 'Generation not found' }, { status: 404 })
-
-  // Check if a share token already exists (idempotent)
-  const { data: existing } = await supabase
-    .from('share_tokens')
-    .select('token')
-    .eq('generation_id', generationId)
-    .single()
-
-  if (existing) {
-    const url = `${process.env.NEXT_PUBLIC_APP_URL}/shared/${existing.token}`
-    return NextResponse.json({ token: existing.token, url, waMessage: buildWAMessage(url, gen.tool_name) })
+  const body = await request.json().catch(() => null) as { generationId?: string } | null
+  const generationId = body?.generationId
+  if (!generationId || typeof generationId !== 'string') {
+    return NextResponse.json({ error: 'Choose a result to share.' }, { status: 400 })
   }
 
-  // Create new token
-  const token     = `cp_${Math.random().toString(36).slice(2)}${Date.now().toString(36)}`
-  const expiresAt = new Date(Date.now() + 30 * 24 * 60 * 60 * 1000).toISOString()
+  // The user's own session can only see their own results.
+  const { data: gen } = await supabase
+    .from('generations')
+    .select('id, tool_name, user_id, status')
+    .eq('id', generationId)
+    .eq('user_id', user.id)
+    .maybeSingle()
 
- const { error } = await supabase
-  .from('share_tokens')
-  .insert({
-    token,
-    generation_id: generationId,
-    user_id: user.id,
-    expires_at: expiresAt,
-  } as any)
+  if (!gen) return NextResponse.json({ error: "We couldn't find that result." }, { status: 404 })
+  if (gen.status !== 'completed') {
+    return NextResponse.json({ error: 'Only finished results can be shared.' }, { status: 409 })
+  }
 
-  if (error) return NextResponse.json({ error: error.message }, { status: 500 })
+  const admin   = createAdminClient() as any
+  const nowIso  = new Date().toISOString()
+  const base    = (process.env.NEXT_PUBLIC_APP_URL || request.nextUrl.origin).replace(/\/+$/, '')
 
-  const url = `${process.env.NEXT_PUBLIC_APP_URL}/shared/${token}`
-  return NextResponse.json({
-    token,
-    url,
-    waMessage: buildWAMessage(url, gen.tool_name),
-    expiresAt,
-  })
+  // Reuse a link that is still switched on and has not expired.
+  const { data: existing } = await admin
+    .from('share_tokens')
+    .select('token, expires_at')
+    .eq('generation_id', generationId)
+    .eq('user_id', user.id)
+    .eq('is_active', true)
+    .or(`expires_at.is.null,expires_at.gt.${nowIso}`)
+    .order('created_at', { ascending: false })
+    .limit(1)
+    .maybeSingle()
+
+  if (existing) {
+    const url = `${base}/shared/${existing.token}`
+    return NextResponse.json({ token: existing.token, url, waMessage: buildWAMessage(url, gen.tool_name), expiresAt: existing.expires_at })
+  }
+
+  // The link is the only key to this page, so it must not be guessable.
+  const token     = `cp_${randomBytes(18).toString('base64url')}`
+  const expiresAt = new Date(Date.now() + LINK_DAYS * 24 * 60 * 60 * 1000).toISOString()
+
+  const { error } = await admin
+    .from('share_tokens')
+    .insert({ token, generation_id: generationId, user_id: user.id, expires_at: expiresAt })
+
+  if (error) {
+    console.error('[share/create] insert failed', error.message)
+    return NextResponse.json({ error: "We couldn't create the link just now. Please try again." }, { status: 500 })
+  }
+
+  const url = `${base}/shared/${token}`
+  return NextResponse.json({ token, url, waMessage: buildWAMessage(url, gen.tool_name), expiresAt })
 }
 
 function buildWAMessage(url: string, toolName: string): string {
-  return `Look what Cerebre Plus created for my business in 60 seconds with ${toolName} 👇\n\n${url}\n\nTry yours free at cerebreplus.com 🚀`
+  return `Look what Cerebre Plus created for my business with ${toolName} 👇\n\n${url}\n\nTry it free at cerebreplus.com`
 }
 
 export const dynamic = 'force-dynamic'

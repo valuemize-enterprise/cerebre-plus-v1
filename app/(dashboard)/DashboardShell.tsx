@@ -117,7 +117,6 @@ function getPageMeta(pathname: string): {
     design:        'Design',
     ideas:         'Daily ideas',
     history:       'History',
-    library:       'Library',
     profile:       'Business profile',
     billing:       'Your coins',
     referral:      'Refer a friend',

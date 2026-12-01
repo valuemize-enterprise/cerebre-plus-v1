@@ -405,7 +405,7 @@ async function checkMilestones(userId: string, supabase: any) {
     await notify(userId, {
       type: 'milestone', icon: '🎉',
       title: 'Your first one is done',
-      message: 'Nice work. Your results are saved in History, and you can keep your favourites in your Library.',
+      message: 'Nice work. Your results are saved in History, so you can come back to them any time.',
       actionUrl: '/history', actionLabel: 'See it in History',
     })
   } else if ([10, 25, 50, 100, 250, 500].includes(n)) {
