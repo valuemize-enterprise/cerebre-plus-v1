@@ -42,9 +42,9 @@ export default function VerifyPage() {
       if (inviteCode)  payload.inviteCode  = inviteCode
       const res = await fetch('/api/auth/verify-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const data = await res.json()
-      if (!res.ok) { setError(data.error || 'Incorrect code.'); setDigits(['', '', '', '', '', '']); refs.current[0]?.focus(); if (data.expired) setTimeLeft(0) }
+      if (!res.ok) { setError(data.error || "That code doesn't match. Check your latest email and try again."); setDigits(['', '', '', '', '', '']); refs.current[0]?.focus(); if (data.expired) setTimeLeft(0) }
       else { setSuccess(true); setTimeout(() => router.push('/onboarding'), 1500) }
-    } catch { setError('Network error. Please try again.') }
+    } catch { setError("We couldn't reach the server. Check your connection and try again.") }
     finally { setLoading(false) }
   }
 
@@ -54,10 +54,10 @@ export default function VerifyPage() {
       const name = typeof window !== 'undefined' ? sessionStorage.getItem('signup_name') ?? '' : ''
       const res = await fetch('/api/auth/send-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ email, name }) })
       const data = await res.json()
-      if (!res.ok) { setError(data.error || 'Failed to resend.'); return }
+      if (!res.ok) { setError(data.error || "We couldn't send a new code just now. Please try again in a minute."); return }
       setResent(true); setTimeLeft(EXP); setDigits(['', '', '', '', '', '']); refs.current[0]?.focus()
       setTimeout(() => setResent(false), 3000)
-    } catch { setError('Failed to resend.') } finally { setResending(false) }
+    } catch { setError("We couldn't send a new code just now. Please try again in a minute.") } finally { setResending(false) }
   }
 
   const masked = email.replace(/(.{2}).+(@.+)/, '$1***$2')

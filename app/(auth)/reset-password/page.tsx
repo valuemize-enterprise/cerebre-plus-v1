@@ -14,9 +14,9 @@ import { createBrowserClient } from '@/lib/supabase/client'
 
 const schema = z.object({
   password: z.string()
-    .min(8, 'At least 8 characters')
-    .regex(/[A-Z]/, 'Include an uppercase letter')
-    .regex(/[0-9]/, 'Include a number'),
+    .min(8, 'Use at least 8 characters')
+    .regex(/[A-Z]/, 'Add a capital letter')
+    .regex(/[0-9]/, 'Add a number'),
   confirm: z.string().min(1, 'Please confirm your password'),
 }).refine((d) => d.password === d.confirm, {
   message: 'Passwords don\'t match',
@@ -111,7 +111,7 @@ export default function ResetPasswordPage() {
                       id="newpwd"
                       type={showPwd ? 'text' : 'password'}
                       autoComplete="new-password"
-                      placeholder="Min. 8 chars, 1 uppercase, 1 number"
+                      placeholder="At least 8 characters, a capital letter and a number"
                       className={[base, errors.password ? 'border-cerebre-coral' : ''].join(' ')}
                       {...register('password')}
                     />

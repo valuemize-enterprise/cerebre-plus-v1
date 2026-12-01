@@ -163,7 +163,7 @@ function CollectionSection({
             className="overflow-hidden border-t border-white/10"
           >
             {items.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-white/50">No items in this collection yet</p>
+              <p className="px-4 py-6 text-center text-sm text-white/50">This collection is empty. Save a result from History to add it here.</p>
             ) : (
               <div className="divide-y divide-white/5">
                 {items.map((item) => {
@@ -274,7 +274,7 @@ export default function LibraryPage() {
       expires_at: null,
     })
     if (error) {
-      toast({ id: collection, type: 'error', title: 'Could not create share link', description: error.message })
+      toast({ id: collection, type: 'error', title: "We couldn't create the share link", description: 'Please try again in a moment.' })
     } else {
       const url = `${window.location.origin}/share/${token}`
       try { await navigator.clipboard?.writeText(url) } catch {}

@@ -120,7 +120,6 @@ app/
 │   ├── ideas/       # Daily content ideas engine
 │   └── competitor/  # Competitor intelligence (40 coins)
 ├── (marketing)/     # Public pages — no auth required
-│   ├── waitlist/    # Main sales page (Cerebre Plus 10 laws)
 │   └── demo/        # Interactive demo
 ├── api/
 │   ├── generate/[toolId]/  # The main streaming AI endpoint
@@ -129,8 +128,6 @@ app/
 │   ├── ideas/              # Daily ideas API
 │   ├── share/create/       # Share token generation
 │   ├── coins/reward/       # Bonus coin rewards
-│   ├── waitlist/           # Waitlist signup
-│   ├── stats/member-count/ # Live member counter
 │   └── cron/               # Scheduled jobs
 ├── shared/[shareToken]/    # Public share view (growth loop)
 └── admin/                  # Admin panel

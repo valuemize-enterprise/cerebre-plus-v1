@@ -285,7 +285,7 @@ ${inputs.include_all_four_closes ? `
 ${inputs.include_voice_note_script ? `
 ## VOICE NOTE VERSION (for WhatsApp — highest conversion in Nigerian market)
 
-*[Voice notes convert 3x better than text in Nigerian B2B sales. Write the script for a 90-second voice note.]*
+*[A voice note feels more personal than text in Nigerian B2B sales. Write the script for a 90-second voice note.]*
 
 [Full voice note script — conversational, warm, personal — designed for the human voice, not text]
 ` : ''}
@@ -388,7 +388,7 @@ Incentive: ${inputs.incentive ? `"As a thank you: ${inputs.incentive}"` : '[No i
 
 **Question 2 — The Specific Result:**
 "What specific result did you get? Can you give me a number — even an approximate one?"
-[Why this works: Specificity kills FOBE. "47 new enquiries" is 10x more credible than "many new enquiries"]
+[Why this works: Specificity kills FOBE. "47 new enquiries" is far more believable than "many new enquiries"]
 
 **Question 3 — The Timeframe:**
 "How quickly did you see this result?"
@@ -816,7 +816,7 @@ WhatsApp:         ${wa.display}
 Trust Signal:     ${PR(p) || YR(p)}
 
 ━━━ NIGERIAN LOCAL SEO INTELLIGENCE ━━━
-Nigerian businesses that rank on Google Maps get 4x more qualified enquiries than those relying on social media alone — because search intent is purchase intent.
+Businesses that show up on Google Maps tend to get more ready-to-buy enquiries than those relying on social media alone — because search intent is purchase intent.
 
 The 5 factors that most affect Google Maps ranking for Nigerian businesses:
 1. COMPLETENESS: A fully completed Google Business Profile ranks significantly higher than a partial one (most Nigerian businesses are 40–60% complete)
@@ -1172,7 +1172,7 @@ ${inputs.include_negative_keywords ? `
 
 WhatsApp for questions: ${wa.display}
 
-💡 CEREBRE TIP: [The Nigerian keyword category that ${I(p)} businesses systematically ignore but that converts 4x better than branded keywords — the specific search pattern that Nigerian buyers use when they're most ready to spend money and how ${B(p)} can own it with a single piece of content]
+💡 CEREBRE TIP: [The Nigerian keyword category that ${I(p)} businesses systematically ignore but that often brings in more ready-to-buy visitors than branded keywords — the specific search pattern that Nigerian buyers use when they're most ready to spend money and how ${B(p)} can own it with a single piece of content]
 `.trim()
 }
 
@@ -1427,7 +1427,7 @@ Language:          ${L(p)}
 In Nigerian culture, the Aso-Ebi tradition (dressing in coordinated fabric as a community) demonstrates how strongly Nigerians buy what their community validates. The most powerful marketing in Nigeria is not advertising — it is a trusted person recommending your business to people they know.
 
 Referral marketing facts for Nigerian ${I(p)} businesses:
-- A referred customer in Nigeria converts at 4x the rate of an ad lead
+- A referred customer usually trusts you faster than someone who found you through an ad
 - Referred customers have 37% higher lifetime value on average
 - A referred customer trusts ${B(p)} from the first contact — FOBE is low because the trust transfers from the referrer
 - Referral marketing costs ₦0 per referred customer (vs. ₦[X] cost-per-lead from ads)

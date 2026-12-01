@@ -179,7 +179,7 @@ Every single WhatsApp broadcast in this campaign MUST follow this adapted struct
 
 LINE 1 — THE HOOK: Stop their thumb. First line must create curiosity, fear, or desire. This is what they see in the notification preview — before they even open the message. It must make them open.
 
-PARAGRAPH 2 — FEAR OR GIANT PROMISE: Show what they're losing by not acting (Law 4) OR the specific bold outcome they'll get (Law 5). Nigerians are 3x more motivated by fear of loss than by promise of gain.
+PARAGRAPH 2 — FEAR OR GIANT PROMISE: Show what they're losing by not acting (Law 4) OR the specific bold outcome they'll get (Law 5). Many buyers react more strongly to what they stand to lose than to what they might gain.
 
 PARAGRAPH 3 — SOCIAL PROOF: "[Number] [type] in [City] are already..." — Law 9: community validation from their actual city. Not generic "many Nigerians" — specific city names.
 
@@ -318,7 +318,7 @@ Key Nigerian follow-up principles:
 - Add NEW value each time — never send the same message twice
 - Law 6 (Story): Use a story of someone else in ${C(p)} who had the same hesitation and then regretted waiting
 - Law 10 (Urgency): Each follow-up after the 3rd should introduce a real time-based reason to act now
-- Voice notes perform 3x better than text in Nigerian follow-ups — note this in each touchpoint
+- Voice notes often feel more personal than text in Nigerian follow-ups — suggest one where it fits
 - Never burn the bridge — even if they say no, end with a relationship-preserving close
 
 ━━━ COMPLETE ${n}-TOUCHPOINT SEQUENCE ━━━
@@ -372,7 +372,7 @@ ${num === n ? `
 Simple WhatsApp tracking system for ${B(p)} to manage all follow-ups:
 [Practical system using WhatsApp labels or a simple spreadsheet — realistic for Nigerian business owners]
 
-💡 CEREBRE TIP: [The follow-up timing or channel insight that Nigerian ${I(p)} businesses in ${C(p)} use to convert an additional 20-30% of leads who initially said no — the thing most businesses never try]
+💡 CEREBRE TIP: [The follow-up timing or channel insight that Nigerian ${I(p)} businesses in ${C(p)} use to win back leads who initially said no — the thing most businesses never try]
 `.trim()
 }
 
@@ -588,7 +588,7 @@ PREVIEW TEXT: "[Extend the subject — 40 chars — the Awoof Stack preview]"
 ━━━ DAY-AFTER MESSAGE (For those who missed it) ━━━
 [Position the 'missed' deal as the next opportunity — seed the next promo without seeming desperate]
 
-💡 CEREBRE TIP: [The promo blast element — message length, timing, or Awoof formula detail — that makes Nigerian ${I(p)} promotions generate 3x more replies than the average competitor in ${C(p)}]
+💡 CEREBRE TIP: [The promo blast element — message length, timing, or Awoof formula detail — that helps Nigerian ${I(p)} promotions get more replies in ${C(p)}]
 `.trim()
 }
 
@@ -1603,7 +1603,7 @@ Turn this ${n}-slide carousel into 5 more pieces of content:
 **Best Posting Day and Time for ${inputs.platform} in ${C(p)}:**
 [Specific WAT day/time for maximum carousel reach from Nigerian ${I(p)} audiences]
 
-💡 CEREBRE TIP: [The carousel strategy that Nigerian ${I(p)} businesses consistently under-use — the slide position, content type, or posting pattern that drives 3x more saves and follows than standard carousels from ${C(p)} businesses in this industry]
+💡 CEREBRE TIP: [The carousel strategy that Nigerian ${I(p)} businesses consistently under-use — the slide position, content type, or posting pattern that tends to earn more saves and follows for ${C(p)} businesses in this industry]
 `.trim()
 }
 

@@ -211,12 +211,12 @@ export default function IdeasPage() {
 
     try {
       const res = await fetch(`/api/ideas${forceRefresh ? '?refresh=true' : ''}`)
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) { const body = await res.json().catch(() => null); throw new Error(body?.error || 'request_failed') }
       const data = await res.json()
       setIdeas(data.ideas || [])
       setNextRefreshAt(data.nextRefreshAt ? new Date(data.nextRefreshAt) : null)
     } catch (err: any) {
-      toast({ type: 'error', title: 'Could not load ideas', description: err.message })
+      toast({ type: 'error', title: "We couldn't load your ideas", description: err.message === 'request_failed' ? 'Please refresh the page and try again.' : err.message })
     } finally {
       setLoading(false)
       setRefreshing(false)

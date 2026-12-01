@@ -55,7 +55,7 @@ If you want a home that looks like it belongs in Architectural Digest but was de
 
 #LuxeInteriorsLagos #InteriorDesignLagos #LagoHomes #VictoriaIslandLagos #NigerianInteriors #HomeTransformation #LagosDesigner #InteriorDesignNigeria #LuxuryLagos #AbujaInteriors
 
-💡 CEREBRE TIP: Nigerian interior design clients respond 4x better to "transformation" language than "decorating" language. The word "transform" signals a complete change — which is what most clients actually want — not just moving furniture around.`,
+💡 CEREBRE TIP: "Transformation" language tends to land better with interior design clients than "decorating" language. The word "transform" signals a complete change, which is what most clients actually want, not just moving furniture around.`,
   },
 
   'whatsapp-campaign-builder': {
@@ -105,7 +105,7 @@ If you want in: reply 'READY' on WhatsApp and I'll send you the details within t
 
 P.S. After today, standard consultation pricing resumes at ₦750,000. No exceptions.
 
-💡 CEREBRE TIP: In Nigerian luxury markets, "exclusive access" messages convert better when sent to past clients than promotional broadcast campaigns sent to cold contacts. Past clients have 4x the purchase intent of new enquiries when reached personally.`,
+💡 CEREBRE TIP: In luxury markets, "exclusive access" messages usually work better when sent personally to past clients than as a promotional broadcast to cold contacts. People who have already bought from you are far more likely to say yes.`,
   },
 
   'strategy-brain': {
@@ -213,7 +213,7 @@ Offer closes January 31.
 
 ---
 
-💡 CEREBRE TIP: For luxury services in Lagos, "social proof specificity" matters more than for mass-market products. "120 homes" converts better than "hundreds of homes" — but "120 homes in Victoria Island, Ikoyi, and Lekki Phase 1" converts best of all. Named areas signal exclusivity and target the exact postcodes your ideal clients live in.`,
+💡 CEREBRE TIP: For luxury services in Lagos, "social proof specificity" matters more than for mass-market products. "120 homes" usually feels more believable than "hundreds of homes", and "120 homes in Victoria Island, Ikoyi, and Lekki Phase 1" feels more believable still. Named areas signal exclusivity and target the exact postcodes your ideal clients live in.`,
   },
 
   'email-scribe': {
@@ -270,9 +270,9 @@ To see if this is right for your home: 08091234567
 
 — [Name]
 
-P.S. You can see Adaeze's before/after (with her permission) on our Instagram. The master bedroom alone has been saved 847 times.
+P.S. You can see Adaeze's before/after (with her permission) on our Instagram.
 
-💡 CEREBRE TIP: For luxury services in Nigeria, email sequences convert best when the story in Email 3 features a client from the same neighbourhood or social context as the reader. "Ikoyi client" speaks to Ikoyi residents. "Victoria Island transformation" speaks to VI residents. Geographical specificity in testimonials is a Nigerian conversion multiplier.`,
+💡 CEREBRE TIP: For luxury services in Nigeria, email sequences convert best when the story in Email 3 features a client from the same neighbourhood or social context as the reader. "Ikoyi client" speaks to Ikoyi residents. "Victoria Island transformation" speaks to VI residents. Naming the area in a testimonial makes it feel real to the people reading it.`,
   },
 }
 
