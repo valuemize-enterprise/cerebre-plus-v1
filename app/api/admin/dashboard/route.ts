@@ -71,9 +71,9 @@ export async function GET(request: NextRequest) {
   // ── Generations ──────────────────────────────────────────
   if (hasPermission(role, 'view_ai_insights')) {
     const [genToday, gen30d, topTools] = await Promise.all([
-      admin.from('generations').select('id',{count:'exact',head:true}).eq('status','complete').gte('created_at',today),
-      admin.from('generations').select('id',{count:'exact',head:true}).eq('status','complete').gte('created_at',d30),
-      admin.from('generations').select('tool_id,tool_name').eq('status','complete').gte('created_at',today),
+      admin.from('generations').select('id',{count:'exact',head:true}).eq('status','completed').gte('created_at',today),
+      admin.from('generations').select('id',{count:'exact',head:true}).eq('status','completed').gte('created_at',d30),
+      admin.from('generations').select('tool_id,tool_name').eq('status','completed').gte('created_at',today),
     ])
     result.generationsToday = genToday.count || 0
     result.generations30d   = gen30d.count   || 0
