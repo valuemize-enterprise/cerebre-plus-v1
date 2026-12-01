@@ -95,15 +95,15 @@ export function welcomeEmail(params: { name: string; coins: number }) {
   return {
     subject: `Welcome to Cerebre Plus, ${name.split(' ')[0]} 🎉`,
     html: layout(`
-      ${h1(`Welcome, ${name.split(' ')[0]}. Your marketing team just arrived.`)}
-      ${para('You now have access to the AI marketing platform built exclusively for Nigerian businesses. Here\'s everything you need to get started in the next 10 minutes.')}
+      ${h1(`Welcome, ${name.split(' ')[0]}. Let's get your marketing moving.`)}
+      ${para('Cerebre Plus is built for Nigerian businesses. Here are three quick things to do first. They take about ten minutes in total.')}
       ${divider()}
       ${h2('Your first three moves')}
       <table role="presentation" cellpadding="0" cellspacing="0" style="margin:8px 0 20px;">
         ${[
-          ['01', 'Complete Brand Setup', 'Add your colors, font style, and logo. Every design you create will automatically match your brand.', `${BASE_URL}/brand-settings`],
-          ['02', 'Run your first tool', 'Try CaptionCraft — generate Instagram captions for a week in under 60 seconds.', `${BASE_URL}/tools`],
-          ['03', 'Try Competitor Intel', 'Discover what your competitors are doing on social media and in their ads — with live data.', `${BASE_URL}/competitor-intelligence`],
+          ['01', 'Tell us about your business', 'Two minutes, and every result will mention your city, your customers and what makes you different. Finishing it also earns you 70 bonus coins.', `${BASE_URL}/profile`],
+          ['02', 'Run your first tool', 'Try CaptionCraft: a week of Instagram captions for your business, in about a minute.', `${BASE_URL}/tools`],
+          ['03', 'Check your daily ideas', 'Every morning you get fresh content ideas for your business, and each one tells you which tool to use.', `${BASE_URL}/ideas`],
         ].map(([n, title, desc, url]) => `
           <tr>
             <td style="padding:10px 0;vertical-align:top;">
@@ -128,7 +128,7 @@ export function welcomeEmail(params: { name: string; coins: number }) {
         <tr>
           <td style="text-align:center;">
             <div style="font-size:36px;font-weight:900;font-family:Georgia,serif;color:#F5B830;">${coins}</div>
-            <div style="font-size:12px;color:#6B84A0;margin-top:2px;">coins in your account — ready to spend</div>
+            <div style="font-size:12px;color:#6B84A0;margin-top:2px;">free coins in your account. They never expire.</div>
           </td>
         </tr>
       </table>
@@ -219,34 +219,32 @@ export function weeklyDigestEmail(params: {
 // ══════════════════════════════════════════════════════════════
 // 3. COIN ALERT
 // ══════════════════════════════════════════════════════════════
-export function coinAlertEmail(params: { name: string; balance: number; planTier: string }) {
-  const { name, balance, planTier } = params
+export function coinAlertEmail(params: { name: string; balance: number }) {
+  const { name, balance } = params
   const firstName = name.split(' ')[0]
   const isCritical = balance < 10
 
   return {
-    subject: `⚡ Your Cerebre Plus coins are ${isCritical ? 'almost gone' : 'running low'} — ${balance} remaining`,
+    subject: `${firstName}, you have ${balance} Cerebre coin${balance !== 1 ? 's' : ''} left`,
     html: layout(`
       ${chip(isCritical ? '⚡ CRITICAL' : '⚡ LOW BALANCE', '#E09818')}
       <div style="height:12px;"></div>
       ${h1(`${firstName}, you have ${balance} coin${balance !== 1 ? 's' : ''} left.`)}
       ${para(isCritical
-        ? 'You\'re about to run out. Top up now to avoid interruption to your content creation.'
-        : `Your coin balance is running low. Most tools cost 10–30 coins — top up to keep creating without interruption.`
+        ? 'You are almost out. Top up now so your next tool run is not interrupted.'
+        : `Your coins are running low. Most tools cost 15 to 30 coins, so a top-up keeps you going.`
       )}
       ${divider()}
       <table role="presentation" style="width:100%;margin:0 0 20px;">
         <tr>
           <td style="background:#132845;border-radius:10px;padding:20px;text-align:center;">
             <div style="font-family:Georgia,serif;font-size:48px;font-weight:900;color:${isCritical ? '#EF4444' : '#F5B830'};">${balance}</div>
-            <div style="font-size:13px;color:#6B84A0;margin-top:4px;">coins remaining on ${planTier} plan</div>
+            <div style="font-size:13px;color:#6B84A0;margin-top:4px;">coins left. They never expire.</div>
           </td>
         </tr>
       </table>
-      ${para('Top up with a coin pack, or upgrade your plan for a larger annual allocation.')}
-      ${cta('Top up coins →', `${BASE_URL}/billing#coins`)}
-      <div style="height:10px;"></div>
-      <a href="${BASE_URL}/billing#upgrade" style="display:inline-block;margin:0;padding:12px 24px;background:transparent;border:1px solid #6B84A050;border-radius:10px;font-size:13px;font-weight:700;color:#8FA5BE;text-decoration:none;">View upgrade options →</a>
+      ${para('Pick a pack or choose exactly how many coins you want. Bigger packs cost less per coin.')}
+      ${cta('Top up my coins →', `${BASE_URL}/billing`)}
     `, `You have ${balance} Cerebre Plus coins remaining`)
   }
 }
@@ -268,7 +266,7 @@ export function smeNewSessionEmail(params: {
       ${chip('SME CLUB', '#12D4B4')}
       <div style="height:12px;"></div>
       ${h1(`Session ${session.number} is live, ${firstName}.`)}
-      ${para(`A new SME Club masterclass is available. ${session.isFreePreview ? 'This session is free — no Growth plan required.' : 'Available to all Growth plan subscribers.'}`)}
+      ${para(`A new SME Club masterclass is available. It is free for every member.`)}
       ${divider()}
       <div style="background:#12D4B412;border-radius:12px;padding:20px;margin:0 0 20px;border:1px solid #12D4B430;">
         <div style="font-size:11px;font-weight:700;color:#12D4B4;letter-spacing:1px;text-transform:uppercase;margin-bottom:8px;">
@@ -356,12 +354,12 @@ export function referralRewardEmail(params: { name: string; referredName: string
   const firstName = name.split(' ')[0]
 
   return {
-    subject: `You earned ${coinsEarned} coins — ${referredName} just joined Cerebre Plus`,
+    subject: `You earned ${coinsEarned} coins: ${referredName} is all set up`,
     html: layout(`
       ${chip('REFERRAL REWARD', '#22C55E')}
       <div style="height:12px;"></div>
       ${h1(`Nice one, ${firstName}. ${coinsEarned} coins just landed.`)}
-      ${para(`${referredName} signed up using your referral link. As promised, ${coinsEarned} coins have been added to your account.`)}
+      ${para(`${referredName} signed up with your link and finished setting up their business. As promised, ${coinsEarned} coins have been added to your account.`)}
       ${divider()}
       <table role="presentation" style="width:100%;margin:0 0 20px;">
         <tr>
@@ -369,7 +367,7 @@ export function referralRewardEmail(params: { name: string; referredName: string
           ${stat(String(totalBalance), 'total balance')}
         </tr>
       </table>
-      ${para('Keep sharing your referral link — every person who signs up earns you more coins. No limit.', true)}
+      ${para('Keep sharing your link. You earn coins for every friend who finishes setting up their business.', true)}
       ${cta('Share your link →', `${BASE_URL}/referral`)}
     `, `You earned ${coinsEarned} coins for referring ${referredName}`)
   }

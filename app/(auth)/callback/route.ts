@@ -7,6 +7,7 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
+import { recordReferralSignup } from "@/lib/referrals";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -171,14 +172,8 @@ export async function GET(request: NextRequest) {
         // Record referral if ?ref= was in the URL
         const refCode = searchParams.get("ref");
         if (refCode && user) {
-          // Fire-and-forget
-          ;(supabase as any).rpc("record_referral", {
-            p_referred_user_id: user.id,
-            p_referred_email:   user.email,
-            p_referral_code:    refCode,
-          }).then(({ error: e }: any) => {
-            if (e) console.error("[auth/callback] record_referral:", e.message)
-          }).catch((e: unknown) => console.error("[auth/callback] record_referral:", e))
+          // Fire-and-forget; never throws
+          void recordReferralSignup(user.id, user.email, refCode)
         }
 
         const destination = finalRedirect.startsWith("/")

@@ -89,7 +89,7 @@ function FieldInput({
         {required && <span className="text-[#E09818] text-xs">*</span>}
         {helpText && (
           <span className="group relative">
-            <Info className="h-3.5 w-3.5 text-white/30 cursor-help" />
+            <Info className="h-3.5 w-3.5 text-white/50 cursor-help" />
             <span className="pointer-events-none absolute left-5 top-0 z-10 hidden w-48 rounded-lg bg-[#0B1F3A] border border-white/10 p-2 text-xs text-white/60 group-hover:block">
               {helpText}
             </span>
@@ -104,10 +104,10 @@ function FieldInput({
         placeholder={placeholder}
         maxLength={maxLength}
         autoFocus={autoFocus}
-        className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:border-[#E09818]/50 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20 transition-all"
+        className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:border-[#E09818]/50 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20 transition-all"
       />
       {maxLength && value.length > maxLength * 0.8 && (
-        <p className="text-right text-xs text-white/30">{value.length}/{maxLength}</p>
+        <p className="text-right text-xs text-white/50">{value.length}/{maxLength}</p>
       )}
     </div>
   )
@@ -132,7 +132,7 @@ function FieldTextarea({
         {label}
         {required && <span className="text-[#E09818] text-xs">*</span>}
       </label>
-      {helpText && <p className="text-xs text-white/30">{helpText}</p>}
+      {helpText && <p className="text-xs text-white/50">{helpText}</p>}
       <textarea
         value={value}
         onChange={(e) => onChange(e.target.value)}
@@ -140,9 +140,9 @@ function FieldTextarea({
         placeholder={placeholder}
         rows={rows}
         maxLength={maxLength}
-        className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:border-[#E09818]/50 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20 transition-all"
+        className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:border-[#E09818]/50 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20 transition-all"
       />
-      {maxLength && <p className="text-right text-xs text-white/30">{value.length}/{maxLength}</p>}
+      {maxLength && <p className="text-right text-xs text-white/50">{value.length}/{maxLength}</p>}
     </div>
   )
 }
@@ -246,6 +246,8 @@ export default function ProfilePage() {
     uniqueAdvantage:  form.unique_advantage as string,
   }), [form.business_name, form.industry, form.city, form.target_customer, form.description, form.unique_advantage])
 
+  const claimTried = useRef(false)
+
   const saveProfile = useCallback(async (partial?: Partial<ProfileForm>) => {
     setSaving(true)
     const toSave = { ...(partial || form) }
@@ -270,6 +272,19 @@ export default function ProfilePage() {
     } else {
       setSaved(true)
       setTimeout(() => setSaved(false), 2500)
+
+      // Skipped onboarding earlier? Filling in the basics here earns the same setup bonus.
+      // The server pays it once per account, so asking again is harmless.
+      const f = form as any
+      if (!claimTried.current && f.business_name?.trim() && f.industry) {
+        claimTried.current = true
+        fetch('/api/onboarding/claim', { method: 'POST' })
+          .then(r => (r.ok ? r.json() : null))
+          .then(d => {
+            if (d?.rewarded) toast({ type: 'success', title: `+${d.coins} bonus coins`, description: 'Thanks for setting up your business. The coins are in your balance now.' })
+          })
+          .catch(() => {})
+      }
     }
   }, [form, supabase, initialProfile, toast])
 
@@ -425,8 +440,8 @@ export default function ProfilePage() {
                 {form.logo_url
                   ? <img src={form.logo_url as string} alt="Logo" className="h-full w-full object-contain p-1" />
                   : logoUploading
-                    ? <span className="text-xs text-white/30 animate-pulse">Uploading…</span>
-                    : <Upload className="h-6 w-6 text-white/20" />}
+                    ? <span className="text-xs text-white/50 animate-pulse">Uploading…</span>
+                    : <Upload className="h-6 w-6 text-white/50" />}
               </div>
               <div>
                 <p className="text-sm font-semibold text-white">Business Logo</p>
@@ -601,7 +616,7 @@ export default function ProfilePage() {
                     >
                       {isOn
                         ? <CheckCircle2 className="h-4 w-4 text-[#E09818] shrink-0" />
-                        : <Circle className="h-4 w-4 shrink-0 text-white/20" />}
+                        : <Circle className="h-4 w-4 shrink-0 text-white/50" />}
                       {c}
                     </button>
                   )
@@ -688,7 +703,7 @@ export default function ProfilePage() {
                   onBlur={autoSave}
                   placeholder="#E09818"
                   maxLength={7}
-                  className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20"
+                  className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20"
                 />
               </div>
             </div>

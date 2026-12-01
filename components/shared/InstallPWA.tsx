@@ -155,7 +155,7 @@ export function InstallPWA() {
               >
                 {installing ? '…' : 'Install'}
               </button>
-              <button onClick={dismiss} className="shrink-0 text-white/30 hover:text-white/60">
+              <button onClick={dismiss} className="shrink-0 text-white/50 hover:text-white/60">
                 <X className="h-4 w-4" />
               </button>
             </div>

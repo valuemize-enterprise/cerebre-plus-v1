@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { SUPPORT_WA } from '@/lib/support'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -50,7 +51,12 @@ export const dynamic = 'force-dynamic'
 export async function GET(request: NextRequest) {
   const { searchParams } = new URL(request.url)
   const source   = searchParams.get('source') ?? 'public'
-  const redirect = searchParams.get('redirect') ?? process.env.NEXT_PUBLIC_SME_CLUB_WHATSAPP_LINK ?? 'https://wa.me/'
+  // Only ever send people to WhatsApp (or back into the app). A link from the URL
+  // is used only if it points at WhatsApp, so this can't be turned into an open redirect.
+  const redirect = safeWhatsAppUrl(searchParams.get('redirect'))
+    ?? safeWhatsAppUrl(process.env.NEXT_PUBLIC_SME_CLUB_WHATSAPP_LINK)
+    ?? (SUPPORT_WA ? `https://wa.me/${SUPPORT_WA}?text=${encodeURIComponent('Hi, please add me to the Cerebre Plus SME Club WhatsApp community.')}` : null)
+    ?? new URL('/signup', request.url).toString()
 
   // Try to get user (may be null on public page)
   const supabase = await createServerClient()
@@ -81,4 +87,13 @@ export async function GET(request: NextRequest) {
   // 302 redirect to WhatsApp
   const { NextResponse: NR } = await import('next/server')
   return NR.redirect(redirect)
+}
+
+const WHATSAPP_HOSTS = new Set(['chat.whatsapp.com', 'wa.me', 'api.whatsapp.com', 'whatsapp.com', 'www.whatsapp.com'])
+function safeWhatsAppUrl(raw: string | null | undefined): string | null {
+  if (!raw) return null
+  try {
+    const u = new URL(raw)
+    return u.protocol === 'https:' && WHATSAPP_HOSTS.has(u.hostname) && !u.pathname.endsWith('/placeholder') ? u.toString() : null
+  } catch { return null }
 }

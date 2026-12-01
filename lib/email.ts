@@ -168,7 +168,7 @@ function buildTemplate(
     },
 
     day1_nudge: {
-      subject:   `${d.firstName}, your tools aren't fully personalised yet`,
+      subject:   `${d.firstName}, a few details will make your results sound like you`,
       component: React.createElement(Day1NudgeEmail, {
         firstName:    d.firstName,
         completeness: d.completeness ?? 40,
@@ -176,7 +176,7 @@ function buildTemplate(
     },
 
     day3_nudge: {
-      subject:   `Your competitors are using this. Are you?`,
+      subject:   `${d.firstName}, your 70 free coins are waiting`,
       component: React.createElement(Day3NudgeEmail, {
         firstName: d.firstName,
       }),
@@ -191,11 +191,10 @@ function buildTemplate(
     },
 
     low_coins: {
-      subject:   `⚠️ Only ${d.balance} Cerebre Coins left — top up before you run out`,
+      subject:   `${d.firstName}, you have ${d.balance} Cerebre coins left`,
       component: React.createElement(LowCoinsEmail, {
         firstName: d.firstName,
         balance:   d.balance,
-        planName:  d.planName ?? 'Starter',
       }),
     },
 
@@ -210,10 +209,9 @@ function buildTemplate(
     },
 
     payment_failed: {
-      subject:   `Action required: Your Cerebre Plus payment failed`,
+      subject:   `Your Cerebre Plus payment didn't go through`,
       component: React.createElement(PaymentFailedEmail, {
-        firstName: d.firstName,
-        planName:  d.planName,
+        firstName: d.firstName || 'there',
         retryUrl:  d.retryUrl,
       }),
     },

@@ -47,8 +47,8 @@ const AKIN_LAWS = [
   {
     number: 3, name: 'The Trust Law', emoji: '🛡️',
     principle: 'FOBE — Fear Of Being Cheated — is real in Nigeria. Generic claims kill conversions. Specific facts build trust instantly.',
-    application: 'Replace "many clients" with "2,400 clients". Replace "years of experience" with "since 2018 — 7 years". Every claim needs a number, a city, or a verifiable detail.',
-    example: '"Over 2,400 businesses in Lagos, Abuja, and Port Harcourt trust us" vs "thousands of businesses trust us"',
+    application: 'Replace "many clients" with "40 clients". Replace "years of experience" with "since 2018 — 7 years". Every claim needs a number, a city, or a verifiable detail.',
+    example: '"Over 40 businesses in Lagos, Abuja, and Port Harcourt trust us" vs "thousands of businesses trust us"',
     toolId: 'testimonial-collector',
     toolName: 'TestimonialCollector',
     colour: '#3B82F6',
@@ -101,8 +101,8 @@ const AKIN_LAWS = [
   {
     number: 9, name: 'The Community Validation Law', emoji: '👥',
     principle: 'Nigerians buy what their community buys. Community proof from their specific city converts far better than generic social proof.',
-    application: 'Use specific city names + specific numbers: "Over 2,400 Lagos businesses" not "thousands of businesses". "Used by companies in Lekki, Maitama, and Port Harcourt" makes the proof real and local.',
-    example: '"Join 2,400+ Lagos business owners who already use this" vs "join thousands of businesses"',
+    application: 'Use specific city names + specific numbers: "Over 40 Lagos businesses" not "thousands of businesses". "Used by companies in Lekki, Maitama, and Port Harcourt" makes the proof real and local.',
+    example: '"Join 40+ Lagos business owners who already use this" vs "join thousands of businesses"',
     toolId: 'audience-profiler',
     toolName: 'AudienceProfiler',
     colour: '#06B6D4',
@@ -182,12 +182,12 @@ function InsightCard({ insight, router }: {
             <p className="text-sm font-semibold text-white leading-snug">{insight.title}</p>
             <button
               onClick={() => setSaved(!saved)}
-              className={`shrink-0 transition-colors ${saved ? 'text-[#E09818]' : 'text-white/20 hover:text-white/40'}`}
+              className={`shrink-0 transition-colors ${saved ? 'text-[#E09818]' : 'text-white/50 hover:text-white/40'}`}
             >
               <Bookmark className="h-4 w-4" fill={saved ? GOLD : 'none'} />
             </button>
           </div>
-          <span className="mt-0.5 inline-block rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-white/30 uppercase tracking-wider">
+          <span className="mt-0.5 inline-block rounded-full bg-white/5 px-2 py-0.5 text-[10px] text-white/50 uppercase tracking-wider">
             {insight.category}
           </span>
           <p className="mt-2 text-xs text-white/50 leading-relaxed">{insight.body}</p>
@@ -229,11 +229,11 @@ function LawCard({ law, router }: {
         </div>
         <div className="flex-1 min-w-0">
           <div className="flex items-center gap-2">
-            <span className="text-xs font-bold text-white/30">LAW {law.number}</span>
+            <span className="text-xs font-bold text-white/50">LAW {law.number}</span>
           </div>
           <p className="text-sm font-bold text-white">{law.name}</p>
         </div>
-        <ChevronRight className={`h-4 w-4 text-white/30 transition-transform ${expanded ? 'rotate-90' : ''}`} />
+        <ChevronRight className={`h-4 w-4 text-white/50 transition-transform ${expanded ? 'rotate-90' : ''}`} />
       </button>
 
       <AnimatePresence>
@@ -412,7 +412,7 @@ export default function InsightsPage() {
                   <p className="text-sm font-semibold text-white mb-2">{bm.metric}</p>
                   <div className="grid grid-cols-2 gap-3 mb-3">
                     <div className="rounded-lg bg-white/5 p-2.5 text-center">
-                      <p className="text-[10px] text-white/30 uppercase tracking-wider mb-0.5">Industry avg</p>
+                      <p className="text-[10px] text-white/50 uppercase tracking-wider mb-0.5">Industry avg</p>
                       <p className="text-base font-bold text-white/70">{bm.industry}</p>
                     </div>
                     <div className="rounded-lg bg-[#E09818]/10 border border-[#E09818]/20 p-2.5 text-center">

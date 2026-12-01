@@ -166,7 +166,7 @@ function CopyItem({
           </div>
         </div>
       ) : (
-        <p className="text-sm text-white/80 leading-relaxed whitespace-pre-line">{savedVal || <span className="text-white/25 italic">Complete your profile to generate this</span>}</p>
+        <p className="text-sm text-white/80 leading-relaxed whitespace-pre-line">{savedVal || <span className="text-white/50 italic">Complete your profile to generate this</span>}</p>
       )}
     </div>
   )
@@ -232,10 +232,10 @@ export default function BrandVaultPage() {
                 <img src={p.logo_url} alt="Logo" className="h-16 w-16 rounded-xl object-contain border border-white/10" />
               ) : (
                 <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-dashed border-white/20 bg-white/5">
-                  <Image className="h-6 w-6 text-white/20" />
+                  <Image className="h-6 w-6 text-white/50" />
                 </div>
               )}
-              <span className="text-xs text-white/30">Logo</span>
+              <span className="text-xs text-white/50">Logo</span>
             </div>
 
             {/* Brand colour */}
@@ -244,7 +244,7 @@ export default function BrandVaultPage() {
                 className="h-16 w-16 rounded-xl border border-white/10"
                 style={{ background: p.brand_colour || GOLD }}
               />
-              <span className="text-xs text-white/30">{p.brand_colour || GOLD}</span>
+              <span className="text-xs text-white/50">{p.brand_colour || GOLD}</span>
             </div>
 
             {/* Years */}
@@ -252,10 +252,10 @@ export default function BrandVaultPage() {
               <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-white/10 bg-white/5">
                 <div>
                   <div className="text-2xl font-black text-white">{p.years_in_business || '—'}</div>
-                  <div className="text-[10px] text-white/30">years</div>
+                  <div className="text-[10px] text-white/50">years</div>
                 </div>
               </div>
-              <span className="text-xs text-white/30">In business</span>
+              <span className="text-xs text-white/50">In business</span>
             </div>
 
             {/* Brand voice */}
@@ -263,7 +263,7 @@ export default function BrandVaultPage() {
               <div className="flex h-16 w-16 items-center justify-center rounded-xl border border-white/10 bg-white/5">
                 <Star className="h-6 w-6 text-[#E09818]" />
               </div>
-              <span className="text-xs text-white/30 capitalize">{p.brand_voice || 'Not set'}</span>
+              <span className="text-xs text-white/50 capitalize">{p.brand_voice || 'Not set'}</span>
             </div>
           </div>
 
@@ -280,7 +280,7 @@ export default function BrandVaultPage() {
         <div>
           <div className="mb-4 flex items-center justify-between">
             <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Quick Copy Bank</h2>
-            <span className="text-xs text-white/30">Click to copy — edit any item — regenerate with AI</span>
+            <span className="text-xs text-white/50">Click to copy — edit any item — regenerate with AI</span>
           </div>
           <div className="space-y-3">
             {copies.map((item) => (

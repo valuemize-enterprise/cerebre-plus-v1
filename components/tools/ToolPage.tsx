@@ -80,7 +80,7 @@ function FormField({
   const id = `field_${field.key}`
   const base = `
     w-full rounded-lg border ${invalid ? 'border-red-400/70' : 'border-white/10'} bg-white/5 px-3 py-2.5
-    text-sm text-white placeholder:text-white/30
+    text-sm text-white placeholder:text-white/45
     focus:outline-none focus:ring-2 focus:ring-[#E09818]/50 focus:border-[#E09818]/50
     transition-all duration-150
   `.trim()
@@ -759,7 +759,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
         {isLoading && (
           <button
             onClick={stop}
-            className="mt-2 w-full text-center text-xs text-white/30 hover:text-white/50"
+            className="mt-2 w-full text-center text-xs text-white/50 hover:text-white/50"
           >
             Stop
           </button>
@@ -829,7 +829,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                 </div>
               ))}
               {(tool.outputSections ?? []).length > 5 && (
-                <p className="text-center text-xs text-white/25">
+                <p className="text-center text-xs text-white/50">
                   +{(tool.outputSections ?? []).length - 5} more sections
                 </p>
               )}
@@ -878,7 +878,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                 <div className="flex items-center gap-1 shrink-0">
                   <Coins className="h-3 w-3 text-[#E09818]" />
                   <span className="text-xs text-[#E09818]">{nextTool.coinCost}</span>
-                  <ArrowRight className="ml-1 h-3.5 w-3.5 text-white/30" />
+                  <ArrowRight className="ml-1 h-3.5 w-3.5 text-white/50" />
                 </div>
               </button>
             ))}

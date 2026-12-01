@@ -3,6 +3,7 @@
 import { useState } from "react";
 import { motion } from "framer-motion";
 import { Check, Copy, Gift, Share2 } from "lucide-react";
+import { REFERRAL_REWARD_COINS } from "@/lib/referral-constants";
 // use the same import path as your dashboard
 
 export function ReferralBanner({ referralUrl }: { referralUrl: string }) {
@@ -21,7 +22,7 @@ export function ReferralBanner({ referralUrl }: { referralUrl: string }) {
   };
 
   const share = async () => {
-    const text = "Join me on Cerebre Plus, the AI marketing toolkit:";
+    const text = "I use Cerebre Plus for my business marketing. You get free coins to try it, no card needed:";
     if (navigator.share) {
       try {
         await navigator.share({ title: "Cerebre Plus", text, url: referralUrl });
@@ -46,7 +47,7 @@ export function ReferralBanner({ referralUrl }: { referralUrl: string }) {
     >
       <div className="flex items-center gap-2 text-sm font-semibold text-white">
         <Gift className="h-4 w-4 shrink-0 text-yellow-400" />
-        <span>Invite friends, earn coins</span>
+        <span>Invite a friend, get {REFERRAL_REWARD_COINS} coins</span>
       </div>
 
       <div className="flex min-w-0 flex-1 items-center gap-2">

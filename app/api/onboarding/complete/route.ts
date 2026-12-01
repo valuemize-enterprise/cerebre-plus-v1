@@ -3,9 +3,7 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
-import { createAdminClient } from '@/lib/supabase/admin'
-import { invalidateBalance } from '@/lib/performance/cache'
-import { notify } from '@/lib/notifications'
+import { grantSetupBonus } from '@/lib/rewards'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -64,28 +62,9 @@ export async function POST(request: NextRequest) {
   }
 
   //    The database pays this once per account, even if two requests race.
-  const { data: reward, error: coinError } = await (createAdminClient() as any).rpc('claim_one_time_reward', {
-    p_user_id: user.id,
-    p_reason:  'onboarding_complete',
-  })
-  if (coinError) {
-    console.error('[onboarding/complete] reward error:', coinError.message)
-    return NextResponse.json({ success: true, rewarded: false })
-  }
-
-  if (reward?.awarded) {
-    await invalidateBalance(user.id)
-    await notify(user.id, {
-      type:        'welcome',
-      title:       `Your ${reward.coins} bonus coins are here`,
-      message:     'Thanks for setting up your business. Everything you create now sounds like you. Pick a tool and run it.',
-      icon:        '🎁',
-      actionUrl:   '/tools',
-      actionLabel: 'Pick a tool',
-    })
-  }
-
-  return NextResponse.json({ success: true, rewarded: !!reward?.awarded, coins: reward?.coins ?? 0 })
+  const code = typeof body.referral_code === 'string' ? body.referral_code : null
+  const { rewarded, coins } = await grantSetupBonus(user, code)
+  return NextResponse.json({ success: true, rewarded, coins })
 }
 
 export const dynamic = 'force-dynamic'

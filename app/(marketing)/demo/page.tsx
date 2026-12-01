@@ -3,7 +3,7 @@
 // /app/(marketing)/demo/page.tsx
 // Interactive demo page — "Luxe Interiors Lagos" sample business.
 // Click any tool → see a pre-generated Nigerian market output.
-// CTA everywhere: "Try with YOUR business → Join waitlist"
+// CTA everywhere: "Try with YOUR business → Start free"
 // ═══════════════════════════════════════════════════════════════
 
 import React, { useState } from 'react'
@@ -169,7 +169,7 @@ While Luxe Interiors Lagos focuses on project delivery, 3 competitor firms in Vi
 | KPI dashboard | ₦100,000 |
 | 30-day week-by-week execution roadmap | ₦250,000 |
 | **Total value if purchased separately** | **₦1,300,000–₦2,500,000** |
-| **What this cost on Cerebre Plus** | **100 coins (₦[X]) — and 58 seconds** |
+| **What this cost on Cerebre Plus** | **50 coins, and about a minute** |
 
 ---
 
@@ -325,7 +325,7 @@ export default function DemoPage() {
             <span className="rounded-full bg-[#E09818]/15 px-2 py-0.5 text-[10px] font-bold text-[#E09818] ml-1">DEMO</span>
           </div>
           <button
-            onClick={() => router.push('/waitlist')}
+            onClick={() => router.push('/signup')}
             className="flex items-center gap-1.5 rounded-xl bg-[#E09818] px-4 py-2 text-xs font-bold text-[#0B1F3A] hover:opacity-90"
           >
             <Zap className="h-3.5 w-3.5" /> Try with YOUR business →
@@ -370,7 +370,7 @@ export default function DemoPage() {
                     <p className="text-xs text-white/40">{tool.desc}</p>
                   </div>
                   <div className="shrink-0 flex flex-col items-end gap-1">
-                    <div className="flex items-center gap-1 text-xs text-white/30">
+                    <div className="flex items-center gap-1 text-xs text-white/50">
                       <Clock className="h-3 w-3" />
                       {tool.seconds}s
                     </div>
@@ -390,10 +390,10 @@ export default function DemoPage() {
                 Your generation uses your business name, your city, your WhatsApp number, and your industry — not a sample company.
               </p>
               <button
-                 onClick={() => router.push('/waitlist')}
+                 onClick={() => router.push('/signup')}
                 className="mt-4 flex w-full items-center justify-center gap-2 rounded-xl bg-[#E09818] py-3 text-sm font-black text-[#0B1F3A] hover:opacity-90"
               >
-                Create yours → Join Cerebre Plus <ArrowRight className="h-4 w-4" />
+                Try it on my business, free <ArrowRight className="h-4 w-4" />
               </button>
             </div>
           </div>
@@ -403,9 +403,9 @@ export default function DemoPage() {
             {!selectedOutput ? (
               <div className="flex h-full min-h-[300px] items-center justify-center rounded-2xl border border-dashed border-white/10 p-8 text-center">
                 <div>
-                  <Sparkles className="mx-auto mb-3 h-10 w-10 text-white/15" />
+                  <Sparkles className="mx-auto mb-3 h-10 w-10 text-white/50" />
                   <p className="text-sm font-semibold text-white/40">Select a tool to see the output</p>
-                  <p className="mt-1 text-xs text-white/25">Each output was generated in under 60 seconds</p>
+                  <p className="mt-1 text-xs text-white/50">Each output was generated in under 60 seconds</p>
                 </div>
               </div>
             ) : (
@@ -460,7 +460,7 @@ export default function DemoPage() {
                       <strong className="text-white"> Your output uses your business details.</strong>
                     </p>
                     <button
-                      onClick={() => router.push('/waitlist')}
+                      onClick={() => router.push('/signup')}
                       className="flex w-full items-center justify-center gap-2 rounded-xl bg-[#E09818] py-2.5 text-sm font-black text-[#0B1F3A] hover:opacity-90"
                     >
                       <Zap className="h-4 w-4" />

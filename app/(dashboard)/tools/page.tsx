@@ -241,17 +241,17 @@ export default function ToolsPage() {
 
         {/* ── Search ─────────────────────────────────────── */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30 pointer-events-none" />
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50 pointer-events-none" />
           <input
             value={query}
             onChange={(e) => setQuery(e.target.value)}
             placeholder="Search tools — e.g. 'WhatsApp', 'Google ads', 'testimonials'…"
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40 focus:border-[#E09818]/40"
+            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40 focus:border-[#E09818]/40"
           />
           {query && (
             <button
               onClick={() => setQuery('')}
-              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60"
+              className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/60"
             >
               <X className="h-4 w-4" />
             </button>
@@ -272,7 +272,7 @@ export default function ToolsPage() {
               >
                 <span>{cat.icon}</span>
                 <span>{cat.label}</span>
-                <span className={`rounded-full px-1.5 ${activeCategory === cat.id ? 'bg-[#0B1F3A]/20 text-[#0B1F3A]' : 'bg-white/10 text-white/30'} text-[10px]`}>
+                <span className={`rounded-full px-1.5 ${activeCategory === cat.id ? 'bg-[#0B1F3A]/20 text-[#0B1F3A]' : 'bg-white/10 text-white/50'} text-[10px]`}>
                   {cat.count}
                 </span>
               </button>
@@ -280,8 +280,8 @@ export default function ToolsPage() {
           </div>
 
           <div className="flex items-center gap-2">
-            <ArrowUpDown className="h-3.5 w-3.5 text-white/30 shrink-0" />
-            <span className="text-xs text-white/30 shrink-0">Sort by:</span>
+            <ArrowUpDown className="h-3.5 w-3.5 text-white/50 shrink-0" />
+            <span className="text-xs text-white/50 shrink-0">Sort by:</span>
             <div className="flex gap-2">
               {SORT_OPTIONS.map((opt) => (
                 <button
@@ -303,7 +303,7 @@ export default function ToolsPage() {
         {showRecent && !query && activeCategory === 'all' && (
           <div>
             <div className="mb-3 flex items-center gap-2">
-              <Clock className="h-3.5 w-3.5 text-white/30" />
+              <Clock className="h-3.5 w-3.5 text-white/50" />
               <h2 className="text-xs font-semibold text-white/40 uppercase tracking-wider">Recently used</h2>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-3">
@@ -326,7 +326,7 @@ export default function ToolsPage() {
             <div className="mb-3 flex items-center gap-2">
               <Sparkles className="h-3.5 w-3.5 text-[#E09818]" />
               <h2 className="text-xs font-semibold text-[#E09818]/70 uppercase tracking-wider">Try these first</h2>
-              <span className="text-xs text-white/30">— Recommended for new members</span>
+              <span className="text-xs text-white/50">— Recommended for new members</span>
             </div>
             <div className="grid grid-cols-1 gap-3 sm:grid-cols-2 lg:grid-cols-4">
               {starterTools.map((tool) => (
@@ -346,7 +346,7 @@ export default function ToolsPage() {
         <div>
           {!query && activeCategory === 'all' && (
             <div className="mb-3 flex items-center gap-2">
-              <TrendingUp className="h-3.5 w-3.5 text-white/30" />
+              <TrendingUp className="h-3.5 w-3.5 text-white/50" />
               <h2 className="text-xs font-semibold text-white/40 uppercase tracking-wider">
                 All {filtered.length} tools
               </h2>

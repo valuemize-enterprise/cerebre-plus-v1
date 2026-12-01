@@ -10,6 +10,7 @@ import {
   ChevronRight, CheckCircle, Clock, TrendingUp, Users,
   BookOpen, Sparkles,
 } from 'lucide-react'
+import { supportHref } from '@/lib/support'
 
 const NAVY  = '#0B1F3A'
 const N2    = '#0D2040'
@@ -22,7 +23,7 @@ const MUTED = 'rgba(205,217,236,0.35)'
 const B     = 'rgba(255,255,255,0.08)'
 const GREEN = '#22C55E'
 
-const WHATSAPP_LINK = process.env.NEXT_PUBLIC_SME_CLUB_WHATSAPP_LINK ?? 'https://chat.whatsapp.com/placeholder'
+const WHATSAPP_LINK = process.env.NEXT_PUBLIC_SME_CLUB_WHATSAPP_LINK ?? ''
 
 // Weekly content schedule
 const WEEKLY = [
@@ -61,7 +62,7 @@ export default function SmeClubHubPage() {
       body: JSON.stringify({ source: 'dashboard_hub' }),
     }).catch(() => {})
     setJoining(false)
-    window.open(WHATSAPP_LINK, '_blank')
+    window.open(WHATSAPP_LINK || supportHref('Hi, please add me to the Cerebre Plus SME Club WhatsApp community.'), '_blank')
   }, [])
 
   const pts   = hub?.points ?? {}

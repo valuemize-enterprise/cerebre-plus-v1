@@ -278,7 +278,7 @@ export default function OnboardingPage() {
       const res = await fetch('/api/onboarding/complete', {
         method: 'POST',
         headers: { 'Content-Type': 'application/json' },
-        body: JSON.stringify({ ...form, skipped }),
+        body: JSON.stringify({ ...form, skipped, referral_code: (() => { try { return sessionStorage.getItem('signup_ref') || undefined } catch { return undefined } })() }),
       })
       if (!res.ok) {
         const { error } = await res.json()

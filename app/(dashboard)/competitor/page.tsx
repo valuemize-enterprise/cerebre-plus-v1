@@ -125,10 +125,10 @@ export default function CompetitorPage() {
                       value={comp}
                       onChange={(e) => updateComp(i, e.target.value)}
                       placeholder={`Competitor ${i + 1} — name or description, e.g. "XYZ Events in VI"`}
-                      className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"
+                      className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"
                     />
                     {competitors.length > 1 && (
-                      <button onClick={() => removeComp(i)} className="rounded-xl border border-white/10 p-3 text-white/30 hover:text-red-400">
+                      <button onClick={() => removeComp(i)} className="rounded-xl border border-white/10 p-3 text-white/50 hover:text-red-400">
                         <X className="h-4 w-4" />
                       </button>
                     )}
@@ -155,7 +155,7 @@ export default function CompetitorPage() {
                 onChange={(e) => setStrengths(e.target.value)}
                 placeholder="e.g. Active on Instagram daily, strong Google reviews, consistent WhatsApp broadcasts, lower pricing..."
                 rows={3}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40 resize-none"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40 resize-none"
               />
             </div>
 
@@ -169,7 +169,7 @@ export default function CompetitorPage() {
                 onChange={(e) => setWeaknesses(e.target.value)}
                 placeholder="e.g. Their content looks generic, no testimonials from real clients, no WhatsApp marketing, slow response times..."
                 rows={3}
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40 resize-none"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40 resize-none"
               />
             </div>
 
@@ -182,7 +182,7 @@ export default function CompetitorPage() {
                 value={yourEdge}
                 onChange={(e) => setYourEdge(e.target.value)}
                 placeholder="e.g. 8 years experience, faster delivery, more personal service, better pricing for quality..."
-                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"
+                className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"
               />
             </div>
 
@@ -223,7 +223,7 @@ export default function CompetitorPage() {
                 <span className="text-sm font-semibold text-white">Competitive Intelligence Report</span>
               </div>
               {isLoading && (
-                <button onClick={stop} className="text-xs text-white/30 hover:text-white/50">
+                <button onClick={stop} className="text-xs text-white/50 hover:text-white/50">
                   Stop
                 </button>
               )}
