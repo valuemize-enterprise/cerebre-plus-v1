@@ -23,6 +23,7 @@ import { useToast } from '@/components/ui/ModalToastSelect'
 import { FreeToolWidget } from '@/components/dashboard/FreeToolWidget'
 import Rating from '@/components/rating/rating'
 import { ReferralBanner } from '@/components/shared/ReferralBanner'
+import { QUICK_GOALS } from '@/lib/tools/quick-start'
 
 // ─────────────────────────────────────────────────────────────
 // TYPES
@@ -312,13 +313,6 @@ function MarketingMomentBanner({
 // Plain words, one tap, shows the coin cost up front.
 // ─────────────────────────────────────────────────────────────
 
-const GOALS = [
-  { id: 'whatsapp', icon: '💬', title: 'Get customers on WhatsApp', sub: 'A message you can send to your contacts today', toolId: 'whatsapp-campaign-builder' },
-  { id: 'post',     icon: '📸', title: 'Write an Instagram post',   sub: 'A caption that gets people to reply',            toolId: 'caption-craft' },
-  { id: 'ad',       icon: '📣', title: 'Make an ad that sells',     sub: 'For Facebook and Instagram',                     toolId: 'ad-scribe' },
-  { id: 'plan',     icon: '🗓️', title: 'Plan my month',            sub: 'Know exactly what to post, day by day',          toolId: 'content-calendar' },
-]
-
 function StartHere({ router, balance, isNew }: { router: ReturnType<typeof useRouter>; balance: number; isNew: boolean }) {
   return (
     <section aria-labelledby="start-here">
@@ -326,36 +320,61 @@ function StartHere({ router, balance, isNew }: { router: ReturnType<typeof useRo
         {isNew ? 'Start here: what do you need today?' : 'What do you need today?'}
       </h2>
       <p className="mt-1 mb-3 text-sm text-white/50">
-        {isNew ? 'Pick one. It takes about a minute, and you can copy the result straight into WhatsApp or Instagram.' : 'Pick one and we will write it for your business.'}
+        {isNew ? 'Tap one. We fill in the rest from what we know about your business.' : 'Tap one. Your details are already filled in.'}
       </p>
-      <div className="grid gap-3 sm:grid-cols-2">
-        {GOALS.map(g => {
+      <div className="grid grid-cols-2 gap-2.5 sm:grid-cols-3 sm:gap-3">
+        {QUICK_GOALS.map(g => {
           const cost = getTool(g.toolId)?.coinCost
           const canAfford = cost === undefined || balance >= cost
           return (
             <button
               key={g.id}
               onClick={() => router.push(`/tools/${g.toolId}`)}
-              className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-left transition-all hover:border-[#E09818]/40 hover:bg-white/10 active:scale-[0.98] min-h-[72px]"
+              className="flex min-h-[104px] flex-col items-start gap-1.5 rounded-2xl border border-white/10 bg-white/5 p-3.5 text-left transition-all hover:border-[#E09818]/40 hover:bg-white/10 active:scale-[0.98] sm:min-h-[120px] sm:p-4"
             >
-              <span className="text-3xl leading-none" aria-hidden>{g.icon}</span>
-              <span className="flex-1">
-                <span className="block text-[15px] font-bold text-white">{g.title}</span>
-                <span className="block text-[13px] text-white/50">{g.sub}</span>
-                {cost !== undefined && (
-                  <span className={`mt-1 block text-xs font-semibold ${canAfford ? 'text-[#12D4B4]' : 'text-amber-300'}`}>
-                    {canAfford ? `Uses ${cost} of your coins` : `Needs ${cost} coins`}
-                  </span>
-                )}
-              </span>
+              <span className="text-2xl leading-none sm:text-3xl" aria-hidden>{g.icon}</span>
+              <span className="block text-[14px] font-bold leading-snug text-white sm:text-[15px]">{g.title}</span>
+              <span className="hidden text-[13px] leading-snug text-white/50 sm:block">{g.sub}</span>
+              {cost !== undefined && (
+                <span className={`mt-auto text-xs font-semibold ${canAfford ? 'text-[#12D4B4]' : 'text-amber-300'}`}>
+                  {canAfford ? `${cost} coins` : `Needs ${cost} coins`}
+                </span>
+              )}
             </button>
           )
         })}
       </div>
-      <button onClick={() => router.push('/tools')} className="mt-3 text-sm font-semibold text-[#E09818] hover:underline min-h-[44px]">
-        See everything Cerebre Plus can do →
+      <button onClick={() => router.push('/tools')} className="mt-2 text-sm font-semibold text-[#E09818] hover:underline min-h-[44px]">
+        See all {TOOL_REGISTRY.length} tools →
       </button>
     </section>
+  )
+}
+
+// ─────────────────────────────────────────────────────────────
+// MAKE ANOTHER — one tap back into what they made last, details already in place
+// ─────────────────────────────────────────────────────────────
+
+function MakeAnother({
+  last, router,
+}: {
+  last: DashboardClientProps['recentGenerations'][number]
+  router: ReturnType<typeof useRouter>
+}) {
+  const tool = getTool(last.tool_id)
+  if (!tool || (tool as any).externalRoute) return null
+  return (
+    <button
+      onClick={() => router.push(`/tools/${tool.id}?again=${last.id}`)}
+      className="flex min-h-[64px] w-full items-center gap-3 rounded-2xl border border-[#E09818]/30 bg-[#E09818]/10 px-4 py-3 text-left transition-all hover:bg-[#E09818]/15 active:scale-[0.99]"
+    >
+      <span className="text-2xl" aria-hidden>{tool.icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-sm font-bold text-white">Make another {tool.name}</span>
+        <span className="block truncate text-xs text-white/60">Same details as last time. Change anything you like.</span>
+      </span>
+      <ArrowUpRight className="h-5 w-5 shrink-0 text-[#E09818]" />
+    </button>
   )
 }
 
@@ -605,19 +624,27 @@ function RecentGenerations({
               <div className="mt-3 flex flex-wrap gap-2 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 <button
                   onClick={() => copyToClipboard(gen.output)}
-                  className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-xs text-white/60 hover:text-white hover:bg-white/10"
+                  className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-xs min-h-[40px] text-white/60 hover:text-white hover:bg-white/10"
                 >
                   <Copy className="h-3 w-3" /> Copy
                 </button>
+                {tool && !(tool as any).externalRoute && (
+                  <button
+                    onClick={() => router.push(`/tools/${gen.tool_id}?again=${gen.id}`)}
+                    className="flex items-center gap-1 rounded-lg bg-[#E09818]/10 border border-[#E09818]/25 px-3 py-2 text-xs font-semibold text-[#E09818] hover:bg-[#E09818]/20 min-h-[40px]"
+                  >
+                    <RefreshCw className="h-3 w-3" /> Make another
+                  </button>
+                )}
                 <button
                   onClick={() => router.push(`/history?id=${gen.id}`)}
-                  className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-xs text-white/60 hover:text-white hover:bg-white/10"
+                  className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-xs min-h-[40px] text-white/60 hover:text-white hover:bg-white/10"
                 >
                   <ExternalLink className="h-3 w-3" /> Open
                 </button>
                 <button
                   onClick={() => shareWhatsApp(gen.output)}
-                  className="flex items-center gap-1 rounded-lg bg-[#25D366]/10 border border-[#25D366]/20 px-2.5 py-1 text-xs text-[#25D366] hover:bg-[#25D366]/20"
+                  className="flex items-center gap-1 rounded-lg bg-[#25D366]/10 border border-[#25D366]/20 px-3 py-2 text-xs min-h-[40px] text-[#25D366] hover:bg-[#25D366]/20"
                 >
                   <MessageCircle className="h-3 w-3" /> WhatsApp
                 </button>
@@ -935,6 +962,8 @@ export function DashboardClient({
             }}
           />}
         </motion.div>
+
+        {!isNewUser && <MakeAnother last={recentGenerations[0]} router={router} />}
 
         <StartHere router={router} balance={coins.balance} isNew={isNewUser} />
 

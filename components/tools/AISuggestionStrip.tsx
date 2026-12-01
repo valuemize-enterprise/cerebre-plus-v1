@@ -193,7 +193,7 @@ export function AISuggestionStrip({
         {/* Error state */}
         {!loading && error && (
           <p style={{ fontSize:12, color:MUTED, margin:0, fontStyle:'italic' }}>
-            We couldn't come up with ideas just now. You can type your own, or tap Refresh to try again.
+            Type your own above, or tap Refresh to try again.
           </p>
         )}
 

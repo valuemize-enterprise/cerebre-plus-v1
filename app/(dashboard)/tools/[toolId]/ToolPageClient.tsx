@@ -8,6 +8,9 @@ import { useSearchParams } from 'next/navigation'
 import type { ToolDefinition } from '@/lib/tools/registry'
 import ToolPage from '@/components/tools/ToolPage'
 import { useCoinBalance } from '@/app/(dashboard)/DashboardShell'
+import { createBrowserClient } from '@/lib/supabase/client'
+
+type Prefill = Record<string, string | string[] | boolean>
 
 interface Props {
   tool:        ToolDefinition
@@ -17,7 +20,7 @@ interface Props {
 export default function ToolPageClient({ tool, coinBalance: initialBalance }: Props) {
   const params      = useSearchParams()
   const [balance, setBalance]   = useState(initialBalance)
-  const [prefill, setPrefill]   = useState<Record<string, string> | null>(null)
+  const [prefill, setPrefill]   = useState<Prefill | null>(null)
   const { deduct }  = useCoinBalance()
 
  
@@ -35,6 +38,30 @@ export default function ToolPageClient({ tool, coinBalance: initialBalance }: Pr
       } catch {}
     }
   }, [tool.id, params])
+
+  // "Make another": open the tool with the details from an earlier result already in place
+  const again = params.get('again')
+  useEffect(() => {
+    if (!again) return
+    let cancelled = false
+    ;(async () => {
+      try {
+        const supabase = createBrowserClient() as any
+        const { data } = await supabase
+          .from('generations')
+          .select('tool_id, input_data')
+          .eq('id', again)
+          .maybeSingle()
+        if (cancelled || !data || data.tool_id !== tool.id) return
+        const input = data.input_data
+        if (!input || typeof input !== 'object') return
+        const known = new Set(tool.formBlocks.map((f) => f.key))
+        const picked = Object.fromEntries(Object.entries(input).filter(([k]) => known.has(k))) as Prefill
+        if (Object.keys(picked).length > 0) setPrefill(picked)
+      } catch { /* the tool simply opens with its usual defaults */ }
+    })()
+    return () => { cancelled = true }
+  }, [again, tool.id, tool.formBlocks])
 
   const handleCoinDeducted = useCallback((cost: number) => {
     setBalance((prev) => Math.max(0, prev - cost))

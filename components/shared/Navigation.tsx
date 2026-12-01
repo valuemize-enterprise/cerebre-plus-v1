@@ -10,10 +10,11 @@ import {
   ChevronLeft, ChevronRight, Bell, Menu, ChevronDown,
   LogOut, Settings, HelpCircle, MessageSquare,
   Sparkles, Palette, BookOpen, GraduationCap,
-  MessageSquareHeart, MoreHorizontal, X, Coins, Check,
+  MessageSquareHeart, MoreHorizontal, X, Coins, Check, Plus,
 } from 'lucide-react'
 import { twMerge } from 'tailwind-merge'
 import { Badge, CoinDisplay } from '../ui/CardBadgeSkeleton'
+import { QuickCreateSheet } from './QuickCreateSheet'
 
 // ─────────────────────────────────────────────────────────────
 // NAV ITEM DEFINITIONS
@@ -172,6 +173,7 @@ export const Sidebar = ({
   onSignOut,
 }: SidebarProps) => {
   const [collapsed, setCollapsed] = React.useState(false)
+  const [createOpen, setCreateOpen] = React.useState(false)
   const pathname = usePathname()
   const router   = useRouter()
 
@@ -263,6 +265,24 @@ export const Sidebar = ({
         </button>
       )}
 
+      {/* Create: the fastest way to a finished result */}
+      <div className="px-2 pt-3">
+        <button
+          type="button"
+          onClick={() => setCreateOpen(true)}
+          aria-label="Create something"
+          aria-haspopup="dialog"
+          className={twMerge(
+            'flex w-full items-center justify-center gap-2 rounded-xl bg-cerebre-gold py-2.5 text-sm font-bold text-cerebre-ink',
+            'transition-all hover:brightness-110 active:scale-[0.98]',
+          )}
+        >
+          <Plus className="h-4 w-4" strokeWidth={3} />
+          {!collapsed && <span>Create</span>}
+        </button>
+      </div>
+      <QuickCreateSheet open={createOpen} onClose={() => setCreateOpen(false)} coinBalance={coinBalance} />
+
       {/* Nav sections */}
       <nav className="flex-1 overflow-y-auto scrollbar-thin py-3 px-2">
         {sections.map(([section, items]) => (
@@ -344,15 +364,16 @@ export const MobileNav = ({ notifCount = 0, coinBalance = 0, onSignOut }: Mobile
   const pathname = usePathname()
   const router   = useRouter()
   const [moreOpen, setMoreOpen] = React.useState(false)
+  const [createOpen, setCreateOpen] = React.useState(false)
 
   const isActive = (href: string) =>
     pathname === href || pathname.startsWith(href + '/')
 
-  // Anything that is not one of the four tabs lives under "More"
+  // Anything that is not one of the tabs lives under "More"
   const moreActive = !MOBILE_TABS.some((t) => isActive(t.href))
 
   // Close the sheet whenever the page changes
-  React.useEffect(() => { setMoreOpen(false) }, [pathname])
+  React.useEffect(() => { setMoreOpen(false); setCreateOpen(false) }, [pathname])
 
   // Close on Escape
   React.useEffect(() => {
@@ -392,14 +413,26 @@ export const MobileNav = ({ notifCount = 0, coinBalance = 0, onSignOut }: Mobile
         )}
         aria-label="Mobile navigation"
       >
-        {MOBILE_TABS.map((tab) => {
+        {MOBILE_TABS.map((tab, i) => {
           const Icon   = tab.icon
           const active = isActive(tab.href)
           const showBadge = tab.label === 'Home' && notifCount > 0
 
           return (
+            <React.Fragment key={tab.href}>
+              {/* Centre: Create, always one tap away */}
+              {i === 2 && (
+                <button
+                  type="button"
+                  onClick={() => setCreateOpen(true)}
+                  aria-label="Create something"
+                  aria-haspopup="dialog"
+                  className="-mt-6 flex h-14 w-14 shrink-0 items-center justify-center rounded-full bg-cerebre-gold text-cerebre-ink shadow-lg shadow-cerebre-gold/30 ring-4 ring-cerebre-ink transition-transform active:scale-95"
+                >
+                  <Plus className="h-7 w-7" strokeWidth={3} />
+                </button>
+              )}
             <button
-              key={tab.href}
               type="button"
               onClick={() => router.push(tab.href)}
               aria-label={tab.label}
@@ -425,6 +458,7 @@ export const MobileNav = ({ notifCount = 0, coinBalance = 0, onSignOut }: Mobile
                 </span>
               )}
             </button>
+            </React.Fragment>
           )
         })}
 
@@ -444,6 +478,8 @@ export const MobileNav = ({ notifCount = 0, coinBalance = 0, onSignOut }: Mobile
           )}
         </button>
       </nav>
+
+      <QuickCreateSheet open={createOpen} onClose={() => setCreateOpen(false)} coinBalance={coinBalance} />
 
       {/* More sheet */}
       <AnimatePresence>

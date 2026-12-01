@@ -90,18 +90,9 @@ function ToolCard({
         <p className="mt-0.5 text-xs text-white/40 line-clamp-2">{tool.tagline}</p>
       </div>
 
-      {/* Law badges */}
-      <div className="mt-3 flex flex-wrap gap-1">
-        {tool.laws.slice(0, 3).map((law) => (
-          <span key={law} className="rounded-full bg-[#E09818]/10 px-1.5 py-0.5 text-[10px] font-medium text-[#E09818]/70">
-            Law {law}
-          </span>
-        ))}
-      </div>
-
-      {/* Run now hover CTA */}
-      <div className="mt-3 flex items-center justify-between opacity-0 group-hover:opacity-100 transition-opacity">
-        <span className="text-xs font-semibold text-[#E09818] flex items-center">Run now <ChevronRight size={18} /></span>
+      {/* Always visible: tapping a card opens a tool that is already filled in */}
+      <div className="mt-3 flex items-center justify-between">
+        <span className="flex items-center text-xs font-semibold text-[#E09818]">Create <ChevronRight size={16} /></span>
         {!canAfford && (
           <span className="text-xs text-red-400">Not enough coins</span>
         )}
