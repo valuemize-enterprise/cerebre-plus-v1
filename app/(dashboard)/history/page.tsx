@@ -204,8 +204,9 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
             {copied ? <Check className="h-3 w-3"/> : <Copy className="h-3 w-3"/>}
           </button>
           <button onClick={e => { e.stopPropagation(); shareWA() }}
-            className="rounded-lg border border-[#25D366]/20 bg-[#25D366]/10 p-1 text-[#25D366] hover:bg-[#25D366]/20 transition-all">
-            <MessageCircle className="h-3 w-3"/>
+            aria-label="Share on WhatsApp"
+            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#25D366]/20 bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 transition-all">
+            <MessageCircle className="h-4 w-4"/>
           </button>
           {isExpanded ? <ChevronUp className="h-4 w-4 text-white/50"/> : <ChevronDown className="h-4 w-4 text-white/50"/>}
         </div>
@@ -233,15 +234,15 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
 
               {/* Actions */}
               <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={copy} className="flex items-center gap-1.5 rounded-lg bg-white/5 border border-white/10 px-3 py-1.5 text-xs text-white/60 hover:text-white hover:bg-white/10">
-                  <Copy className="h-3 w-3"/> Copy all
+                <button onClick={copy} className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white/5 border border-white/10 px-3.5 py-2 text-sm text-white/70 hover:text-white hover:bg-white/10">
+                  <Copy className="h-4 w-4"/> Copy all
                 </button>
-                <button onClick={shareWA} className="flex items-center gap-1.5 rounded-lg bg-[#25D366]/10 border border-[#25D366]/20 px-3 py-1.5 text-xs text-[#25D366] hover:bg-[#25D366]/20">
-                  <MessageCircle className="h-3 w-3"/> Share on WhatsApp
+                <button onClick={shareWA} className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#25D366]/10 border border-[#25D366]/20 px-3.5 py-2 text-sm text-[#25D366] hover:bg-[#25D366]/20">
+                  <MessageCircle className="h-4 w-4"/> Share on WhatsApp
                 </button>
-                <button onClick={() => router.push(`/tools/${gen.tool_id}`)}
-                  className="flex items-center gap-1.5 rounded-lg bg-[#E09818]/10 border border-[#E09818]/20 px-3 py-1.5 text-xs text-[#E09818] hover:bg-[#E09818]/20">
-                  <ExternalLink className="h-3 w-3"/> Run again
+                <button onClick={() => router.push(`/tools/${gen.tool_id}?again=${gen.id}`)}
+                  className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#E09818]/10 border border-[#E09818]/20 px-3.5 py-2 text-sm font-semibold text-[#E09818] hover:bg-[#E09818]/20">
+                  <ExternalLink className="h-4 w-4"/> Make another
                 </button>
               </div>
             </div>

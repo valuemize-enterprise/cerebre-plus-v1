@@ -29,6 +29,11 @@ import { CoinDisplay }     from '@/components/ui/CardBadgeSkeleton'
 import { useUser }         from '@/lib/hooks/useUser'
 import { useToast }        from '@/components/ui/ModalToastSelect'
 import { SuggestionStrip } from '@/components/tools/SuggestionStrip'
+import {
+  buildQuickStart, remainingRequired, describeChoices, pickablePrefs, prefsKey,
+  isEmptyValue, isProfileFillableKey,
+  type FormValues, type AutoSource,
+} from '@/lib/tools/quick-start'
 import { AISuggestionStrip, AI_ELIGIBLE_SEMANTICS } from '@/components/tools/AISuggestionStrip'
 import {
   getFieldSuggestions,
@@ -52,7 +57,7 @@ const PRIMARY_FIELDS = 4  // Show this many before the "more context" toggle
 interface ToolPageProps {
   tool:            ToolDefinition
   coinBalance:     number
-  prefill?:        Record<string, string> | null
+  prefill?:        Record<string, string | string[] | boolean> | null
   onCoinDeducted?: (cost: number) => void
 }
 
@@ -260,8 +265,16 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
   const [isOnline,      setIsOnline]      = useState(true)
   const [cachedOutput,  setCachedOutput]  = useState<string | null>(null)
   const [v2CachedJson,  setV2CachedJson]  = useState<Record<string, any> | null>(null)
+  // Quick start: what we filled in for them, and which fields count as "picked for you"
+  const touchedRef   = useRef<Set<string>>(new Set())
+  const formRef      = useRef<FormState>({})
+  const [autoSource,  setAutoSource]  = useState<Record<string, AutoSource>>({})
+  const [pickedKeys,  setPickedKeys]  = useState<Set<string>>(new Set())
+  const [choicesOpen, setChoicesOpen] = useState(false)
+  const [savedPrefs,  setSavedPrefs]  = useState<FormValues | null>(null)
 
   const outputPanelRef = useRef<HTMLDivElement>(null)
+  formRef.current = form
   const storageKey     = `cerebre_form_${tool.id}`
   const cacheKey       = `cerebre_output_${tool.id}`
   const genIdKey       = `cerebre_genid_${tool.id}`
@@ -280,8 +293,55 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
         defaults[k] = v
       })
     }
+    touchedRef.current = new Set()
+    setAutoSource({})
+    setChoicesOpen(false)
     setForm(defaults)
   }, [tool.id, prefill])
+
+  // What they chose last time on this tool (choices only, never typed text)
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(prefsKey(tool.id))
+      setSavedPrefs(raw ? (JSON.parse(raw) as FormValues) : null)
+    } catch { setSavedPrefs(null) }
+  }, [tool.id])
+
+  // Fill in everything we can, so only what is truly personal is left to type.
+  // Runs again when their profile arrives; never overwrites something they typed or a prefill.
+  useEffect(() => {
+    const qs = buildQuickStart(tool, {
+      targetCustomer:  profile?.target_customer,
+      description:     profile?.description,
+      uniqueAdvantage: profile?.unique_advantage,
+      city:            profile?.city,
+    }, savedPrefs)
+
+    setForm((prev) => {
+      const next = { ...prev }
+      let changed = false
+      for (const [k, v] of Object.entries(qs.values)) {
+        if (touchedRef.current.has(k)) continue
+        if (prefill && k in prefill) continue
+        const remembered = qs.source[k] === 'saved'
+        if (remembered || isEmptyValue(next[k] as any)) {
+          if (JSON.stringify(next[k]) !== JSON.stringify(v)) { next[k] = v; changed = true }
+        }
+      }
+      return changed ? next : prev
+    })
+    setAutoSource(qs.source)
+
+    // Multiple-choice fields that already have an answer go in the "Picked for you" card
+    setPickedKeys(new Set(
+      tool.formBlocks
+        .filter((f) => f.tier === 'primary'
+          && (f.type === 'select' || f.type === 'radio' || f.type === 'multiselect' || f.type === 'toggle')
+          && (f.defaultValue !== undefined || qs.values[f.key] !== undefined || (prefill && f.key in prefill)))
+        .map((f) => f.key),
+    ))
+  }, [tool, prefill, savedPrefs,
+      profile?.target_customer, profile?.description, profile?.unique_advantage, profile?.city])
 
   // ── Which layout are we in? ────────────────────────────────
   useEffect(() => {
@@ -313,8 +373,14 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       const raw = localStorage.getItem(storageKey)
       if (raw) {
         const parsed = JSON.parse(raw) as FormState
-        setSavedForm(parsed)
-        setShowRestore(true)
+        const typedSomething = tool.formBlocks.some((f) =>
+          (f.type === 'text' || f.type === 'textarea')
+          && !isProfileFillableKey(f.key)
+          && String(parsed[f.key] ?? '').trim().length > 0)
+        if (typedSomething) {
+          setSavedForm(parsed)
+          setShowRestore(true)
+        }
       }
     } catch { /* ignore */ }
 
@@ -329,10 +395,16 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       const savedGenId = localStorage.getItem(genIdKey)
       if (savedGenId) setGenerationId(savedGenId)
     } catch { /* ignore */ }
-  }, [storageKey, cacheKey, genIdKey])
+  }, [storageKey, cacheKey, genIdKey, tool.formBlocks])
 
   // ── Auto-save form to localStorage on every change ───────
   const handleFormChange = useCallback((key: string, val: string | string[] | boolean) => {
+    touchedRef.current.add(key)
+    setAutoSource((prev) => {
+      if (!(key in prev)) return prev
+      const { [key]: _gone, ...rest } = prev
+      return rest
+    })
     setMissingKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : prev))
     setForm((prev) => {
       const next = { ...prev, [key]: val }
@@ -395,6 +467,11 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
         localStorage.setItem(cacheKey, completion)
         setCachedOutput(completion)
       } catch { /* ignore */ }
+      try {
+        // Next time: same choices already made, and no stale draft to ask about
+        localStorage.setItem(prefsKey(tool.id), JSON.stringify(pickablePrefs(tool, formRef.current as FormValues)))
+        localStorage.removeItem(storageKey)
+      } catch { /* ignore */ }
     },
     onError: (err) => {
       const msg = friendlyError(err.message)
@@ -452,12 +529,33 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
     })
   }, [isLoading, stop, form, tool.formBlocks, isOnline, complete, toast])
 
+  // One tap for "give me another version" (same details, new wording)
+  const handleRegenerate = useCallback(() => {
+    if (isLoading) return
+    toast({ type: 'info', title: 'Writing another version', description: `This uses ${tool.coinCost} coins.` })
+    void handleGenerate()
+  }, [isLoading, handleGenerate, toast, tool.coinCost])
+
   // ── Derived state ─────────────────────────────────────────
   const canAfford      = coinBalance >= tool.coinCost && !serverSaysShort
   const goTopUp        = () => router.push(
     `/billing?next=${encodeURIComponent(`/tools/${tool.id}`)}&needed=${tool.coinCost}`
   )
   const primaryFields  = tool.formBlocks.filter((f) => f.tier === 'primary')
+  // What the person still has to give us, listed first. Multiple-choice answers we
+  // already have are tucked into one "Picked for you" card.
+  const pickedFields   = primaryFields.filter((f) => pickedKeys.has(f.key))
+  const mainFields     = [...primaryFields.filter((f) => !pickedKeys.has(f.key))]
+    .sort((a, b) => Number(Boolean(b.required)) - Number(Boolean(a.required)))
+  const stillNeeded    = remainingRequired(tool, form as FormValues)
+  const focusField     = (key: string) => {
+    setMobileTab('brief')
+    setTimeout(() => {
+      const el = document.getElementById(`field_${key}`)
+      el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+      ;(el as HTMLElement | null)?.focus?.({ preventScroll: true })
+    }, 60)
+  }
   const moreFields     = tool.formBlocks.filter((f) => f.tier === 'more_context')
   const hasOutput      = Boolean(completion || cachedOutput)
   const displayOutput  = completion || cachedOutput || ''
@@ -478,7 +576,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
   // ── Profile chip data ─────────────────────────────────────
   // The first field that can get AI ideas loads them straight away. The rest wait
   // for a tap, so opening a tool doesn't fire a burst of AI calls.
-  const firstAiKey = primaryFields.find((f) =>
+  const firstAiKey = mainFields.find((f) =>
     fieldIsEligibleForSuggestions(f.type) &&
     AI_ELIGIBLE_SEMANTICS.has(detectFieldSemantic(f.key, f.label || ''))
   )?.key
@@ -494,7 +592,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
   const FormPanel = (
     <div className="flex flex-col">
       {/* Tool header */}
-      <div className="sticky top-0 z-10 border-b border-white/10 bg-[#0B1F3A]/95 px-5 pt-5 pb-4 backdrop-blur-sm">
+      <div className="border-b border-white/10 bg-[#0B1F3A]/95 px-5 pt-4 pb-4 md:sticky md:top-0 md:z-10 md:pt-5 md:backdrop-blur-sm">
         <div className="flex items-start gap-3">
           <span className="text-2xl">{tool.icon}</span>
           <div className="min-w-0 flex-1">
@@ -558,13 +656,16 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       {/* Form fields */}
       <div className="flex-1 space-y-5 px-5 py-4">
         {/* Primary fields (always visible) */}
-        {primaryFields.map((field) => {
+        {mainFields.map((field) => {
           if (!fieldIsEligibleForSuggestions(field.type)) {
             return (
               <div key={field.key} className="space-y-1.5">
                 <label htmlFor={`field_${field.key}`} className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium text-white/80">
                   {field.label}
                   {field.required && <span className="text-[#E09818] text-xs" aria-label="required">*</span>}
+                  {autoSource[field.key] === 'profile' && (
+                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">From your profile</span>
+                  )}
                   {field.helpText && (
                     <span className="text-white/40 text-xs font-normal">{field.helpText}</span>
                   )}
@@ -594,6 +695,9 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
               <label htmlFor={`field_${field.key}`} className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium text-white/80">
                 {field.label}
                 {field.required && <span className="text-[#E09818] text-xs" aria-label="required">*</span>}
+                  {autoSource[field.key] === 'profile' && (
+                    <span className="rounded-full bg-emerald-500/10 px-2 py-0.5 text-[10px] font-medium text-emerald-300">From your profile</span>
+                  )}
                 {field.helpText && (
                   <span className="text-white/40 text-xs font-normal">{field.helpText}</span>
                 )}
@@ -630,6 +734,45 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           )
         })}
 
+        {/* Multiple-choice answers we already filled in */}
+        {pickedFields.length > 0 && (
+          <div className="rounded-xl border border-white/10 bg-white/5">
+            <button
+              type="button"
+              onClick={() => setChoicesOpen((v) => !v)}
+              aria-expanded={choicesOpen}
+              className="flex min-h-[52px] w-full items-center gap-2 px-3 py-2.5 text-left"
+            >
+              <CheckCircle2 className="h-4 w-4 shrink-0 text-emerald-400" />
+              <span className="min-w-0 flex-1">
+                <span className="block text-xs font-semibold text-white/80">Picked for you</span>
+                <span className="block break-words text-xs leading-snug text-white/50">
+                  {describeChoices(pickedFields, form as FormValues) || 'Our usual settings'}
+                </span>
+              </span>
+              <span className="shrink-0 text-xs font-semibold text-[#E09818]">
+                {choicesOpen ? 'Done' : 'Change'}
+              </span>
+            </button>
+            {choicesOpen && (
+              <div className="space-y-4 border-t border-white/10 p-3">
+                {pickedFields.map((field) => (
+                  <div key={field.key} className="space-y-1.5">
+                    <label htmlFor={`field_${field.key}`} className="text-sm font-medium text-white/80">
+                      {field.label}
+                    </label>
+                    <FormField
+                      field={field}
+                      value={form[field.key] ?? (field.type === 'multiselect' ? [] : field.type === 'toggle' ? false : '')}
+                      onChange={handleFormChange}
+                    />
+                  </div>
+                ))}
+              </div>
+            )}
+          </div>
+        )}
+
         {/* More context toggle */}
         {moreFields.length > 0 && (
           <div>
@@ -639,8 +782,8 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
               className="flex w-full items-center gap-2 rounded-lg border border-dashed border-white/15 px-3 py-2.5 text-sm text-white/50 hover:border-white/30 hover:text-white/70 transition-all duration-150"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#E09818]" />
-              <span>Add more detail for a sharper result</span>
-              <span className="ml-auto text-[#E09818] text-xs">
+              <span className="min-w-0 flex-1 text-left">Add more detail for a sharper result</span>
+              <span className="ml-auto shrink-0 whitespace-nowrap text-[#E09818] text-xs">
                 {moreFields.length} optional
               </span>
               {showMore
@@ -698,7 +841,23 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       </div>
 
       {/* Sticky generate button */}
-      <div className="sticky bottom-0 border-t border-white/10 bg-[#0B1F3A]/95 px-5 py-4 backdrop-blur-sm">
+      <div className="sticky bottom-0 border-t border-white/10 bg-[#0B1F3A]/95 px-5 py-3 backdrop-blur-sm md:py-4">
+        {canAfford && !isLoading && (
+          stillNeeded.length === 0 ? (
+            <p className="mb-2 flex items-center justify-center gap-1.5 text-center text-xs text-emerald-300">
+              <CheckCircle2 className="h-3.5 w-3.5" /> All set. Tap Create it.
+            </p>
+          ) : (
+            <button
+              type="button"
+              onClick={() => focusField(stillNeeded[0].key)}
+              className="mb-2 block w-full text-center text-xs text-[#F5B830] underline-offset-2 hover:underline"
+            >
+              {stillNeeded.length === 1 ? 'One detail left: ' : `${stillNeeded.length} details left. Start with: `}
+              {stillNeeded[0].label}
+            </button>
+          )
+        )}
         {!canAfford && (
           <p className="mb-2 text-center text-xs text-white/60">
             This one uses {tool.coinCost} coins and you have {coinBalance}. Top up, and we will bring you straight back here.
@@ -709,7 +868,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           onClick={canAfford ? handleGenerate : goTopUp}
           disabled={canAfford && !isOnline}
           className={`
-            relative w-full overflow-hidden rounded-xl mb-9 md:mb-0 py-3.5 text-sm font-bold
+            relative w-full overflow-hidden rounded-xl py-3.5 text-sm font-bold
             transition-all duration-200 active:scale-[0.98]
             ${isOnline || !canAfford
               ? 'bg-[#E09818] text-[#0B1F3A] hover:bg-[#F0A828] shadow-lg shadow-[#E09818]/20'
@@ -853,6 +1012,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
             whatsappEnabled={tool.whatsappEnabled}
             outputJson={parsedV2Json ?? undefined}
             businessName={profile?.business_name}
+            onRegenerate={!isLoading && canAfford ? handleRegenerate : undefined}
           />
         </div>
       )}

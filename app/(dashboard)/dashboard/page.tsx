@@ -11,6 +11,7 @@ import { getServerUser, getServerProfile } from '@/lib/supabase/server'
 import { createServerClient } from '@/lib/supabase/server'
 import { DashboardShell } from '../DashboardShell'
 import { DashboardClient } from './DashboardClient'
+import { generationToText } from '@/lib/tools/output-to-text'
 
 export const dynamic = 'force-dynamic'
 export const revalidate = 0
@@ -34,7 +35,7 @@ export default async function DashboardPage() {
     // Cast: generated DB types are out of date (they predate output_content / coins_deducted).
     (supabase as any)
       .from('generations')
-      .select('id, tool_id, tool_name, output_content, created_at, coins_deducted, status')
+      .select('id, tool_id, tool_name, output_content, output_json, created_at, coins_deducted, status')
       .eq('user_id', user.id)
       .eq('status', 'completed')
       .order('created_at', { ascending: false })
@@ -92,7 +93,8 @@ export default async function DashboardPage() {
         id: g.id,
         tool_id: g.tool_id,
         tool_name: g.tool_name,
-        output: g.output_content ?? '',
+        // Readable text, whichever way the result was saved (never raw structured data)
+        output: generationToText(g),
         created_at: g.created_at,
         coin_cost: g.coins_deducted ?? 0,
       }))}
