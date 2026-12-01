@@ -22,6 +22,7 @@ import { getSchemaInstruction }    from '@/lib/tools/output-prompt-utils'
 import { validateOutputSchema }    from '@/lib/tools/output-schemas'
 import { Ratelimit }               from '@upstash/ratelimit'
 import { Redis }                   from '@upstash/redis'
+import { notify }                  from '@/lib/notifications'
 
 async function trackEvent(event: string, props: Record<string, unknown>) {
   const token = process.env.MIXPANEL_TOKEN
@@ -253,13 +254,13 @@ export async function POST(
 
         const stopReason = aiResponse.stop_reason
         const rawText = aiResponse.content.filter((c: any) => c.type === 'text').map((c: any) => (c as any).text).join('')
-        console.error(`[v2] attempt ${attempt + 1} stop_reason: ${stopReason}, raw length: ${rawText.length}, first 300 chars:`, rawText.slice(0, 300))
+        if (stopReason !== 'end_turn') console.warn(`[v2] attempt ${attempt + 1} stop_reason: ${stopReason}, raw length: ${rawText.length}`)
 
         try {
           outputJson = JSON.parse(extractJson(rawText))
           break
         } catch (parseErr) {
-          console.error(`[v2] JSON parse failed (attempt ${attempt + 1}/${MAX_RETRIES + 1}). Raw:`, rawText.slice(0, 500))
+          console.error(`[v2] JSON parse failed (attempt ${attempt + 1}/${MAX_RETRIES + 1}), raw length ${rawText.length}`)
           if (attempt === MAX_RETRIES) {
         if (generationId) await supabase.from('generations').update({ status: 'failed' } as any).eq('id', generationId)
             return errR(ERR.SCHEMA_INVALID, 'AI response was not valid JSON — please retry')
@@ -397,8 +398,40 @@ export async function POST(
 
 async function checkMilestones(userId: string, supabase: any) {
   const { count } = await supabase.from('generations').select('id', { count: 'exact', head: true }).eq('user_id', userId).eq('status', 'completed')
-  if ([1, 10, 25, 50, 100, 250, 500].includes(count ?? 0)) {
-    await supabase.from('notifications').insert({ user_id: userId, type: 'milestone', payload: { generations: count }, read: false })
+  const n = count ?? 0
+
+  if (n === 1) {
+    await notify(userId, {
+      type: 'milestone', icon: '🎉',
+      title: 'Your first one is done',
+      message: 'Nice work. Your results are saved in History, and you can keep your favourites in your Library.',
+      actionUrl: '/history', actionLabel: 'See it in History',
+    })
+  } else if ([10, 25, 50, 100, 250, 500].includes(n)) {
+    await notify(userId, {
+      type: 'milestone', icon: '🏆',
+      title: `${n} pieces created`,
+      message: `You've made ${n} things with Cerebre Plus. That is real marketing output for your business.`,
+      actionUrl: '/tools', actionLabel: 'Keep going',
+    })
+  }
+
+  // Running low? Say so once, early enough to act, and not more than once every 3 days.
+  const { data: bal } = await supabase.from('coin_balances').select('balance').eq('user_id', userId).maybeSingle()
+  const balance = bal?.balance ?? 0
+  if (balance < 30) {
+    const since = new Date(Date.now() - 3 * 86_400_000).toISOString()
+    const { count: recent } = await supabase.from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', userId).eq('type', 'coin_low').gte('created_at', since)
+    if (!recent) {
+      await notify(userId, {
+        type: 'coin_low', icon: '🪙',
+        title: balance <= 0 ? "You're out of coins" : `${balance} coins left`,
+        message: 'Top up when you are ready so your next idea is not held up. The smallest top-up is 10 coins.',
+        actionUrl: '/billing', actionLabel: 'Get more coins',
+      })
+    }
   }
 }
 

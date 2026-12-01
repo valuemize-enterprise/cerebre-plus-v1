@@ -3,10 +3,9 @@
 
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
-
-const ALLOWED_REWARDS: Record<string, number> = {
-  onboarding_complete: 70,
-}
+import { createAdminClient } from '@/lib/supabase/admin'
+import { invalidateBalance } from '@/lib/performance/cache'
+import { notify } from '@/lib/notifications'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -59,28 +58,34 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ success: true, skipped: true })
   }
 
-  //    Skip if already claimed
-  const { data: existing } = await supabase
-    .from('coin_transactions')
-    .select('id')
-    .eq('user_id', user.id)
-    .eq('type', 'reward_onboarding_complete')
-    .single()
-
-  if (!existing) {
-    const amount = ALLOWED_REWARDS.onboarding_complete
-    const { error: coinError } = await supabase.rpc('credit_coins', {
-      p_user_id: user.id,
-      p_amount: amount,
-      p_type: 'reward_onboarding_complete',
-      p_description: 'Bonus for: onboarding complete',
-    })
-    if (coinError) {
-      console.error('[onboarding/complete] coin error:', coinError)
-    }
+  //    The bonus is for a real profile, so the basics must be filled in.
+  if (!business_name?.trim() || !industry) {
+    return NextResponse.json({ success: true, rewarded: false })
   }
 
-  return NextResponse.json({ success: true })
+  //    The database pays this once per account, even if two requests race.
+  const { data: reward, error: coinError } = await (createAdminClient() as any).rpc('claim_one_time_reward', {
+    p_user_id: user.id,
+    p_reason:  'onboarding_complete',
+  })
+  if (coinError) {
+    console.error('[onboarding/complete] reward error:', coinError.message)
+    return NextResponse.json({ success: true, rewarded: false })
+  }
+
+  if (reward?.awarded) {
+    await invalidateBalance(user.id)
+    await notify(user.id, {
+      type:        'welcome',
+      title:       `Your ${reward.coins} bonus coins are here`,
+      message:     'Thanks for setting up your business. Everything you create now sounds like you. Pick a tool and run it.',
+      icon:        '🎁',
+      actionUrl:   '/tools',
+      actionLabel: 'Pick a tool',
+    })
+  }
+
+  return NextResponse.json({ success: true, rewarded: !!reward?.awarded, coins: reward?.coins ?? 0 })
 }
 
 export const dynamic = 'force-dynamic'

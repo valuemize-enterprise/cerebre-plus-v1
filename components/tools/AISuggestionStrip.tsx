@@ -96,6 +96,24 @@ export function AISuggestionStrip({
 
   if (!visible) return null
 
+  // Not loaded yet (we only auto-load the first field): offer it as a tap.
+  if (!autoLoad && !loading && !error && suggestions.length === 0 && !hasFetched.current) {
+    return (
+      <button
+        type="button"
+        onClick={() => { hasFetched.current = true; fetchSuggestions() }}
+        style={{
+          marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6,
+          background: 'rgba(18,212,180,0.06)', border: '1px solid rgba(18,212,180,0.22)',
+          color: TEAL, fontSize: 12, fontWeight: 600, padding: '6px 12px',
+          borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
+        }}
+      >
+        <Sparkles size={12} /> Give me ideas for this
+      </button>
+    )
+  }
+
   return (
     <>
       <style>{`
@@ -141,12 +159,12 @@ export function AISuggestionStrip({
             <Brain size={11} style={{ color:TEAL, flexShrink:0 }}/>
             <span style={{ fontSize:10, fontWeight:700, color:TEAL, letterSpacing:'0.7px', textTransform:'uppercase' }}>
               {loading
-                ? 'Generating ideas for your brand…'
+                ? 'Thinking of ideas for your business…'
                 : error
-                  ? 'Suggestions unavailable'
+                  ? 'No ideas this time'
                   : businessName
                     ? `Ideas for ${businessName}`
-                    : 'AI-powered for your brand'
+                    : 'Ideas for your business'
               }
             </span>
           </div>
@@ -154,7 +172,7 @@ export function AISuggestionStrip({
           {!loading && (suggestions.length > 0 || error) && (
             <button
               onClick={handleRefresh}
-              title="Generate different ideas"
+              title="Show me different ideas"
               style={{ background:'none', border:'none', cursor:'pointer', color:MUTED, padding:'2px 4px', lineHeight:0, display:'flex', alignItems:'center', gap:4 }}
             >
               <RefreshCw size={11} style={{ color:MUTED }}/>
@@ -175,7 +193,7 @@ export function AISuggestionStrip({
         {/* Error state */}
         {!loading && error && (
           <p style={{ fontSize:12, color:MUTED, margin:0, fontStyle:'italic' }}>
-            Could not generate suggestions right now. Complete your profile for better ideas.
+            We couldn't come up with ideas just now. You can type your own, or tap Refresh to try again.
           </p>
         )}
 

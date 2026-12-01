@@ -13,7 +13,7 @@ import * as ToastPrimitive from '@radix-ui/react-toast'
 import { motion, AnimatePresence } from 'framer-motion'
 import { usePathname, useRouter } from 'next/navigation'
 import { createBrowserClient } from '@/lib/supabase/client'
-import { Sidebar, MobileNav, TopNav } from '@/components/shared/Navigation'
+import { Sidebar, MobileNav, TopNav, type NotificationItem } from '@/components/shared/Navigation'
 import { Toast, ToastViewport } from '@/components/ui/ModalToastSelect'
 
 // ─────────────────────────────────────────────────────────────
@@ -108,43 +108,55 @@ function getPageMeta(pathname: string): {
 } {
   const segments = pathname.split('/').filter(Boolean)
 
+  const titleCase = (slug: string) =>
+    slug.replace(/-/g, ' ').replace(/\b\w/g, (c) => c.toUpperCase())
+
   const map: Record<string, string> = {
-    dashboard:     'Dashboard',
+    dashboard:     'Home',
     tools:         'Tools',
+    design:        'Design',
+    ideas:         'Daily ideas',
+    history:       'History',
     library:       'Library',
-    profile:       'Business Profile',
-    billing:       'Billing & Coins',
-    referral:      'Referrals',
-    calendar:      'Content Calendar',
-    insights:      'AI Insights',
+    profile:       'Business profile',
+    billing:       'Your coins',
+    referral:      'Refer a friend',
+    calendar:      'Content calendar',
+    insights:      'Insights',
     settings:      'Settings',
     notifications: 'Notifications',
-    onboarding:    'Onboarding',
-    help:          'Help & Support',
-    feedback:      'Give Feedback',
+    onboarding:    'Welcome',
+    help:          'Help',
+    feedback:      'Tell us what you think',
+    brand:                     'Brand playbook',
+    'brand-settings':          'Brand look',
+    'competitor-intelligence': 'Competitors',
+    competitor:                'Competitors',
+    'sme-club':                'SME Club',
+    'tools-info':              'About the tools',
   }
 
   if (segments.length === 1) {
     return {
-      title:       map[segments[0]] ?? segments[0],
-      breadcrumbs: [{ label: map[segments[0]] ?? segments[0] }],
+      title:       map[segments[0]] ?? titleCase(segments[0]),
+      breadcrumbs: [{ label: map[segments[0]] ?? titleCase(segments[0]) }],
     }
   }
 
   if (segments[0] === 'tools' && segments[1]) {
     return {
-      title:       'Tool',
+      title:       titleCase(segments[1]),
       breadcrumbs: [
         { label: 'Tools', href: '/tools' },
-        { label: segments[1].replace(/-/g, ' ') },
+        { label: titleCase(segments[1]) },
       ],
     }
   }
 
   return {
-    title:       map[segments[0]] ?? 'Dashboard',
+    title:       map[segments[0]] ?? titleCase(segments[0]),
     breadcrumbs: segments.map((s, i) => ({
-      label: map[s] ?? s.replace(/-/g, ' '),
+      label: map[s] ?? titleCase(s),
       href:  i < segments.length - 1 ? `/${segments.slice(0, i + 1).join('/')}` : undefined,
     })),
   }
@@ -275,24 +287,71 @@ export function DashboardShell({
   const [toasts,     setToasts]     = React.useState<ToastItem[]>([])
   const [celebration, setCelebration] = React.useState<string | null>(null)
   const [notifCount, setNotifCount]  = React.useState(0)
+  const [notifications, setNotifications] = React.useState<NotificationItem[]>([])
+  const [notifLoading,  setNotifLoading]  = React.useState(false)
 
   // ── Sync balance from realtime ─────────────────────────────
   useRealtimeCoinSync(user.id, setBalance)
 
-  // ── Fetch unread notification count ───────────────────────
-  React.useEffect(() => {
-    let mounted = true
-    const fetchNotifs = async () => {
-      const { count } = await supabase
-        .from('notifications')
-        .select('id', { count: 'exact', head: true })
-        .eq('user_id', user.id)
-        .eq('is_read', false)
-      if (mounted && typeof count === 'number') setNotifCount(count)
-    }
-    fetchNotifs()
-    return () => { mounted = false }
+  // ── Unread notification count (refresh on every page change) ──
+  const refreshNotifCount = React.useCallback(async () => {
+    const { count } = await supabase
+      .from('notifications')
+      .select('id', { count: 'exact', head: true })
+      .eq('user_id', user.id)
+      .eq('is_read', false)
+    if (typeof count === 'number') setNotifCount(count)
   }, [user.id, supabase])
+
+  React.useEffect(() => { refreshNotifCount() }, [refreshNotifCount, pathname])
+
+  // New notifications appear without a refresh (best effort: needs realtime on the table)
+  React.useEffect(() => {
+    const channel = supabase
+      .channel(`notifications:${user.id}`)
+      .on(
+        'postgres_changes',
+        { event: 'INSERT', schema: 'public', table: 'notifications', filter: `user_id=eq.${user.id}` },
+        () => { refreshNotifCount() },
+      )
+      .subscribe()
+    return () => { supabase.removeChannel(channel) }
+  }, [user.id, supabase, refreshNotifCount])
+
+  const loadNotifications = React.useCallback(async () => {
+    setNotifLoading(true)
+    // The generated DB types are older than the table, so query untyped.
+    const { data } = await (supabase as any)
+      .from('notifications')
+      .select('id, type, title, message, icon, action_url, action_label, is_read, created_at')
+      .eq('user_id', user.id)
+      .order('created_at', { ascending: false })
+      .limit(12)
+    setNotifications((data as NotificationItem[] | null) ?? [])
+    setNotifLoading(false)
+  }, [user.id, supabase])
+
+  const markAllRead = React.useCallback(async () => {
+    setNotifications((prev) => prev.map((n) => ({ ...n, is_read: true })))
+    setNotifCount(0)
+    await supabase
+      .from('notifications')
+      .update({ is_read: true, read_at: new Date().toISOString() })
+      .eq('user_id', user.id)
+      .eq('is_read', false)
+  }, [user.id, supabase])
+
+  const openNotification = React.useCallback(async (n: NotificationItem) => {
+    if (!n.is_read) {
+      setNotifications((prev) => prev.map((x) => (x.id === n.id ? { ...x, is_read: true } : x)))
+      setNotifCount((c) => Math.max(0, c - 1))
+      await supabase
+        .from('notifications')
+        .update({ is_read: true, read_at: new Date().toISOString() })
+        .eq('id', n.id)
+    }
+    if (n.action_url && n.action_url.startsWith('/')) router.push(n.action_url)
+  }, [supabase, router])
 
   // ── Check for pending milestone celebration ────────────────
   React.useEffect(() => {
@@ -304,7 +363,7 @@ export function DashboardShell({
         .eq('celebration_shown', false)
         .order('achieved_at', { ascending: true })
         .limit(1)
-        .single()
+        .maybeSingle()
 
       if (data) {
         setCelebration(data.milestone_label)
@@ -361,14 +420,17 @@ export function DashboardShell({
   
 
   // ── User display ───────────────────────────────────────────
-  const displayName   = profile?.full_name ?? profile?.business_name ?? user?.email ?? 'Paul Adeleke'
-  const userInitials  = (displayName ?? 'CB')
+  const fullFromParts = [profile?.first_name, profile?.last_name].filter(Boolean).join(' ')
+  const displayName: string =
+    fullFromParts || profile?.full_name || profile?.business_name || user?.email?.split('@')[0] || 'You'
+  const userInitials  = displayName
     .split(' ')
+    .filter(Boolean)
     .slice(0, 2)
     .map((w: string) => w[0])
     .join('')
-    .toUpperCase()
-  const planTier = profile.plan_tier ?? 'free'
+    .toUpperCase() || 'CB'
+  const planTier = profile?.plan_tier ?? 'free'
 
   return (
     <QueryClientProvider client={queryClient}>
@@ -383,7 +445,6 @@ export function DashboardShell({
               <Sidebar
                 coinBalance={balance}
                 planTier={planTier}
-                renewsInDays={renewsInDays}
                 userInitials={userInitials}
                 userName={displayName ?? undefined}
                 userEmail={user.email}
@@ -398,9 +459,12 @@ export function DashboardShell({
                   breadcrumbs={breadcrumbs}
                   title={title}
                   coinBalance={balance}
-                  planTier={planTier}
-                  renewsInDays={renewsInDays}
                   notifCount={notifCount}
+                  notifications={notifications}
+                  notificationsLoading={notifLoading}
+                  onNotificationsOpen={loadNotifications}
+                  onNotificationClick={openNotification}
+                  onMarkAllRead={markAllRead}
                   userInitials={userInitials}
                   userName={displayName ?? undefined}
                   userEmail={user.email}
@@ -431,7 +495,7 @@ export function DashboardShell({
               </div>
 
               {/* ── Mobile Bottom Nav ──────────────────────── */}
-              <MobileNav notifCount={notifCount} />
+              <MobileNav notifCount={notifCount} coinBalance={balance} onSignOut={handleSignOut} />
             </div>
 
             {/* ── Toasts ───────────────────────────────────── */}

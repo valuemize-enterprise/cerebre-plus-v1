@@ -88,19 +88,27 @@ export function InstallPWA() {
       const { outcome } = await deferredPrompt.userChoice
 
       if (outcome === 'accepted') {
-        // Credit 20 coins via API
+        // The server decides the amount and only pays once per account.
+        // Only celebrate if the coins really landed.
         try {
-          await fetch('/api/coins/reward', {
+          const res  = await fetch('/api/coins/reward', {
             method:  'POST',
             headers: { 'Content-Type': 'application/json' },
-            body:    JSON.stringify({ reason: 'pwa_install', coins: REWARD_COINS }),
+            body:    JSON.stringify({ reason: 'pwa_install' }),
           })
-          toast({
-            type:        'success',
-            title:       `🎉 +${REWARD_COINS} coins!`,
-            description: 'Thank you for installing Cerebre Plus. Coins added to your account.',
-          })
-        } catch {}
+          const data = await res.json().catch(() => ({}))
+          if (res.ok && data.awarded > 0) {
+            toast({
+              type:        'success',
+              title:       `+${data.awarded} bonus coins`,
+              description: 'Thanks for installing. The coins are in your balance now.',
+            })
+          } else {
+            toast({ type: 'success', title: 'App installed', description: 'You can open Cerebre Plus from your home screen.' })
+          }
+        } catch {
+          toast({ type: 'success', title: 'App installed', description: 'You can open Cerebre Plus from your home screen.' })
+        }
 
         localStorage.setItem(STORAGE_KEY_DONE, 'true')
         setShow(false)
@@ -134,10 +142,10 @@ export function InstallPWA() {
                 <Smartphone className="h-5 w-5 text-[#E09818]" />
               </div>
               <div className="min-w-0 flex-1">
-                <p className="text-sm font-bold text-white">Install Cerebre Plus</p>
+                <p className="text-sm font-bold text-white">Add Cerebre Plus to your phone</p>
                 <div className="flex items-center gap-1 mt-0.5">
                   <Coins className="h-3 w-3 text-[#E09818]" />
-                  <span className="text-xs text-[#E09818]">+{REWARD_COINS} coins when you install</span>
+                  <span className="text-xs text-[#E09818]">Opens in one tap. +{REWARD_COINS} free coins</span>
                 </div>
               </div>
               <button
@@ -163,10 +171,10 @@ export function InstallPWA() {
             <div className="flex items-start gap-3 rounded-2xl border border-[#E09818]/30 bg-[#0B1F3A] p-4 shadow-2xl shadow-black/30 max-w-xs">
               <Download className="h-5 w-5 text-[#E09818] shrink-0 mt-0.5" />
               <div>
-                <p className="text-sm font-bold text-white">Install Cerebre Plus</p>
+                <p className="text-sm font-bold text-white">Add Cerebre Plus to your desktop</p>
                 <p className="text-xs text-white/50 mt-0.5">
-                  Add to your home screen for faster access — and earn{' '}
-                  <span className="text-[#E09818] font-semibold">{REWARD_COINS} coins</span>
+                  Open it in one click, like any other app. You also get{' '}
+                  <span className="text-[#E09818] font-semibold">{REWARD_COINS} free coins</span>
                 </p>
                 <div className="mt-3 flex gap-2">
                   <button
