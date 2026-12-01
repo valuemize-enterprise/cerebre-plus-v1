@@ -51,18 +51,20 @@ export async function POST(request: NextRequest) {
   const prompt     = buildSprintBlueprintPrompt(inputs)
 
   // ── Save pending generation row ──────────────────────────
-  const { data: genRecord } = await supabase
+  const { data: genRecord, error: insertErr } = await supabase
     .from('generations' as any)
     .insert({
       user_id:   user.id,
       tool_id:   TOOL_ID,
       tool_name: TOOL_NAME,
-      inputs:    inputs,
-      coin_cost: skipCoins ? 0 : COIN_COST,
-      status:    'streaming',
+      tool_category:  'strategy',
+      input_data:     inputs,
+      coins_deducted: skipCoins ? 0 : COIN_COST,
+      status:         'streaming',
     })
     .select('id')
     .single()
+  if (insertErr) console.error('[strategy-brain] could not save generation row:', insertErr.message)
 
   // ── Stream ───────────────────────────────────────────────
   const encoder = new TextEncoder()
@@ -112,17 +114,22 @@ export async function POST(request: NextRequest) {
                     p_tool_id: TOOL_ID,
                     p_engine:  'base',
                   }),
-              supabase.from('generations').update({
-                output:       fullText,
-                status:       'complete',
-                completed_at: new Date().toISOString(),
-              }).eq('id', genRecord?.id).eq('user_id', user.id),
+              genRecord?.id
+                ? supabase.from('generations').update({
+                    output_content: fullText,
+                    status:         'completed',
+                  } as any).eq('id', genRecord.id).eq('user_id', user.id)
+                : Promise.resolve(),
               eligibleForFreeRun
                 ? supabase.from('profiles' as any).update({ free_tool_used: true, free_tool_id: TOOL_ID }).eq('id', user.id)
                 : Promise.resolve(),
             ])
             if (results[0].status === 'rejected') {
               console.error('[strategy-brain] coin deduction failed:', results[0].reason)
+            }
+            if (results[1].status === 'rejected' || (results[1] as any).value?.error) {
+              console.error('[strategy-brain] could not mark generation complete:',
+                results[1].status === 'rejected' ? results[1].reason : (results[1] as any).value.error.message)
             }
 
             controller.enqueue(encoder.encode('data: {"done":true}\n\n'))

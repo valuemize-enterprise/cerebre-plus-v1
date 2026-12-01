@@ -285,24 +285,24 @@ export async function POST(request: NextRequest) {
       deep_dive: null,
     }
 
-    const { data: mainGen } = await supabase
+    const { data: mainGen, error: mainGenErr } = await supabase
       .from('generations' as any)
       .insert({
         user_id:           user.id,
         tool_id:           toolId,
         tool_name:         tool.name,
-        inputs:            formData,
-        output:            imageUrls.join('\n'),   // text fallback for legacy history
+        input_data:        formData,
+        output_content:    imageUrls.join('\n'),   // text fallback for legacy history
         output_json:       designOutputJson,
         output_group:      'design',
         schema_version:    2,
-        status:            'complete',
-        coin_cost:         coinCost,
+        status:            'completed',
+        coins_deducted:    coinCost,
         initial_coin_cost: coinCost,
-        completed_at:      new Date().toISOString(),
       })
       .select('id')
       .single()
+    if (mainGenErr) console.error('[generate-design] could not save to History:', mainGenErr.message)
 
     return NextResponse.json({
       imageUrls,
