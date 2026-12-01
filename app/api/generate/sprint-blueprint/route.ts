@@ -6,6 +6,7 @@ import Anthropic         from '@anthropic-ai/sdk'
 import { createServerClient } from '@/lib/supabase/server'
 import { buildSprintBlueprintPrompt, type SprintBlueprintInputs } from '@/lib/tools/blueprints/sprint-blueprint-prompt'
 import { CEREBRE_TRUTH_AND_PLAIN_RULES } from '@/lib/ai/master-system-prompt'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 const client = new Anthropic()
 const COIN_COST = 50
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
         if (event.type === 'message_stop') {
           // Deduct coins and update generation record
           const [deductResult] = await Promise.allSettled([
-            supabase.rpc('deduct_design_coins' as any, {
+            (createAdminClient() as any).rpc('deduct_design_coins' as any, {
               p_user_id: user.id, p_amount: COIN_COST,
               p_tool_id: 'sprint-blueprint', p_engine: 'base',
             }),

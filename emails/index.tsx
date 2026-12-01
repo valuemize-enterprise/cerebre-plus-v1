@@ -106,25 +106,23 @@ function InfoBox({ children, color = GOLD }: { children: React.ReactNode; color?
 // ═══════════════════════════════════════════════════════════════
 export function WelcomeEmail({ firstName }: { firstName: string }) {
   return (
-    <EmailLayout preview={`Welcome to Cerebre Plus, ${firstName} — your AI marketing engine is ready.`}>
+    <EmailLayout preview={`Welcome, ${firstName}. Your 70 free coins are ready to use.`}>
       <Heading style={{ color: WHITE, fontSize: 22, fontWeight: 900, margin: '0 0 10px' }}>
-        Welcome to Cerebre Plus, {firstName} ✨
+        Welcome, {firstName}. Let's get your marketing moving.
       </Heading>
       <Text style={{ color: DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 18px' }}>
-        You just joined Africa's AI marketing platform. Brands pay agencies{' '}
-        <Highlight>₦300,000–₦2,000,000/month</Highlight> for what you now have access to — starting from{' '}
-        <Highlight>₦20,000/year</Highlight>.
+        Cerebre Plus writes your Instagram captions, WhatsApp messages and marketing plans in seconds, using the details of your own business. You decide when to use it, and you only pay for what you use.
       </Text>
       <InfoBox>
-        <Text style={{ color: GOLD_L, fontSize: 13, fontWeight: 700, margin: '0 0 4px' }}>Your first step — takes 3 minutes</Text>
+        <Text style={{ color: GOLD_L, fontSize: 13, fontWeight: 700, margin: '0 0 4px' }}>Your first step takes about 3 minutes</Text>
         <Text style={{ color: DIM, fontSize: 13, margin: 0, lineHeight: 1.5 }}>
-          Complete your business profile. This is what makes every output personal to your business — your city, your customers, your brand voice. Without it, the tools give you generic output. With it, they give you your marketing.
+          Tell us about your business: your city, your customers and what makes you different. That is what makes every result sound like you instead of anyone else. Finishing it also earns you <Highlight>70 bonus coins</Highlight>.
         </Text>
       </InfoBox>
-      <CTA href={`${BASE_URL}/profile`} label="Complete my profile →" />
+      <CTA href={`${BASE_URL}/profile`} label="Set up my business →" />
       <Divider />
       <Text style={{ color: MUTED, fontSize: 12, lineHeight: 1.6, margin: 0 }}>
-        You have <Highlight>70 free coins</Highlight> valid for 30 days. Every coin buys real marketing output. Use them well.
+        You already have <Highlight>70 free coins</Highlight>, and they never expire. Most tools cost 15 to 30 coins, so you can try several before you spend anything.
       </Text>
     </EmailLayout>
   )
@@ -156,14 +154,14 @@ export function VerificationEmail({ firstName, verificationUrl }: { firstName: s
 // 3. DAY 1 NUDGE  (trigger: 24h after signup, no generation yet)
 // Focused on specifics — exactly what completing 4 fields unlocks.
 // ═══════════════════════════════════════════════════════════════
-export function Day1NudgeEmail({ firstName, completeness = 40 }: { firstName: string; completeness?: number }) {
+export function Day1NudgeEmail({ firstName }: { firstName: string; completeness?: number }) {
   return (
-    <EmailLayout preview={`${firstName}, your outputs aren't fully personalised yet. Here's what you're missing.`}>
+    <EmailLayout preview={`${firstName}, four small details will make your results sound like you.`}>
       <Heading style={{ color: WHITE, fontSize: 22, fontWeight: 900, margin: '0 0 10px' }}>
-        {firstName}, your tools are running at {completeness}% power
+        {firstName}, a few details will make your results sound like you
       </Heading>
       <Text style={{ color: DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 18px' }}>
-        You have 40 marketing tools ready to go — but right now they're working with incomplete information. Here's exactly what filling in 4 fields unlocks:
+        Your tools are ready, but they don't know your business yet. These four details make the biggest difference, and they take about three minutes:
       </Text>
       {[
         { field: 'Your city',            unlock: 'Outputs mention your specific location — Yaba, VI, Lekki, GRA. Not "Lagos" generically.' },
@@ -176,7 +174,7 @@ export function Day1NudgeEmail({ firstName, completeness = 40 }: { firstName: st
           <Text style={{ color: DIM, fontSize: 13, margin: 0, lineHeight: 1.5 }}>{item.unlock}</Text>
         </Section>
       ))}
-      <CTA href={`${BASE_URL}/profile`} label="Complete my profile in 3 minutes →" />
+      <CTA href={`${BASE_URL}/profile`} label="Add my business details →" />
     </EmailLayout>
   )
 }
@@ -187,26 +185,23 @@ export function Day1NudgeEmail({ firstName, completeness = 40 }: { firstName: st
 // ═══════════════════════════════════════════════════════════════
 export function Day3NudgeEmail({ firstName }: { firstName: string }) {
   return (
-    <EmailLayout preview="Your competitors are already using this. You signed up 3 days ago and haven't started yet." accentColor={CORAL}>
+    <EmailLayout preview="Your 70 free coins are still waiting. Here is an easy first step.">
       <Heading style={{ color: WHITE, fontSize: 22, fontWeight: 900, margin: '0 0 10px' }}>
-        {firstName}, your competitors are already using this.
+        {firstName}, your free coins are waiting
       </Heading>
       <Text style={{ color: DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 18px' }}>
-        You signed up for Cerebre Plus 3 days ago and haven't run your first tool yet. That's fine — life is busy. But here's the honest version of what's happening in your market right now:
+        You signed up a few days ago and haven't run a tool yet. That's completely fine, running a business is busy. If you'd like an easy way in, here is one.
       </Text>
-      <Section style={{ backgroundColor: 'rgba(232,72,48,0.06)', border: '1px solid rgba(232,72,48,0.2)', borderRadius: 12, padding: '16px 20px', marginBottom: 20 }}>
-        <Text style={{ color: CORAL, fontSize: 13, fontWeight: 700, margin: '0 0 6px' }}>Every day you don't market consistently…</Text>
+      <InfoBox>
+        <Text style={{ color: GOLD_L, fontSize: 13, fontWeight: 700, margin: '0 0 4px' }}>Try CaptionCraft (15 coins)</Text>
         <Text style={{ color: DIM, fontSize: 13, margin: 0, lineHeight: 1.6 }}>
-          A customer who would have found you is finding your competitor instead. Not because your product is worse. Because your marketing isn't there.
+          Answer a few quick questions and get a week of Instagram captions for your business in about a minute. It is a good way to see what Cerebre Plus can do for you.
         </Text>
-      </Section>
-      <Text style={{ color: DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 18px' }}>
-        You have <Highlight>70 free coins</Highlight> sitting in your account. Your first generation takes 60 seconds. Pick one tool and run it right now — even if the output isn't perfect, it will show you what's possible.
-      </Text>
-      <CTA href={`${BASE_URL}/tools`} label="Run my first tool now →" />
+      </InfoBox>
+      <CTA href={`${BASE_URL}/tools`} label="Pick my first tool →" />
       <Divider />
       <Text style={{ color: MUTED, fontSize: 12, margin: 0 }}>
-        Your trial expires in <strong style={{ color: CORAL }}>27 days</strong>. After that, your coins are gone.
+        You have <strong style={{ color: GOLD_L }}>70 free coins</strong> and they never expire, so there is no rush.
       </Text>
     </EmailLayout>
   )
@@ -217,8 +212,8 @@ export function Day3NudgeEmail({ firstName }: { firstName: string }) {
 // ═══════════════════════════════════════════════════════════════
 export function FirstGenerationEmail({ firstName, toolName = 'your first tool' }: { firstName: string; toolName?: string }) {
   const nextTools = [
-    { name: '90-Day Marketing Strategy', cost: '100 coins', desc: 'A complete marketing plan for the next 3 months.' },
-    { name: 'WhatsApp Campaign Builder', cost: '25 coins',  desc: 'Turn one idea into a full WhatsApp broadcast campaign.' },
+    { name: 'StrategyBrain', cost: '50 coins', desc: 'A complete marketing plan for the next 3 months, built around your business.' },
+    { name: 'WhatsApp Campaign Builder', cost: '30 coins',  desc: 'Turn one idea into a full WhatsApp broadcast campaign.' },
   ]
   return (
     <EmailLayout preview={`🎉 First generation done, ${firstName}! Here are two tools to try next.`} accentColor={TEAL}>
@@ -235,7 +230,7 @@ export function FirstGenerationEmail({ firstName, toolName = 'your first tool' }
           <Text style={{ color: DIM, fontSize: 13, margin: 0 }}>{t.desc}</Text>
         </Section>
       ))}
-      <CTA href={`${BASE_URL}/tools`} label="Explore all 40 tools →" color={TEAL} textColor={DARK} />
+      <CTA href={`${BASE_URL}/tools`} label="See all tools →" color={TEAL} textColor={DARK} />
       <Divider />
       <Text style={{ color: MUTED, fontSize: 12, margin: 0 }}>
         Running low on coins? <Link href={`${BASE_URL}/billing`} style={{ color: GOLD_L }}>Top up from ₦5,000</Link>
@@ -248,7 +243,7 @@ export function FirstGenerationEmail({ firstName, toolName = 'your first tool' }
 // 6. LOW COINS  (trigger: balance < 20% of plan allocation)
 // Red warning styling. 3 top-up options inline.
 // ═══════════════════════════════════════════════════════════════
-export function LowCoinsEmail({ firstName, balance, planName = 'Starter' }: { firstName: string; balance: number; planName?: string }) {
+export function LowCoinsEmail({ firstName, balance }: { firstName: string; balance: number; planName?: string }) {
   const packs = [
     { coins: 50,  price: '₦20,000', href: `${BASE_URL}/billing?pack=bulk_50`  },
     { coins: 100, price: '₦35,000', href: `${BASE_URL}/billing?pack=bulk_100` },
@@ -258,10 +253,10 @@ export function LowCoinsEmail({ firstName, balance, planName = 'Starter' }: { fi
     <EmailLayout preview={`⚠️ Only ${balance} coins left in your Cerebre Plus account, ${firstName}.`} accentColor={CORAL}>
       <Section style={{ backgroundColor: 'rgba(232,72,48,0.06)', border: '1px solid rgba(232,72,48,0.2)', borderRadius: 12, padding: '16px 20px', marginBottom: 20 }}>
         <Text style={{ color: CORAL, fontSize: 22, fontWeight: 900, margin: '0 0 4px' }}>⚠️ {balance} coins remaining</Text>
-        <Text style={{ color: DIM, fontSize: 13, margin: 0 }}>{firstName}, your {planName} account is running low.</Text>
+        <Text style={{ color: DIM, fontSize: 13, margin: 0 }}>{firstName}, your coins are running low.</Text>
       </Section>
       <Text style={{ color: DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 20px' }}>
-        When your coins run out, you won't be able to generate new outputs until you top up. Choose a pack below to keep things moving:
+        When your coins run out, tools pause until you top up. Pick a pack below to keep going. Your coins never expire, so anything you don't use stays yours:
       </Text>
       {packs.map(p => (
         <Section key={p.coins} style={{ display: 'inline-block', width: '100%', marginBottom: 10 }}>
@@ -314,28 +309,28 @@ export function RenewalEmail({ firstName, planName, coins, nextRenewal }: {
 // 8. PAYMENT FAILED  (trigger: Paystack charge.failed event)
 // 7-day grace period clearly stated. Single update CTA.
 // ═══════════════════════════════════════════════════════════════
-export function PaymentFailedEmail({ firstName, planName, retryUrl }: {
-  firstName: string; planName: string; retryUrl: string
+export function PaymentFailedEmail({ firstName, retryUrl }: {
+  firstName: string; planName?: string; retryUrl: string
 }) {
   return (
-    <EmailLayout preview={`Action required: Your Cerebre Plus payment failed, ${firstName}.`} accentColor={CORAL}>
+    <EmailLayout preview={`${firstName}, your Cerebre Plus payment didn't go through.`} accentColor={CORAL}>
       <Heading style={{ color: WHITE, fontSize: 22, fontWeight: 900, margin: '0 0 10px' }}>
-        Payment not processed, {firstName}
+        Your payment didn't go through, {firstName}
       </Heading>
       <Text style={{ color: DIM, fontSize: 14, lineHeight: 1.7, margin: '0 0 18px' }}>
-        We couldn't process your payment for Cerebre Plus {planName}. This can happen when a card expires or the bank declines the charge.
+        We couldn't complete your coin purchase. This usually happens when a card is declined or a bank transfer times out. No coins were added, and you can simply try again.
       </Text>
-      <Section style={{ backgroundColor: 'rgba(232,72,48,0.06)', border: '1px solid rgba(232,72,48,0.2)', borderRadius: 12, padding: '14px 18px', marginBottom: 20 }}>
-        <Text style={{ color: CORAL, fontSize: 13, fontWeight: 700, margin: '0 0 4px' }}>You have 7 days</Text>
+      <InfoBox>
+        <Text style={{ color: GOLD_L, fontSize: 13, fontWeight: 700, margin: '0 0 4px' }}>Seeing a debit anyway?</Text>
         <Text style={{ color: DIM, fontSize: 13, margin: 0, lineHeight: 1.5 }}>
-          Your account will stay active for 7 days from today. Update your payment details before then to avoid losing access to your tools and outputs.
+          If your bank shows a charge for this payment, message us with your payment reference or a screenshot of the receipt and we will sort it out.
         </Text>
-      </Section>
-      <CTA href={retryUrl} label="Update payment details →" color={CORAL} textColor={WHITE} />
+      </InfoBox>
+      <CTA href={retryUrl} label="Try again →" color={CORAL} textColor={WHITE} />
       <Divider />
       <Text style={{ color: MUTED, fontSize: 12, margin: 0, lineHeight: 1.6 }}>
-        Need help? Message us on WhatsApp:{' '}
-        <Link href={`https://wa.me/${SUPPORT_WA}`} style={{ color: GOLD_L }}>click here</Link>
+        Need a hand? Message us on WhatsApp:{' '}
+        <Link href={`https://wa.me/${SUPPORT_WA}`} style={{ color: GOLD_L }}>chat with us</Link>
       </Text>
     </EmailLayout>
   )

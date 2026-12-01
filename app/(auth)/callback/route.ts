@@ -7,6 +7,8 @@ import { type NextRequest, NextResponse } from "next/server";
 import { createServerClient } from "@/lib/supabase/server";
 import { supabaseAdmin } from "@/lib/supabase/admin";
 import { sendEmail } from "@/lib/email";
+import { recordReferralSignup } from "@/lib/referrals";
+import { createAdminClient } from "@/lib/supabase/admin";
 
 export async function GET(request: NextRequest) {
   const { searchParams, origin } = new URL(request.url);
@@ -139,7 +141,7 @@ export async function GET(request: NextRequest) {
 
         // Fire-and-forget — provision_free_plan is idempotent and non-critical.
         // The DB trigger already handles new users; this is a safety-net for OAuth.
-        (supabase as any).rpc("provision_free_plan", { p_user_id: user.id })
+        (createAdminClient() as any).rpc("provision_free_plan", { p_user_id: user.id })
           .then(({ error: e }: any) => {
             if (e) console.error("[auth/callback] provision_free_plan:", e.message)
           })
@@ -171,14 +173,8 @@ export async function GET(request: NextRequest) {
         // Record referral if ?ref= was in the URL
         const refCode = searchParams.get("ref");
         if (refCode && user) {
-          // Fire-and-forget
-          ;(supabase as any).rpc("record_referral", {
-            p_referred_user_id: user.id,
-            p_referred_email:   user.email,
-            p_referral_code:    refCode,
-          }).then(({ error: e }: any) => {
-            if (e) console.error("[auth/callback] record_referral:", e.message)
-          }).catch((e: unknown) => console.error("[auth/callback] record_referral:", e))
+          // Fire-and-forget; never throws
+          void recordReferralSignup(user.id, user.email, refCode)
         }
 
         const destination = finalRedirect.startsWith("/")

@@ -1,13 +1,13 @@
 'use client'
 // /app/(dashboard)/referral/page.tsx
-// Referral programme — earn coins every time someone you refer subscribes.
-// Starter referral: 50 coins · Growth referral: 100 coins
-// Referral code = first 8 characters of user.id (no extra DB column needed).
+// Referral programme: invite a friend, and when they finish setting up their
+// business you get coins. The server pays it (see lib/referrals.ts).
 
 import React, { useState, useEffect, useCallback } from 'react'
 import { Copy, Check, Users, Coins, Trophy, Share2, Clock, ExternalLink } from 'lucide-react'
 import { useUser }  from '@/lib/hooks/useUser'
 import { useToast } from '@/components/ui/ModalToastSelect'
+import { REFERRAL_REWARD_COINS, MAX_REWARDED_REFERRALS, referralCodeFor } from '@/lib/referral-constants'
 
 // ── Design tokens ─────────────────────────────────────────────
 const NAVY  = '#0B1F3A'
@@ -19,16 +19,16 @@ const CORAL = '#E84830'
 const DIM   = 'rgba(205,217,236,0.6)'
 const MUTED = 'rgba(205,217,236,0.35)'
 
-const REWARDS = { starter: 50, growth: 100 } as const
 
 // ─────────────────────────────────────────────────────────────
 // STATUS BADGE
 // ─────────────────────────────────────────────────────────────
-function Badge({ status }: { status: 'pending' | 'converted' | 'expired' }) {
-  const map = {
-    pending:   { bg: 'rgba(200,136,10,0.12)', border: 'rgba(200,136,10,0.28)', color: GL,    label: 'Pending' },
-    converted: { bg: 'rgba(18,212,180,0.1)',  border: 'rgba(18,212,180,0.25)', color: TEAL,  label: 'Converted ✓' },
-    expired:   { bg: 'rgba(232,72,48,0.08)',  border: 'rgba(232,72,48,0.2)',   color: CORAL, label: 'Expired' },
+function Badge({ status, coins }: { status: string; coins: number }) {
+  const map: Record<string, { bg: string; border: string; color: string; label: string }> = {
+    signed_up: { bg: 'rgba(200,136,10,0.12)', border: 'rgba(200,136,10,0.28)', color: GL,    label: 'Setting up' },
+    pending:   { bg: 'rgba(200,136,10,0.12)', border: 'rgba(200,136,10,0.28)', color: GL,    label: 'Setting up' },
+    rewarded:  { bg: 'rgba(18,212,180,0.1)',  border: 'rgba(18,212,180,0.25)', color: TEAL,  label: `+${coins} coins` },
+    converted: { bg: 'rgba(18,212,180,0.1)',  border: 'rgba(18,212,180,0.25)', color: TEAL,  label: 'Joined' },
   }
   const s = map[status] ?? map.pending
   return (
@@ -49,9 +49,10 @@ export default function ReferralPage() {
   const [loading, setLoading] = useState(true)
   const [copied,  setCopied]  = useState(false)
 
-  const referralCode = user?.id?.replace(/-/g, '').slice(0, 8).toUpperCase() ?? '…'
-  const appUrl       = process.env.NEXT_PUBLIC_APP_URL || 'https://cerebreplus.com'
-  const referralLink = `${appUrl}/signup?ref=${referralCode}`
+  const referralCode = data?.code ?? (user?.id ? referralCodeFor(user.id) : '…')
+  const appUrl       = (process.env.NEXT_PUBLIC_APP_URL || 'https://www.cerebreplus.com').replace(/\/$/, '')
+  const referralLink = data?.link ?? `${appUrl}/signup?ref=${referralCode}`
+  const reward       = data?.reward_coins ?? REFERRAL_REWARD_COINS
 
   useEffect(() => {
     fetch('/api/referral')
@@ -63,24 +64,22 @@ export default function ReferralPage() {
   const copy = useCallback(async () => {
     try { await navigator.clipboard?.writeText(referralLink) } catch {}
     setCopied(true)
-    toast({ type: 'success', title: 'Link copied!', description: 'Share it and earn coins when they subscribe.' })
+    toast({ type: 'success', title: 'Link copied!', description: `Send it to a friend. You get ${reward} coins when they finish setting up.` })
     setTimeout(() => setCopied(false), 2500)
   }, [referralLink, toast])
 
   const shareWA = useCallback(() => {
     // Reads as a genuine personal recommendation — NOT a cold promo
     const msg =
-      `Hey, I've been using this tool called Cerebre Plus and honestly it's changed how I run my marketing.\n\n` +
-      `It writes my Instagram captions, builds WhatsApp campaigns, creates full marketing strategies — all in seconds. ` +
-      `It costs way less than a social media manager.\n\n` +
-      `You can try it completely free for 30 days (no card needed). ` +
-      `Here's my link: ${referralLink}`
+      `Hey, I've been using Cerebre Plus for my business marketing and it's saving me a lot of time.\n\n` +
+      `It writes Instagram captions, WhatsApp messages and full marketing plans in seconds, using your own business details.\n\n` +
+      `You get free coins when you sign up, no card needed. Here's my link: ${referralLink}`
     window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`, '_blank')
   }, [referralLink])
 
   // Derived stats
   const totalSent      = data?.total     ?? 0
-  const totalConverted = data?.converted ?? 0
+  const totalConverted = data?.rewarded ?? 0
   const coinsEarned    = data?.coins_earned ?? 0
   const referrals      = data?.referrals ?? []
 
@@ -91,10 +90,10 @@ export default function ReferralPage() {
         {/* Header */}
         <div style={{ marginBottom: 28 }}>
           <h1 style={{ fontFamily: "'Georgia',serif", fontSize: 24, fontWeight: 900, color: '#fff' }}>
-            Referral Programme
+            Invite a friend, get {reward} coins
           </h1>
           <p style={{ fontSize: 13.5, color: MUTED, marginTop: 4, lineHeight: 1.6 }}>
-            Share your personal link. When someone you refer subscribes, you both win — they get Cerebre Plus and you earn coins.
+            Know another business owner who could use this? Send them your link. They start with free coins of their own, and you get {reward} coins once they've set up their business.
           </p>
         </div>
 
@@ -102,23 +101,20 @@ export default function ReferralPage() {
         <div style={{ marginBottom: 24, background: `${GOLD}10`, border: `1px solid ${GOLD}28`, borderRadius: 14, padding: '16px 20px', display: 'flex', alignItems: 'center', gap: 16, flexWrap: 'wrap' }}>
           <span style={{ fontSize: 32 }}>🎁</span>
           <div style={{ flex: 1 }}>
-            <p style={{ fontSize: 14, fontWeight: 700, color: '#EBF2FC', marginBottom: 4 }}>How the rewards work</p>
-            <div style={{ display: 'flex', gap: 20, flexWrap: 'wrap' }}>
-              <span style={{ fontSize: 13, color: DIM }}>
-                <strong style={{ color: GL }}>+{REWARDS.starter} coins</strong> when your referral joins Starter
-              </span>
-              <span style={{ fontSize: 13, color: DIM }}>
-                <strong style={{ color: GL }}>+{REWARDS.growth} coins</strong> when your referral joins Growth
-              </span>
-            </div>
+            <p style={{ fontSize: 14, fontWeight: 700, color: '#EBF2FC', marginBottom: 4 }}>
+              <strong style={{ color: GL }}>+{reward} coins</strong> for every friend who finishes setting up
+            </p>
+            <p style={{ fontSize: 13, color: DIM, lineHeight: 1.55 }}>
+              That's enough for a tool run or more. You can earn this for up to {data?.max_rewards ?? MAX_REWARDED_REFERRALS} friends, and your coins never expire.
+            </p>
           </div>
         </div>
 
         {/* Stats */}
         <div style={{ display: 'grid', gridTemplateColumns: 'repeat(3,1fr)', gap: 12, marginBottom: 24 }}>
           {[
-            { icon: <Share2 className="h-4 w-4" />, label: 'Referrals sent',  value: totalSent,      c: DIM  },
-            { icon: <Trophy className="h-4 w-4" />, label: 'Converted',        value: totalConverted, c: TEAL },
+            { icon: <Share2 className="h-4 w-4" />, label: 'Friends joined',   value: totalSent,      c: DIM  },
+            { icon: <Trophy className="h-4 w-4" />, label: 'Finished setup',   value: totalConverted, c: TEAL },
             { icon: <Coins  className="h-4 w-4" />, label: 'Coins earned',     value: coinsEarned,    c: GL   },
           ].map(s => (
             <div key={s.label} style={{ background: 'rgba(255,255,255,0.04)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, padding: '18px 16px', textAlign: 'center' }}>
@@ -166,9 +162,9 @@ export default function ReferralPage() {
           <p style={{ fontSize: 12, fontWeight: 700, color: MUTED, textTransform: 'uppercase', letterSpacing: '1px', marginBottom: 14 }}>How it works</p>
           <div style={{ display: 'flex', flexDirection: 'column', gap: 12 }}>
             {[
-              { n: '01', t: 'Share your personal link',   d: 'Copy the link above or use the WhatsApp share button. It includes your unique referral code.' },
-              { n: '02', t: 'They sign up and subscribe', d: `When they join and subscribe to Starter or Growth, you earn ${REWARDS.starter}–${REWARDS.growth} Cerebre Coins automatically.` },
-              { n: '03', t: 'Coins land in your account', d: 'Your coins are credited within minutes of their payment clearing. Use them on any tool.' },
+              { n: '01', t: 'Send your link',             d: 'Copy the link above or share it on WhatsApp. It already has your code in it.' },
+              { n: '02', t: 'Your friend signs up',       d: 'They get their own free coins to try the tools. No card needed.' },
+              { n: '03', t: 'They set up their business', d: `As soon as they finish the short business setup, ${reward} coins land in your balance and we let you know.` },
             ].map(s => (
               <div key={s.n} style={{ display: 'flex', gap: 14, alignItems: 'flex-start' }}>
                 <div style={{ width: 28, height: 28, borderRadius: '50%', background: `${GOLD}18`, border: `1px solid ${GOLD}28`, display: 'flex', alignItems: 'center', justifyContent: 'center', fontSize: 10, fontWeight: 700, color: GL, flexShrink: 0 }}>{s.n}</div>
@@ -190,28 +186,27 @@ export default function ReferralPage() {
             <div style={{ background: 'rgba(255,255,255,0.02)', border: '1px solid rgba(255,255,255,0.06)', borderRadius: 14, padding: '32px 24px', textAlign: 'center' }}>
               <Users className="h-8 w-8 mx-auto mb-3" style={{ color: MUTED }} />
               <p style={{ fontSize: 14, fontWeight: 700, color: '#EBF2FC', marginBottom: 6 }}>No referrals yet</p>
-              <p style={{ fontSize: 13, color: MUTED }}>Share your link to get started. Your first referral earns you {REWARDS.starter}–{REWARDS.growth} coins.</p>
+              <p style={{ fontSize: 13, color: MUTED }}>Send your link to a friend. When they finish setting up, you'll see them here and get {reward} coins.</p>
             </div>
           ) : (
             <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 14, overflow: 'hidden' }}>
               {/* Header */}
-              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 12, padding: '10px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}>
-                {['Date', 'Plan', 'Status'].map(h => (
+              <div style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, padding: '10px 18px', borderBottom: '1px solid rgba(255,255,255,0.06)', background: 'rgba(255,255,255,0.02)' }}>
+                {['Friend', 'Status'].map(h => (
                   <p key={h} style={{ fontSize: 10, fontWeight: 700, color: MUTED, textTransform: 'uppercase', letterSpacing: '1px', margin: 0 }}>{h}</p>
                 ))}
               </div>
               {referrals.map((r: any, i: number) => (
-                <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto auto', gap: 12, alignItems: 'center', padding: '14px 18px', borderTop: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
+                <div key={r.id} style={{ display: 'grid', gridTemplateColumns: '1fr auto', gap: 12, alignItems: 'center', padding: '14px 18px', borderTop: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
                   <div>
                     <p style={{ fontSize: 13, color: '#EBF2FC', fontWeight: 600, marginBottom: 2 }}>
-                      {r.email ? r.email.replace(/(.{3}).+(@.+)/, '$1…$2') : 'Anonymous'}
+                      {r.who || 'A friend'}
                     </p>
                     <p style={{ fontSize: 11, color: MUTED }}>
                       {new Date(r.created_at).toLocaleDateString('en-NG', { day: 'numeric', month: 'short', year: 'numeric' })}
                     </p>
                   </div>
-                  <p style={{ fontSize: 12.5, color: DIM, textTransform: 'capitalize' }}>{r.referred_plan || '—'}</p>
-                  <Badge status={r.status} />
+                  <Badge status={r.status} coins={r.coins ?? reward} />
                 </div>
               ))}
             </div>

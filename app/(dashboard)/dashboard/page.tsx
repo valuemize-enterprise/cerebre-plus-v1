@@ -43,7 +43,7 @@ export default async function DashboardPage() {
       .from('notifications')
       .select('*')
       .eq('user_id', user.id)
-      .eq('read', false)
+      .eq('is_read', false)
       .order('created_at', { ascending: false })
       .limit(10),
   ])

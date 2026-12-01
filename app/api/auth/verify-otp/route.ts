@@ -7,6 +7,7 @@ import { claimPartner } from '@/lib/partners'
 import { createAdminClient }         from '@/lib/supabase/admin'
 import { createServerClient }        from '@/lib/supabase/server'
 import { sendWelcomeEmail }          from '@/lib/email/sender'
+import { recordReferralSignup }      from '@/lib/referrals'
 
 export async function POST(request: NextRequest) {
   const admin    = createAdminClient()
@@ -82,13 +83,7 @@ export async function POST(request: NextRequest) {
     sendWelcomeEmail(user.id, balance).catch(() => {})
     // Record referral if a referral code was provided
     if (referralCode) {
-      await (admin as any)
-        .rpc("record_referral", {
-          p_referred_user_id: user.id,
-          p_referred_email: user.email,
-          p_referral_code: referralCode,
-        })
-        .catch(() => {}); // Non-fatal — referral fails silently
+      await recordReferralSignup(user.id, user.email, String(referralCode)) // never throws
     }
   }
 

@@ -5,13 +5,14 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { Resend }                    from 'resend'
 import { createAdminClient }         from '@/lib/supabase/admin'
+import { randomInt } from 'crypto'
 
 const resend = new Resend(process.env.RESEND_API_KEY!)
 const FROM   = process.env.RESEND_FROM_EMAIL ?? '<hello@cerebreplus.com>'
 const APP_URL= process.env.NEXT_PUBLIC_APP_URL ?? 'https://cerebreplus.com'
 
 function generateOTP(): string {
-  return Math.floor(100000 + Math.random() * 900000).toString()
+  return randomInt(100000, 1000000).toString()
 }
 
 function otpEmailHTML(code: string, name: string): string {
@@ -67,7 +68,7 @@ export async function POST(request: NextRequest) {
   const normalizedEmail = email.toLowerCase().trim()
 
   // ── Rate limit: max 3 OTPs per email per hour ─────────────
-  const { data: countData } = await admin.rpc('otp_sends_in_last_hour ' as any, { p_email: normalizedEmail })
+  const { data: countData } = await admin.rpc('otp_sends_in_last_hour' as any, { p_email: normalizedEmail })
   if ((countData ?? 0) >= 3) {
     return NextResponse.json({
       error: 'Too many codes sent. Please wait an hour before requesting another.',

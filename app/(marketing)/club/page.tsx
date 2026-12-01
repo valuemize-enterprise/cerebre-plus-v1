@@ -16,7 +16,8 @@ export const metadata: Metadata = {
   },
 }
 
-const WHATSAPP_LINK = process.env.NEXT_PUBLIC_SME_CLUB_WHATSAPP_LINK ?? 'https://chat.whatsapp.com/placeholder'
+// Empty when not configured; /api/club/join then falls back to a message to support.
+const WHATSAPP_LINK = process.env.NEXT_PUBLIC_SME_CLUB_WHATSAPP_LINK ?? ''
 
 // ── Inline styles (no CSS files needed for marketing pages) ──
 const S = {

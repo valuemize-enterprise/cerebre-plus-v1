@@ -112,7 +112,7 @@ function IdeaCard({
           <span className={`rounded-full px-2 py-0.5 text-[10px] font-semibold ${difficultyColour}`}>
             {idea.difficulty}
           </span>
-          <div className="flex items-center gap-1 text-xs text-white/30">
+          <div className="flex items-center gap-1 text-xs text-white/50">
             <Clock className="h-3 w-3" />
             {idea.estimatedMinutes}min
           </div>
@@ -123,13 +123,13 @@ function IdeaCard({
       <div className="p-4 space-y-3">
         {/* Hook */}
         <div>
-          <p className="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1">Hook / Opening line</p>
+          <p className="text-[10px] font-bold text-white/50 uppercase tracking-wider mb-1">Hook / Opening line</p>
           <p className="text-sm font-semibold text-white leading-snug">"{idea.hook}"</p>
         </div>
 
         {/* Concept */}
         <div>
-          <p className="text-[10px] font-bold text-white/30 uppercase tracking-wider mb-1">The Concept</p>
+          <p className="text-[10px] font-bold text-white/50 uppercase tracking-wider mb-1">The Concept</p>
           <p className="text-sm text-white/70 leading-relaxed">{idea.concept}</p>
         </div>
 
@@ -144,7 +144,7 @@ function IdeaCard({
 
         {/* Engagement type */}
         <div className="flex items-center gap-2">
-          <TrendingUp className="h-3.5 w-3.5 text-white/30" />
+          <TrendingUp className="h-3.5 w-3.5 text-white/50" />
           <span className="text-xs text-white/40">Best for: </span>
           <span className="text-xs font-semibold text-white/70">{idea.engagementType}</span>
         </div>
@@ -269,7 +269,7 @@ export default function IdeasPage() {
               disabled={refreshing}
               className={`flex items-center gap-1.5 rounded-xl border px-3 py-2 text-xs font-bold transition-all ${
                 refreshing
-                  ? 'border-white/10 text-white/30 cursor-not-allowed'
+                  ? 'border-white/10 text-white/50 cursor-not-allowed'
                   : 'border-[#E09818]/30 bg-[#E09818]/10 text-[#E09818] hover:bg-[#E09818]/20'
               }`}
             >
@@ -277,7 +277,7 @@ export default function IdeasPage() {
               Refresh ({REFRESH_COST} 🪙)
             </button>
             {hoursToRefresh !== null && hoursToRefresh > 0 && (
-              <p className="text-[10px] text-white/25">Auto-refreshes in {hoursToRefresh}h</p>
+              <p className="text-[10px] text-white/50">Auto-refreshes in {hoursToRefresh}h</p>
             )}
           </div>
         </div>
@@ -299,9 +299,9 @@ export default function IdeasPage() {
           </div>
         ) : ideas.length === 0 ? (
           <div className="rounded-2xl border border-dashed border-white/10 py-20 text-center">
-            <Sparkles className="mx-auto mb-4 h-10 w-10 text-white/15" />
+            <Sparkles className="mx-auto mb-4 h-10 w-10 text-white/50" />
             <p className="text-white/40 font-semibold">No ideas yet</p>
-            <p className="mt-2 text-sm text-white/25">Complete your profile and we'll generate personalised ideas for you</p>
+            <p className="mt-2 text-sm text-white/50">Complete your profile and we'll generate personalised ideas for you</p>
             <button
               onClick={() => router.push('/profile')}
               className="mt-6 rounded-xl bg-[#E09818]/15 border border-[#E09818]/30 px-5 py-2.5 text-sm font-bold text-[#E09818]"
@@ -326,7 +326,7 @@ export default function IdeasPage() {
 
         {/* ── Tip ─────────────────────────────────── */}
         <div className="rounded-xl border border-white/5 bg-white/3 p-4">
-          <p className="text-xs text-white/30 text-center">
+          <p className="text-xs text-white/50 text-center">
             💡 Ideas are personalised to your industry, city, and marketing challenges.
             The more complete your profile, the better your ideas.{' '}
             <button onClick={() => router.push('/profile')} className="text-[#E09818] hover:underline">

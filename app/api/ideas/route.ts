@@ -9,6 +9,7 @@ import { NextRequest, NextResponse } from 'next/server'
 import { Redis }                     from '@upstash/redis'
 import Anthropic                     from '@anthropic-ai/sdk'
 import { createServerClient }        from '@/lib/supabase/server'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 const redis     = Redis.fromEnv()
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
@@ -109,7 +110,7 @@ export async function GET(request: NextRequest) {
 
   // ── Forced refresh: deduct coins ──────────────────────────
   if (forceRefresh) {
-    const { data, error: deductError } = await supabase.rpc('deduct_coins', {
+    const { data, error: deductError } = await (createAdminClient() as any).rpc('deduct_coins', {
       p_user_id:  userId,
       p_amount:   REFRESH_COST,
       p_tool_id:  'ideas_refresh',

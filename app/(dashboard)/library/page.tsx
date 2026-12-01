@@ -72,7 +72,7 @@ function NewCollectionDialog({ onClose, onCreate }: {
           onChange={(e) => setName(e.target.value)}
           onKeyDown={(e) => e.key === 'Enter' && name.trim() && onCreate(name.trim())}
           placeholder="e.g. My Best Captions, November Campaign…"
-          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"
+          className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"
         />
         <div className="mt-4 flex gap-3">
           <button
@@ -163,7 +163,7 @@ function CollectionSection({
             className="overflow-hidden border-t border-white/10"
           >
             {items.length === 0 ? (
-              <p className="px-4 py-6 text-center text-sm text-white/30">No items in this collection yet</p>
+              <p className="px-4 py-6 text-center text-sm text-white/50">No items in this collection yet</p>
             ) : (
               <div className="divide-y divide-white/5">
                 {items.map((item) => {
@@ -178,7 +178,7 @@ function CollectionSection({
                       </div>
                       <button
                         onClick={() => onRemoveItem(item.id)}
-                        className="shrink-0 text-white/20 hover:text-red-400 transition-colors"
+                        className="shrink-0 text-white/50 hover:text-red-400 transition-colors"
                       >
                         <X className="h-3.5 w-3.5" />
                       </button>
@@ -324,9 +324,9 @@ export default function LibraryPage() {
           </div>
         ) : collectionNames.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 py-20 text-center">
-            <Bookmark className="mx-auto mb-4 h-10 w-10 text-white/15" />
+            <Bookmark className="mx-auto mb-4 h-10 w-10 text-white/50" />
             <p className="text-base font-semibold text-white/40">No saved outputs yet</p>
-            <p className="mt-2 text-sm text-white/25">Star any generation from History to save it here</p>
+            <p className="mt-2 text-sm text-white/50">Star any generation from History to save it here</p>
             <button
               onClick={() => router.push('/history')}
               className="mt-6 rounded-xl bg-[#E09818]/15 border border-[#E09818]/30 px-5 py-2.5 text-sm font-bold text-[#E09818] hover:bg-[#E09818]/25"
@@ -353,7 +353,7 @@ export default function LibraryPage() {
         {/* ── How to save tip ─────────────────────── */}
         {collectionNames.length > 0 && (
           <div className="rounded-xl border border-white/5 bg-white/3 p-4 text-center">
-            <p className="text-xs text-white/30">
+            <p className="text-xs text-white/50">
               Save outputs from the{' '}
               <button onClick={() => router.push('/history')} className="text-[#E09818] hover:underline">History page</button>
               {' '}by clicking the Bookmark icon on any generation

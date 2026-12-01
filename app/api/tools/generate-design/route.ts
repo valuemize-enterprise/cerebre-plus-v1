@@ -16,6 +16,7 @@
 
 import { NextRequest, NextResponse }    from 'next/server'
 import { createServerClient }           from '@/lib/supabase/server'
+import { createAdminClient }            from '@/lib/supabase/admin'
 import { getBrandProfile, buildBrandInjection, snapshotBrand } from '@/lib/design/brand-dna'
 import { generateImage }                from '@/lib/design/engines'
 import { processDesignImage }           from '@/lib/design/image-processor'
@@ -60,7 +61,7 @@ async function deductCoins(
   engine:   string,
   currentBalance: number
 ): Promise<void> {
-  const { error: rpcErr } = await supabase.rpc('deduct_design_coins', {
+  const { error: rpcErr } = await (createAdminClient() as any).rpc('deduct_design_coins', {
     p_user_id: userId,
     p_amount:  amount,
     p_tool_id: toolId,
@@ -68,18 +69,21 @@ async function deductCoins(
   })
 
   if (rpcErr) {
-    // RPC doesn't exist or failed — manual deduction
+    // The RPC failed. Charge through the server (admin) client so the
+    // person is still billed correctly and the ledger stays accurate.
     console.warn('[generate-design] deduct_design_coins RPC failed, using fallback:', rpcErr.message)
+    const admin = createAdminClient() as any
     const newBalance = Math.max(0, currentBalance - amount)
     await Promise.allSettled([
-      supabase.from('coin_balances')
+      admin.from('coin_balances')
         .update({ balance: newBalance })
         .eq('user_id', userId),
-      supabase.from('coin_transactions').insert({
+      admin.from('coin_transactions').insert({
         user_id:     userId,
         amount:      -amount,
         type:        'deduction',
         tool_id:     toolId,
+        balance_after: newBalance,
         description: `${toolId} design generation (${engine})`,
         created_at:  new Date().toISOString(),
       }),

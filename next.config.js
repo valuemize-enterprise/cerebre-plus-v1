@@ -213,11 +213,12 @@ const nextConfig = {
   // ── Redirects ────────────────────────────────────────────────
   async redirects() {
     return [
+      // The waitlist is closed (the product is live) and its page described
+      // subscription plans that no longer exist. Send visitors to sign up.
       {
-        source:      '/',
-        destination: '/waitlist',
-        permanent:   true,
-        has: [{ type: 'header', key: 'x-cerebre-unauthenticated' }],
+        source:      '/waitlist',
+        destination: '/signup',
+        permanent:   false,
       },
       {
         source:      '/home',

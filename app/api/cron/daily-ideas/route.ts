@@ -5,13 +5,14 @@ import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient }         from '@/lib/supabase/admin'
 import Anthropic                     from '@anthropic-ai/sdk'
 import { Redis }                     from '@upstash/redis'
+import { isCronAuthorized }          from '@/lib/cron-auth'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 const redis     = Redis.fromEnv()
 const TTL       = 60 * 60 * 24  // 24 hours
 
 export async function GET(request: NextRequest) {
-  if (request.headers.get('Authorization') !== `Bearer ${process.env.CEREBRE_CRON_SECRET || process.env.CRON_SECRET}`) {
+  if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 

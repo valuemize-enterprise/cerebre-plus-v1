@@ -18,7 +18,8 @@ export async function GET() {
     .select('id', { count: 'exact', head: true })
 
   if (error) {
-    return NextResponse.json({ count: 847 })  // Fallback to credible number
+    // Never invent a number. Callers should hide the count when it is null.
+    return NextResponse.json({ count: null })
   }
 
   const memberCount = (count || 0)

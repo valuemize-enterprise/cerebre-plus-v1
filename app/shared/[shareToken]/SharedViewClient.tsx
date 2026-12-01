@@ -77,7 +77,7 @@ export default function SharedViewClient({ generation, business }: SharedViewCli
             <span className="text-lg font-black" style={{ color: GOLD }}>Plus</span>
           </div>
           <button
-            onClick={() => router.push('/waitlist')}
+            onClick={() => router.push('/signup')}
             className="flex items-center gap-1.5 rounded-xl bg-[#E09818] px-4 py-2 text-xs font-bold text-[#0B1F3A] hover:opacity-90"
           >
             <Zap className="h-3.5 w-3.5" /> Create yours free
@@ -112,7 +112,7 @@ export default function SharedViewClient({ generation, business }: SharedViewCli
                 <Sparkles className="h-3.5 w-3.5 text-[#E09818]" />
                 <span className="text-xs font-semibold text-[#E09818]">{generation.toolName}</span>
               </div>
-              <p className="mt-0.5 text-[10px] text-white/30">Generated in ~60 seconds · {formattedDate}</p>
+              <p className="mt-0.5 text-[10px] text-white/50">Generated in ~60 seconds · {formattedDate}</p>
             </div>
           </div>
         </motion.div>
@@ -184,42 +184,34 @@ export default function SharedViewClient({ generation, business }: SharedViewCli
           </div>
 
           <p className="text-sm text-white/70 mb-1">
-            That {generation.toolName} output was created in under 60 seconds.
+            That {generation.toolName} result was written in under a minute.
           </p>
           <p className="text-sm text-white/70 mb-5">
-            Cerebre Plus gives Nigerian business owners 40 AI marketing tools — from ₦18,000/month.
+            Cerebre Plus helps Nigerian business owners write their ads, captions, WhatsApp messages and plans, with 40 tools that already know your business.
           </p>
 
-          {/* Awoof stack */}
           <div className="mb-5 rounded-xl border border-white/10 bg-white/5 p-4">
-            <div className="grid grid-cols-2 gap-4 text-center">
-              <div>
-                <p className="text-xs text-white/30 mb-1">Lagos agency charges</p>
-                <p className="text-xl font-black text-white/50 line-through">₦1.2M/month</p>
-              </div>
-              <div>
-                <p className="text-xs text-[#E09818]/70 mb-1">Cerebre Plus costs</p>
-                <p className="text-2xl font-black text-[#E09818]">₦18,000/month</p>
-              </div>
-            </div>
+            <p className="text-xs text-[#E09818]/80 mb-1">Try it on your own business</p>
+            <p className="text-2xl font-black text-[#E09818]">70 free coins</p>
+            <p className="mt-1 text-xs text-white/60">Enough to run a few tools. No card. No subscription.</p>
           </div>
 
           <button
-            onClick={() => router.push('/waitlist')}
+            onClick={() => router.push('/signup')}
             className="w-full rounded-xl bg-[#E09818] py-3.5 text-sm font-black text-[#0B1F3A] hover:opacity-90 active:scale-[0.98] transition-all"
           >
-            Create yours free → Join Cerebre Plus
+            Start free with 70 coins
           </button>
-          <p className="mt-2 text-xs text-white/30">No credit card · First generation free · Cancel anytime</p>
+          <p className="mt-2 text-xs text-white/50">No card needed. You only pay if you choose to top up.</p>
         </motion.div>
 
         {/* ── Footer ──────────────────────────── */}
         <div className="text-center">
           <div className="flex items-center justify-center gap-1.5 mb-1">
-            <Globe className="h-3.5 w-3.5 text-white/20" />
-            <span className="text-xs text-white/30">cerebreplus.com</span>
+            <Globe className="h-3.5 w-3.5 text-white/50" />
+            <span className="text-xs text-white/50">cerebreplus.com</span>
           </div>
-          <p className="text-xs text-white/20">
+          <p className="text-xs text-white/50">
             © Cerebre Media Africa · Africa's Premier AI Marketing Platform
           </p>
         </div>

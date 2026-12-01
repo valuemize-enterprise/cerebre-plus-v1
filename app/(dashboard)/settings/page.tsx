@@ -9,6 +9,7 @@ import { Bell, Mail, MessageCircle, Trophy, TrendingUp, Users, LogOut, Trash2, S
 import { createBrowserClient } from '@/lib/supabase/client'
 import { useUser }  from '@/lib/hooks/useUser'
 import { useToast } from '@/components/ui/ModalToastSelect'
+import { supportHref } from '@/lib/support'
 
 // ── Design tokens ─────────────────────────────────────────────
 const NAVY  = '#0B1F3A'
@@ -26,7 +27,7 @@ const DEFAULT_PREFS = {
   low_coins_warning:       true,
   milestone_notifications: true,
   referral_updates:        true,
-  sme_club_updates:        true,    // Growth plan users only
+  sme_club_updates:        true,
   marketing_emails:        true,
 }
 
@@ -109,7 +110,7 @@ function ConfirmDialog({ open, title, body, confirmLabel, confirmColor, onConfir
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────
 export default function SettingsPage() {
-  const { user, profile } = useUser()
+  const { user } = useUser()
   const { toast }  = useToast()
   const router     = useRouter()
   const supabase   = createBrowserClient()
@@ -119,9 +120,6 @@ export default function SettingsPage() {
   const [saving,      setSaving]      = useState(false)
   const [showSignOut, setShowSignOut] = useState(false)
   const [showDelete,  setShowDelete]  = useState(false)
-  const [deleting,    setDeleting]    = useState(false)
-
-  const isGrowth = (profile as any)?.subscription_tier === 'growth'
 
   useEffect(() => {
     fetch('/api/notifications/preferences')
@@ -159,20 +157,15 @@ export default function SettingsPage() {
     router.push('/login')
   }
 
-  const handleDelete = async () => {
-    setDeleting(true)
-    try {
-      const res = await fetch('/api/account/delete', { method: 'DELETE' })
-      if (res.ok) {
-        await supabase.auth.signOut()
-        router.push('/login?deleted=true')
-      } else {
-        toast({ type: 'error', title: 'Could not delete account', description: 'Please contact support via WhatsApp.' })
-      }
-    } finally {
-      setDeleting(false)
-      setShowDelete(false)
-    }
+  // Deleting an account is done by our team, so it can be checked against the right person
+  // first. This opens a ready-written message to them.
+  const handleDelete = () => {
+    const msg = `Hi, please delete my Cerebre Plus account and my data. My account email is ${user?.email ?? '(please check)'}.`
+    const href = supportHref(msg)
+    setShowDelete(false)
+    if (href.startsWith('mailto:')) window.location.href = href
+    else window.open(href, '_blank', 'noopener,noreferrer')
+    toast({ type: 'success', title: 'Message ready', description: 'Send it and we will take it from there.' })
   }
 
   const NOTIFICATION_GROUPS = [
@@ -202,33 +195,31 @@ export default function SettingsPage() {
           key:  'low_coins_warning'     as keyof Prefs,
           icon: <Zap className="h-4 w-4" />,
           title: 'Low coins warning',
-          desc:  'Get a heads-up when your coin balance drops below 20% of your plan allocation.',
+          desc:  'Get a heads-up when your coins are running low, so a tool never stops halfway through.',
         },
         {
           key:  'milestone_notifications' as keyof Prefs,
           icon: <Trophy className="h-4 w-4" />,
           title: 'Milestone notifications',
-          desc:  'Celebrate wins — first strategy, 10 generations, first referral.',
+          desc:  'A little celebration for your first result, your 10th, and so on.',
         },
         {
           key:  'referral_updates'      as keyof Prefs,
           icon: <Users className="h-4 w-4" />,
           title: 'Referral updates',
-          desc:  'Be notified when someone you referred converts to a paying subscriber.',
+          desc:  'Hear about it when a friend you invited finishes setting up and you earn coins.',
         },
       ],
     },
     {
       group: 'SME Club & Community',
       icon: <Shield className="h-4 w-4" />,
-      growthOnly: true,
       items: [
         {
           key:  'sme_club_updates'      as keyof Prefs,
           icon: <MessageCircle className="h-4 w-4" />,
           title: 'SME Club updates',
-          desc:  'New masterclass drops, community highlights, and Insider newsletter.',
-          growthOnly: true,
+          desc:  'New masterclasses, community highlights and member wins.',
         },
       ],
     },
@@ -240,7 +231,7 @@ export default function SettingsPage() {
           key:  'marketing_emails'      as keyof Prefs,
           icon: <Mail className="h-4 w-4" />,
           title: 'Marketing emails',
-          desc:  'New tool announcements, tips, and platform updates. No spam — ever.',
+          desc:  'New tools, tips and updates. Only things worth your time.',
         },
       ],
     },
@@ -257,37 +248,29 @@ export default function SettingsPage() {
             {saving && <span style={{ fontSize: 12, color: MUTED }}>Saving…</span>}
           </div>
           <p style={{ fontSize: 13.5, color: MUTED, marginTop: 4 }}>
-            Control your notification preferences and account settings.
+            Choose what we tell you about, and manage your account.
           </p>
         </div>
 
         {/* Notification groups */}
         {NOTIFICATION_GROUPS.map(group => {
-          const locked = group.growthOnly && !isGrowth
           return (
             <div key={group.group} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden', marginBottom: 14 }}>
               {/* Group header */}
               <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.02)' }}>
                 <span style={{ color: GL }}>{group.icon}</span>
                 <span style={{ fontSize: 13, fontWeight: 700, color: '#EBF2FC' }}>{group.group}</span>
-                {locked && (
-                  <span style={{ marginLeft: 'auto', fontSize: 10, fontWeight: 700, background: `${GOLD}18`, border: `1px solid ${GOLD}28`, color: GL, padding: '2px 8px', borderRadius: 20 }}>
-                    Growth plan only
-                  </span>
-                )}
               </div>
               {/* Items */}
               {group.items.map((item, i) => {
-                const isLocked = (item as any).growthOnly && !isGrowth
                 return (
-                  <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 20px', borderTop: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none', opacity: isLocked ? .5 : 1 }}>
+                  <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 20px', borderTop: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
                     <span style={{ color: MUTED, marginTop: 2 }}>{item.icon}</span>
                     <div style={{ flex: 1 }}>
                       <p style={{ fontSize: 13.5, fontWeight: 700, color: '#EBF2FC', marginBottom: 3 }}>{item.title}</p>
                       <p style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>{item.desc}</p>
-                      {isLocked && <p style={{ fontSize: 11.5, color: GL, marginTop: 5 }}>Upgrade to Growth to enable this →</p>}
                     </div>
-                    <Toggle on={prefs[item.key]} onChange={() => !isLocked && toggle(item.key)} disabled={isLocked} />
+                    <Toggle on={prefs[item.key]} onChange={() => toggle(item.key)} />
                   </div>
                 )
               })}
@@ -320,17 +303,16 @@ export default function SettingsPage() {
             {/* Delete account */}
             <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
               <div>
-                <p style={{ fontSize: 13.5, fontWeight: 700, color: CORAL, marginBottom: 3 }}>Delete account</p>
+                <p style={{ fontSize: 13.5, fontWeight: 700, color: CORAL, marginBottom: 3 }}>Delete my account</p>
                 <p style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>
-                  Permanently deletes your account, all outputs, and subscription data. This cannot be undone.
+                  Removes your account and everything you have made. Any coins left are lost, and this cannot be undone.
                 </p>
               </div>
               <button
                 onClick={() => setShowDelete(true)}
-                disabled={deleting}
-                style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(232,72,48,0.1)', border: '1px solid rgba(232,72,48,0.28)', color: CORAL, fontWeight: 700, fontSize: 13, padding: '9px 18px', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap', opacity: deleting ? .6 : 1 }}
+                style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(232,72,48,0.1)', border: '1px solid rgba(232,72,48,0.28)', color: CORAL, fontWeight: 700, fontSize: 13, padding: '9px 18px', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
               >
-                <Trash2 className="h-4 w-4" /> Delete account
+                <Trash2 className="h-4 w-4" /> Ask us to delete it
               </button>
             </div>
           </div>
@@ -350,11 +332,10 @@ export default function SettingsPage() {
       />
       <ConfirmDialog
         open={showDelete}
-        title="Delete your account permanently?"
-        body="This will delete all your data, history, saved outputs, referrals, and cancel your subscription. This action cannot be reversed."
-        confirmLabel={deleting ? 'Deleting…' : 'Yes, delete everything'}
+        title="Delete your account?"
+        body="We will open a message to our team. Once we have checked it is really you, we delete your account, your history and everything you have made. Any coins left in your balance are lost, and it cannot be undone."
+        confirmLabel="Write the message"
         confirmColor={CORAL}
-        confirmInput="DELETE"
         onConfirm={handleDelete}
         onCancel={() => setShowDelete(false)}
       />

@@ -70,14 +70,17 @@ function FormField({
   field,
   value,
   onChange,
+  invalid,
 }: {
   field:    ToolFormField
   value:    string | string[] | boolean
   onChange: (key: string, val: string | string[] | boolean) => void
+  invalid?: boolean
 }) {
+  const id = `field_${field.key}`
   const base = `
-    w-full rounded-lg border border-white/10 bg-white/5 px-3 py-2.5
-    text-sm text-white placeholder:text-white/30
+    w-full rounded-lg border ${invalid ? 'border-red-400/70' : 'border-white/10'} bg-white/5 px-3 py-2.5
+    text-sm text-white placeholder:text-white/45
     focus:outline-none focus:ring-2 focus:ring-[#E09818]/50 focus:border-[#E09818]/50
     transition-all duration-150
   `.trim()
@@ -105,12 +108,13 @@ function FormField({
   if (field.type === 'select') {
     return (
       <select
+        id={id}
         value={value as string}
         onChange={(e) => onChange(field.key, e.target.value)}
         className={`${base} cursor-pointer`}
         style={{ background: NAVY }}
       >
-        <option value="" disabled>Select an option…</option>
+        <option value="" disabled>Choose one…</option>
         {field.options?.map((opt) => (
           <option key={opt.value} className='bg-black' value={opt.value}>{opt.label}</option>
         ))}
@@ -152,6 +156,7 @@ function FormField({
   if (field.type === 'textarea') {
     return (
       <textarea
+        id={id}
         value={value as string}
         onChange={(e: ChangeEvent<HTMLTextAreaElement>) => onChange(field.key, e.target.value)}
         placeholder={field.placeholder}
@@ -165,6 +170,7 @@ function FormField({
   // Default: text / number
   return (
     <input
+      id={id}
       type={field.type === 'number' ? 'number' : 'text'}
       value={value as string}
       onChange={(e: ChangeEvent<HTMLInputElement>) => onChange(field.key, e.target.value)}
@@ -173,6 +179,21 @@ function FormField({
       className={base}
     />
   )
+}
+
+// Turn whatever the server or network threw into one calm sentence.
+function friendlyError(raw?: string): string {
+  const fallback = "Something went wrong on our side, and you weren't charged. Please try again."
+  if (!raw) return fallback
+  try {
+    const parsed = JSON.parse(raw)
+    if (typeof parsed?.message === 'string' && parsed.message.length < 200) return parsed.message
+    return fallback
+  } catch {
+    // Plain text: only show it if it reads like a sentence for a person.
+    const looksTechnical = /[{}<>]|stack|undefined|TypeError|fetch failed|ECONN|status code/i.test(raw)
+    return !looksTechnical && raw.length < 160 ? raw : fallback
+  }
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -188,12 +209,12 @@ function RestoreToast({ onRestore, onDismiss }: { onRestore: () => void; onDismi
       className="flex items-center gap-3 rounded-lg border border-[#E09818]/30 bg-[#0B1F3A] px-4 py-3 shadow-lg"
     >
       <Clock className="h-4 w-4 text-[#E09818] shrink-0" />
-      <span className="text-sm text-white/80">Resume where you left off?</span>
+      <span className="text-sm text-white/80">Pick up where you left off?</span>
       <button onClick={onRestore} className="ml-auto text-sm font-semibold text-[#E09818] hover:opacity-80">
-        Restore
+        Yes, restore
       </button>
       <button onClick={onDismiss} className="text-sm text-white/40 hover:text-white/60">
-        No thanks
+        Start fresh
       </button>
     </motion.div>
   )
@@ -226,6 +247,10 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
 
   // ── State ─────────────────────────────────────────────────
   const [mobileTab,     setMobileTab]     = useState<MobileTab>('brief')
+  // Render ONE layout (not both, hidden with CSS) so each field's helper mounts once.
+  const [isDesktop,     setIsDesktop]     = useState<boolean | null>(null)
+  const [missingKeys,   setMissingKeys]   = useState<string[]>([])
+  const [serverSaysShort, setServerSaysShort] = useState(false)
   const [showMore,      setShowMore]      = useState(false)
   const [form,          setForm]          = useState<FormState>({})
   const [showRestore,   setShowRestore]   = useState(false)
@@ -257,6 +282,18 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
     }
     setForm(defaults)
   }, [tool.id, prefill])
+
+  // ── Which layout are we in? ────────────────────────────────
+  useEffect(() => {
+    const mq = window.matchMedia('(min-width: 768px)')
+    const update = () => setIsDesktop(mq.matches)
+    update()
+    mq.addEventListener('change', update)
+    return () => mq.removeEventListener('change', update)
+  }, [])
+
+  // A fresh balance from the app clears any "not enough coins" answer from the server.
+  useEffect(() => { setServerSaysShort(false) }, [coinBalance])
 
   // ── Online / offline detection ────────────────────────────
   useEffect(() => {
@@ -296,6 +333,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
 
   // ── Auto-save form to localStorage on every change ───────
   const handleFormChange = useCallback((key: string, val: string | string[] | boolean) => {
+    setMissingKeys((prev) => (prev.includes(key) ? prev.filter((k) => k !== key) : prev))
     setForm((prev) => {
       const next = { ...prev, [key]: val }
       try {
@@ -359,16 +397,16 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       } catch { /* ignore */ }
     },
     onError: (err) => {
-      let msg = 'Generation failed. No coins were deducted.'
+      const msg = friendlyError(err.message)
       try {
         const parsed = JSON.parse(err.message)
-        msg = parsed.message || msg
         if (parsed.code === 'INSUFFICIENT_COINS') {
-          toast({ type: 'warning', title: 'Not enough coins', description: msg })
+          setServerSaysShort(true)
+          toast({ type: 'warning', title: 'You need a few more coins', description: 'Top up and we will bring you straight back here.' })
           return
         }
       } catch { /* err.message is plain text */ }
-      toast({ type: 'error', title: 'Generation failed', description: msg })
+      toast({ type: 'error', title: "That didn't work", description: msg })
     },
   })
 
@@ -385,11 +423,18 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
     })
 
     if (missing.length > 0) {
+      setMissingKeys(missing.map((f) => f.key))
+      setMobileTab('brief')
       toast({
         type:        'warning',
-        title:       'Missing required fields',
-        description: `Please fill in: ${missing.map((f) => f.label).join(', ')}`,
+        title:       missing.length === 1 ? 'One detail is missing' : `${missing.length} details are missing`,
+        description: 'Fill in the highlighted fields and try again.',
       })
+      setTimeout(() => {
+        const el = document.getElementById(`field_${missing[0].key}`)
+        el?.scrollIntoView({ behavior: 'smooth', block: 'center' })
+        ;(el as HTMLElement | null)?.focus?.({ preventScroll: true })
+      }, 60)
       return
     }
 
@@ -397,7 +442,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       toast({
         type:        'warning',
         title:       'You\'re offline',
-        description: 'Check your connection and try again.',
+        description: 'Reconnect to the internet and try again.',
       })
       return
     }
@@ -408,7 +453,10 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
   }, [isLoading, stop, form, tool.formBlocks, isOnline, complete, toast])
 
   // ── Derived state ─────────────────────────────────────────
-  const canAfford      = coinBalance >= tool.coinCost
+  const canAfford      = coinBalance >= tool.coinCost && !serverSaysShort
+  const goTopUp        = () => router.push(
+    `/billing?next=${encodeURIComponent(`/tools/${tool.id}`)}&needed=${tool.coinCost}`
+  )
   const primaryFields  = tool.formBlocks.filter((f) => f.tier === 'primary')
   const moreFields     = tool.formBlocks.filter((f) => f.tier === 'more_context')
   const hasOutput      = Boolean(completion || cachedOutput)
@@ -428,6 +476,13 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
   }, [isV2Tool, completion, cachedOutput])
 
   // ── Profile chip data ─────────────────────────────────────
+  // The first field that can get AI ideas loads them straight away. The rest wait
+  // for a tap, so opening a tool doesn't fire a burst of AI calls.
+  const firstAiKey = primaryFields.find((f) =>
+    fieldIsEligibleForSuggestions(f.type) &&
+    AI_ELIGIBLE_SEMANTICS.has(detectFieldSemantic(f.key, f.label || ''))
+  )?.key
+
   const profilingFields = tool.profiling ?? []
   const profileFieldsUsed = profilingFields.filter((f) => Boolean(profile?.[f as keyof typeof profile]))
   const profileComplete   = Math.round((profileFieldsUsed.length / Math.max(profilingFields.length, 1)) * 100)
@@ -454,25 +509,36 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
               : 'bg-red-500/15 text-red-400 border border-red-500/30'}
           `}>
             <Coins className="h-3 w-3" />
-            {tool.coinCost}
+            {tool.coinCost} coins
           </div>
         </div>
 
-        {/* Profile loaded chip */}
-        {profileFieldsUsed.length > 0 && (
+        {/* Business details in use (less typing for them) */}
+        {profileFieldsUsed.length > 0 ? (
           <div className="mt-3 flex items-center gap-1.5 rounded-lg bg-emerald-500/10 border border-emerald-500/20 px-3 py-1.5">
             <CheckCircle2 className="h-3.5 w-3.5 text-emerald-400 shrink-0" />
             <span className="text-xs text-emerald-300">
-              Profile loaded — {profileFieldsUsed.length}/{profilingFields.length} fields auto-filled
+              Using what we know about {profile?.business_name || 'your business'}, so you type less
             </span>
           </div>
-        )}
+        ) : profilingFields.length > 0 ? (
+          <button
+            type="button"
+            onClick={() => router.push('/profile')}
+            className="mt-3 flex w-full items-center gap-1.5 rounded-lg bg-[#E09818]/10 border border-[#E09818]/25 px-3 py-1.5 text-left hover:bg-[#E09818]/15"
+          >
+            <Sparkles className="h-3.5 w-3.5 text-[#E09818] shrink-0" />
+            <span className="text-xs text-[#F5B830]">
+              Add your business details once and every tool fills itself in →
+            </span>
+          </button>
+        ) : null}
 
         {/* Offline warning */}
         {!isOnline && (
           <div className="mt-2 flex items-center gap-1.5 rounded-lg bg-amber-500/10 border border-amber-500/20 px-3 py-1.5">
             <WifiOff className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-            <span className="text-xs text-amber-300">You're offline — generations will resume when reconnected</span>
+            <span className="text-xs text-amber-300">You're offline. Reconnect to generate.</span>
           </div>
         )}
       </div>
@@ -496,18 +562,22 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           if (!fieldIsEligibleForSuggestions(field.type)) {
             return (
               <div key={field.key} className="space-y-1.5">
-                <label className="flex items-center gap-1.5 text-sm font-medium text-white/80">
+                <label htmlFor={`field_${field.key}`} className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium text-white/80">
                   {field.label}
-                  {field.required && <span className="text-[#E09818] text-xs">*</span>}
+                  {field.required && <span className="text-[#E09818] text-xs" aria-label="required">*</span>}
                   {field.helpText && (
-                    <span className="text-white/30 text-xs font-normal">— {field.helpText}</span>
+                    <span className="text-white/40 text-xs font-normal">{field.helpText}</span>
                   )}
                 </label>
                 <FormField
                   field={field}
                   value={form[field.key] ?? (field.type === 'multiselect' ? [] : field.type === 'toggle' ? false : '')}
                   onChange={handleFormChange}
+                  invalid={missingKeys.includes(field.key)}
                 />
+                {missingKeys.includes(field.key) && (
+                  <p role="alert" className="text-xs text-red-400">Please fill this in so we can write it for you.</p>
+                )}
               </div>
             )
           }
@@ -521,18 +591,22 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
 
           return (
             <div key={field.key} className="space-y-1.5">
-              <label className="flex items-center gap-1.5 text-sm font-medium text-white/80">
+              <label htmlFor={`field_${field.key}`} className="flex flex-wrap items-center gap-x-1.5 text-sm font-medium text-white/80">
                 {field.label}
-                {field.required && <span className="text-[#E09818] text-xs">*</span>}
+                {field.required && <span className="text-[#E09818] text-xs" aria-label="required">*</span>}
                 {field.helpText && (
-                  <span className="text-white/30 text-xs font-normal">— {field.helpText}</span>
+                  <span className="text-white/40 text-xs font-normal">{field.helpText}</span>
                 )}
               </label>
               <FormField
                 field={field}
                 value={form[field.key] ?? ''}
                 onChange={handleFormChange}
+                invalid={missingKeys.includes(field.key)}
               />
+              {missingKeys.includes(field.key) && (
+                <p role="alert" className="text-xs text-red-400">Please fill this in so we can write it for you.</p>
+              )}
               {showStrip && AI_ELIGIBLE_SEMANTICS.has(semantic) ? (
                 <AISuggestionStrip
                   fieldId={field.key}
@@ -543,6 +617,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                   existingInputs={existingInputs}
                   onSelect={v => handleFormChange(field.key, v)}
                   visible={showStrip}
+                  autoLoad={field.key === firstAiKey}
                 />
               ) : showStrip ? (
                 <SuggestionStrip
@@ -564,9 +639,9 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
               className="flex w-full items-center gap-2 rounded-lg border border-dashed border-white/15 px-3 py-2.5 text-sm text-white/50 hover:border-white/30 hover:text-white/70 transition-all duration-150"
             >
               <Sparkles className="h-3.5 w-3.5 text-[#E09818]" />
-              <span>More context = better results</span>
+              <span>Add more detail for a sharper result</span>
               <span className="ml-auto text-[#E09818] text-xs">
-                +{moreFields.length} optional fields
+                {moreFields.length} optional
               </span>
               {showMore
                 ? <ChevronUp className="h-4 w-4" />
@@ -590,9 +665,9 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                       const fieldVal = String(form[field.key] ?? '')
                       return (
                         <div key={field.key} className="space-y-1.5">
-                          <label className="flex items-center gap-1.5 text-sm font-medium text-white/60">
+                          <label htmlFor={`field_${field.key}`} className="flex items-center gap-1.5 text-sm font-medium text-white/60">
                             {field.label}
-                            <span className="text-white/30 text-xs font-normal">(optional)</span>
+                            <span className="text-white/40 text-xs font-normal">(optional)</span>
                           </label>
                           <FormField
                             field={field}
@@ -606,7 +681,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                             const ei  = Object.fromEntries(Object.entries(form).filter(([k])=>k!==field.key&&typeof form[k]==='string'&&String(form[k]).length>0)) as Record<string,string>
                             if (!show) return null
                             return AI_ELIGIBLE_SEMANTICS.has(sem) ? (
-                              <AISuggestionStrip fieldId={field.key} fieldLabel={field.label||''} fieldSemantic={sem} toolId={tool.id} toolName={tool.name} existingInputs={ei} onSelect={v=>handleFormChange(field.key,v)} visible={show}/>
+                              <AISuggestionStrip fieldId={field.key} fieldLabel={field.label||''} fieldSemantic={sem} toolId={tool.id} toolName={tool.name} existingInputs={ei} onSelect={v=>handleFormChange(field.key,v)} visible={show} autoLoad={false}/>
                             ) : (
                               <SuggestionStrip suggestions={getFieldSuggestions(field.key,field.label||'',profileCtx)} onSelect={v=>handleFormChange(field.key,v)} visible={show}/>
                             )
@@ -625,31 +700,30 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       {/* Sticky generate button */}
       <div className="sticky bottom-0 border-t border-white/10 bg-[#0B1F3A]/95 px-5 py-4 backdrop-blur-sm">
         {!canAfford && (
-          <p className="mb-2 text-center text-xs text-red-400">
-            You need {tool.coinCost} coins. You have {coinBalance}.{' '}
-            <button
-              onClick={() => router.push('/coins')}
-              className="text-[#E09818] underline"
-            >
-              Top up
-            </button>
+          <p className="mb-2 text-center text-xs text-white/60">
+            This one uses {tool.coinCost} coins and you have {coinBalance}. Top up, and we will bring you straight back here.
           </p>
         )}
 
         <button
-          onClick={handleGenerate}
-          disabled={!canAfford || !isOnline}
+          onClick={canAfford ? handleGenerate : goTopUp}
+          disabled={canAfford && !isOnline}
           className={`
             relative w-full overflow-hidden rounded-xl mb-9 md:mb-0 py-3.5 text-sm font-bold
             transition-all duration-200 active:scale-[0.98]
-            ${canAfford && isOnline
+            ${isOnline || !canAfford
               ? 'bg-[#E09818] text-[#0B1F3A] hover:bg-[#F0A828] shadow-lg shadow-[#E09818]/20'
               : 'bg-white/10 text-white/40 cursor-not-allowed'}
           `}
         >
-          {isLoading ? (
+          {!canAfford && !isLoading ? (
             <span className="flex items-center justify-center gap-2">
-              <span>Generating</span>
+              <Coins className="h-4 w-4" />
+              Get coins to continue
+            </span>
+          ) : isLoading ? (
+            <span className="flex items-center justify-center gap-2">
+              <span>Writing it now</span>
               <span className="flex gap-0.5">
                 {[0, 1, 2].map((i) => (
                   <span
@@ -663,10 +737,10 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           ) : (
             <span className="flex items-center justify-center gap-2">
               <Sparkles className="h-4 w-4" />
-              Generate
+              Create it
               <span className="flex items-center gap-1 rounded-full bg-[#0B1F3A]/20 px-2 py-0.5 text-xs">
                 <Coins className="h-3 w-3" />
-                {tool.coinCost}
+                {tool.coinCost} coins
               </span>
             </span>
           )}
@@ -674,8 +748,9 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           {/* Animated shimmer when loading */}
           {isLoading && (
             <motion.div
-              className="absolute inset-0 -translate-x-full bg-gradient-to-r from-transparent via-white/10 to-transparent"
-              animate={{ translateX: ['−100%', '200%'] }}
+              className="pointer-events-none absolute inset-0 bg-gradient-to-r from-transparent via-white/10 to-transparent"
+              initial={{ x: '-100%' }}
+              animate={{ x: ['-100%', '200%'] }}
               transition={{ duration: 1.5, repeat: Infinity, ease: 'linear' }}
             />
           )}
@@ -684,9 +759,9 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
         {isLoading && (
           <button
             onClick={stop}
-            className="mt-2 w-full text-center text-xs text-white/30 hover:text-white/50"
+            className="mt-2 w-full text-center text-xs text-white/50 hover:text-white/50"
           >
-            Stop generation
+            Stop
           </button>
         )}
       </div>
@@ -726,19 +801,20 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           >
             {tool.icon}
           </div>
-          <h3 className="text-base font-semibold text-white">Ready to generate</h3>
-          <p className="mt-1.5 max-w-[280px] text-sm text-white/40">
-            Fill in your details on the{' '}
-            <button onClick={() => setMobileTab('brief')} className="text-[#E09818] hover:underline md:hidden">
-              Brief tab
-            </button>
-            <span className="hidden md:inline">left</span>
-            {' '}and tap Generate to create your {tool.name} output.
+          <h3 className="text-base font-semibold text-white">Your result will show up here</h3>
+          <p className="mt-1.5 max-w-[300px] text-sm text-white/50">
+            Fill in the details{' '}
+            {isDesktop ? 'on the left' : (
+              <button onClick={() => setMobileTab('brief')} className="text-[#E09818] hover:underline">
+                on the first tab
+              </button>
+            )}
+            {' '}and tap Create it. It usually takes about {tool.estimatedSeconds ?? 20} seconds.
           </p>
 
           {/* Output sections preview */}
           <div className="mt-6 w-full max-w-sm">
-            <p className="mb-2 text-xs text-white/30 text-left">This tool generates:</p>
+            <p className="mb-2 text-xs text-white/40 text-left">You will get:</p>
             <div className="space-y-1.5">
               {(tool.outputSections ?? []).slice(0, 5).map((section) => (
                 <div
@@ -753,7 +829,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                 </div>
               ))}
               {(tool.outputSections ?? []).length > 5 && (
-                <p className="text-center text-xs text-white/25">
+                <p className="text-center text-xs text-white/50">
                   +{(tool.outputSections ?? []).length - 5} more sections
                 </p>
               )}
@@ -785,7 +861,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       {hasOutput && !isLoading && nextTools.length > 0 && (
         <div className="border-t border-white/10 px-5 py-6 mb-9 md:mb-0">
           <h3 className="mb-3 text-sm font-semibold text-white/60 uppercase tracking-wider">
-            What to do next
+            Good next steps
           </h3>
           <div className="space-y-2">
             {nextTools.map((nextTool) => (
@@ -802,7 +878,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                 <div className="flex items-center gap-1 shrink-0">
                   <Coins className="h-3 w-3 text-[#E09818]" />
                   <span className="text-xs text-[#E09818]">{nextTool.coinCost}</span>
-                  <ArrowRight className="ml-1 h-3.5 w-3.5 text-white/30" />
+                  <ArrowRight className="ml-1 h-3.5 w-3.5 text-white/50" />
                 </div>
               </button>
             ))}
@@ -816,15 +892,15 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-red-300">Generation failed</p>
-              <p className="mt-1 text-xs text-red-400/80">
-                {completionError.message || 'Something went wrong. No coins were deducted.'}
+              <p className="text-sm font-semibold text-red-300">That didn't work</p>
+              <p className="mt-1 text-xs text-red-300/80">
+                {friendlyError(completionError.message)}
               </p>
               <button
-                onClick={handleGenerate}
-                className="mt-2 text-xs text-red-300 underline hover:text-red-200"
+                onClick={canAfford ? handleGenerate : goTopUp}
+                className="mt-2 text-xs font-semibold text-red-200 underline hover:text-white"
               >
-                Try again
+                {canAfford ? 'Try again' : 'Get coins'}
               </button>
             </div>
           </div>
@@ -837,11 +913,17 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
   // RENDER
   // ─────────────────────────────────────────────────────────
 
+  // Wait for the first client measurement so only one layout is ever mounted.
+  if (isDesktop === null) {
+    return <div className="min-h-[70dvh]" style={{ background: NAVY }} aria-busy="true" />
+  }
+
   return (
     <div className="flex flex-col" style={{ background: NAVY }}>
 
       {/* ── MOBILE LAYOUT ─────────────────────────────────── */}
-      <div className="flex flex-col md:hidden">
+      {!isDesktop && (
+      <div className="flex flex-col">
 
         {/* Mobile tab bar — sticky so it stays put while the form scrolls */}
         <div className="sticky top-0 z-10 flex border-b border-white/10 bg-[#0B1F3A]/95 shrink-0 backdrop-blur-sm">
@@ -856,10 +938,10 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
                   : 'text-white/40 hover:text-white/60'}
               `}
             >
-              {tab === 'brief' ? 'Briefs' : 
+              {tab === 'brief' ? 'Your details' : 
               (
                 <span className="flex items-center justify-center gap-1.5">
-                  Output
+                  Result
                   {isLoading && (
                     <span className="flex gap-0.5">
                       {[0, 1, 2].map((i) => (
@@ -899,8 +981,11 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
         </AnimatePresence>
       </div>
 
+      )}
+
       {/* ── DESKTOP LAYOUT ────────────────────────────────── */}
-      <div className="hidden md:flex">
+      {isDesktop && (
+      <div className="flex">
 
         {/* Left: Form panel (40%) */}
         <div
@@ -915,6 +1000,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           {OutputPanel}
         </div>
       </div>
+      )}
     </div>
   )
 }

@@ -9,6 +9,7 @@ import Anthropic              from '@anthropic-ai/sdk'
 import { createServerClient } from '@/lib/supabase/server'
 import { Ratelimit }          from '@upstash/ratelimit'
 import { Redis }              from '@upstash/redis'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 const anthropic   = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 const ratelimit   = new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(20, '60s'), prefix: 'cerebre:recycle' })
@@ -289,7 +290,7 @@ const { data: recycleRow } = await supabase
           if (event.type === 'message_stop') {
             // Deduct coins
             if (!isEnterprise) {
-              const { data, error: deductError } = await supabase.rpc('deduct_coins', {
+              const { data, error: deductError } = await (createAdminClient() as any).rpc('deduct_coins', {
                 p_user_id:       userId,
                 p_amount:        RECYCLE_COST,
                 p_tool_id:       `recycle_${transformId}`,

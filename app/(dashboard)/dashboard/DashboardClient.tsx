@@ -59,17 +59,41 @@ const PLAN_LABELS: Record<string, string> = {
   growth: 'Growth',
 }
 
-// Nigerian cultural calendar — simplified for dashboard
-const NIGERIAN_MOMENTS = [
-  { month: 0, day: 1, name: 'New Year', type: 'holiday', offset: 7 },
-  { month: 1, day: 14, name: "Valentine's Day", type: 'holiday', offset: 7 },
-  { month: 3, day: 18, name: 'Easter', type: 'holiday', offset: 14 },
-  { month: 4, day: 1, name: "Workers' Day", type: 'holiday', offset: 3 },
-  { month: 4, day: 27, name: "Children's Day", type: 'holiday', offset: 7 },
-  { month: 9, day: 1, name: 'Independence Day', type: 'holiday', offset: 7 },
-  { month: 10, day: 29, name: 'Black Friday', type: 'commerce', offset: 14 },
-  { month: 11, day: 25, name: 'Christmas', type: 'holiday', offset: 21 },
-]
+// Nigerian marketing moments. Dates are worked out for the year, so Easter and
+// Black Friday land on the right day every year.
+function easterSunday(year: number): Date {
+  // Anonymous Gregorian algorithm
+  const a = year % 19, b = Math.floor(year / 100), c = year % 100
+  const d = Math.floor(b / 4), e = b % 4, f = Math.floor((b + 8) / 25)
+  const g = Math.floor((b - f + 1) / 3)
+  const h = (19 * a + b - d - g + 15) % 30
+  const i = Math.floor(c / 4), k = c % 4
+  const l = (32 + 2 * e + 2 * i - h - k) % 7
+  const m = Math.floor((a + 11 * h + 22 * l) / 451)
+  const month = Math.floor((h + l - 7 * m + 114) / 31) - 1
+  const day = ((h + l - 7 * m + 114) % 31) + 1
+  return new Date(year, month, day)
+}
+
+function blackFriday(year: number): Date {
+  // The Friday after the fourth Thursday of November
+  const nov1 = new Date(year, 10, 1)
+  const firstThu = 1 + ((4 - nov1.getDay() + 7) % 7)
+  return new Date(year, 10, firstThu + 21 + 1)
+}
+
+function momentsFor(year: number) {
+  return [
+    { date: new Date(year, 0, 1),   name: 'New Year',         type: 'holiday',  offset: 7 },
+    { date: new Date(year, 1, 14),  name: "Valentine's Day",  type: 'holiday',  offset: 7 },
+    { date: easterSunday(year),     name: 'Easter',           type: 'holiday',  offset: 14 },
+    { date: new Date(year, 4, 1),   name: "Workers' Day",     type: 'holiday',  offset: 3 },
+    { date: new Date(year, 4, 27),  name: "Children's Day",   type: 'holiday',  offset: 7 },
+    { date: new Date(year, 9, 1),   name: 'Independence Day', type: 'holiday',  offset: 7 },
+    { date: blackFriday(year),      name: 'Black Friday',     type: 'commerce', offset: 14 },
+    { date: new Date(year, 11, 25), name: 'Christmas',        type: 'holiday',  offset: 21 },
+  ]
+}
 
 // Starter tool suggestions for new users
 const STARTER_TOOLS = ['copy-brain', 'caption-craft', 'whatsapp-campaign-builder', 'strategy-brain']
@@ -97,16 +121,18 @@ function getGreeting(name: string): { text: string; emoji: string } {
 function getNextMoment() {
   const now = new Date()
   const year = now.getFullYear()
+  const today = new Date(year, now.getMonth(), now.getDate())
 
-  for (const m of NIGERIAN_MOMENTS) {
-    const date = new Date(year, m.month, m.day)
-    const diff = Math.ceil((date.getTime() - now.getTime()) / (1000 * 60 * 60 * 24))
+  // Look at this year and next, so late December can see New Year
+  const all = [...momentsFor(year), ...momentsFor(year + 1)]
+  for (const m of all) {
+    const diff = Math.round((m.date.getTime() - today.getTime()) / 86_400_000)
     if (diff >= 0 && diff <= m.offset) {
       return { name: m.name, daysAway: diff, type: m.type }
     }
   }
 
-  // Check if salary week
+  // Salary week (last week of the month)
   const dayOfMonth = now.getDate()
   const daysInMonth = new Date(year, now.getMonth() + 1, 0).getDate()
   if (dayOfMonth >= daysInMonth - 6) {
@@ -208,14 +234,14 @@ function MarketingMomentBanner({
       >
         <span className="text-2xl">💰</span>
         <div className="flex-1">
-          <p className="text-sm font-semibold text-amber-300">Salary week is here</p>
-          <p className="text-xs text-amber-300/70">Nigerians have cash and buying intent. Best time to push promotional content.</p>
+          <p className="text-sm font-semibold text-amber-300">It's salary week</p>
+          <p className="text-xs text-amber-300/70">Many of your customers have just been paid, so this is a good week to run an offer.</p>
         </div>
         <button
           onClick={() => router.push('/tools/promo-blast')}
           className="shrink-0 rounded-lg bg-amber-500/20 px-3 py-1.5 text-xs font-bold text-amber-300 hover:bg-amber-500/30"
         >
-          Create blast →
+          Write an offer →
         </button>
       </motion.div>
     )
@@ -241,13 +267,13 @@ function MarketingMomentBanner({
           <p className="text-sm font-semibold text-[#E09818]">
             {moment.daysAway === 0 ? `${moment.name} is today!` : `${moment.name} in ${moment.daysAway} day${moment.daysAway === 1 ? '' : 's'}`}
           </p>
-          <p className="text-xs text-[#E09818]/70">Perfect time for a campaign targeting this moment.</p>
+          <p className="text-xs text-[#E09818]/70">A good moment to send your customers an offer or a message.</p>
         </div>
         <button
           onClick={() => router.push(`/tools/${tool}`)}
           className="shrink-0 rounded-lg bg-[#E09818]/20 px-3 py-1.5 text-xs font-bold text-[#E09818] hover:bg-[#E09818]/30"
         >
-          Create campaign →
+          Write it now →
         </button>
       </motion.div>
     )
@@ -434,10 +460,10 @@ function ToolRecommendations({
           onClick={() => router.push('/tools')}
           className="text-xs text-[#E09818] hover:opacity-80"
         >
-          View all 40 →
+          See all tools →
         </button>
       </div>
-      <p className="mb-3 text-xs text-white/30">
+      <p className="mb-3 text-xs text-white/50">
         Based on your challenge: <span className="text-white/50">{challengeLabel}</span>
       </p>
       <div className="space-y-2">
@@ -475,6 +501,27 @@ function ToolRecommendations({
 // RECENT GENERATIONS
 // ─────────────────────────────────────────────────────────────
 
+// Some tools save structured JSON. Show a readable line, never raw braces.
+function previewOf(output: string): string {
+  let text = output || ''
+  const trimmed = text.trim()
+  if (trimmed.startsWith('{') || trimmed.startsWith('[')) {
+    try {
+      const found: string[] = []
+      const walk = (v: any, depth = 0) => {
+        if (found.length >= 1 || depth > 4 || v == null) return
+        if (typeof v === 'string') { if (v.trim().length >= 20 && !/^https?:/.test(v)) found.push(v.trim()); return }
+        if (Array.isArray(v)) { for (const x of v) walk(x, depth + 1); return }
+        if (typeof v === 'object') { for (const x of Object.values(v)) walk(x, depth + 1) }
+      }
+      walk(JSON.parse(trimmed))
+      if (found[0]) text = found[0]
+    } catch { /* fall through to plain text */ }
+  }
+  text = text.replace(/#{1,6}\s/g, '').replace(/\*+/g, '').replace(/\s+/g, ' ').trim()
+  return text.length > 110 ? text.slice(0, 110).trimEnd() + '…' : text
+}
+
 function RecentGenerations({
   generations,
   router,
@@ -486,7 +533,7 @@ function RecentGenerations({
 
   const copyToClipboard = useCallback(async (text: string) => {
     try { await navigator.clipboard?.writeText(text) } catch { }
-    toast({ type: 'success', title: 'Copied!', description: 'Output copied to clipboard.' })
+    toast({ type: 'success', title: 'Copied', description: 'Paste it into WhatsApp, Instagram or anywhere you like.' })
   }, [toast])
 
   const shareWhatsApp = useCallback((text: string) => {
@@ -497,16 +544,16 @@ function RecentGenerations({
   if (generations.length === 0) {
     return (
       <div>
-        <h2 className="mb-3 text-sm font-semibold text-white/50 uppercase tracking-wider">Recent generations</h2>
+        <h2 className="mb-3 text-sm font-semibold text-white/50 uppercase tracking-wider">Your recent work</h2>
         <div className="rounded-xl border border-dashed border-white/10 px-6 py-8 text-center">
-          <Sparkles className="mx-auto mb-3 h-8 w-8 text-white/20" />
-          <p className="text-sm font-medium text-white/40">No generations yet</p>
-          <p className="mt-1 text-xs text-white/25">Run any tool to see your outputs here</p>
+          <Sparkles className="mx-auto mb-3 h-8 w-8 text-white/50" />
+          <p className="text-sm font-medium text-white/60">Nothing created yet</p>
+          <p className="mt-1 text-xs text-white/45">Your first result will appear here, ready to copy into WhatsApp or Instagram.</p>
           <button
             onClick={() => router.push('/tools')}
             className="mt-4 rounded-lg bg-[#E09818]/15 border border-[#E09818]/30 px-4 py-2 text-xs font-bold text-[#E09818] hover:bg-[#E09818]/25"
           >
-            Browse tools →
+            Pick a tool →
           </button>
         </div>
       </div>
@@ -516,7 +563,7 @@ function RecentGenerations({
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Recent outputs</h2>
+        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Your recent work</h2>
         <button
           onClick={() => router.push('/history')}
           className="text-xs text-[#E09818] hover:opacity-80"
@@ -527,7 +574,7 @@ function RecentGenerations({
       <div className="space-y-2">
         {generations.map((gen, i) => {
           const tool = getTool(gen.tool_id)
-          const preview = gen.output.replace(/#{1,6}\s/g, '').replace(/\*+/g, '').slice(0, 80)
+          const preview = previewOf(gen.output)
           const date = new Date(gen.created_at).toLocaleDateString('en-NG', {
             day: 'numeric', month: 'short',
           })
@@ -545,17 +592,17 @@ function RecentGenerations({
                 <div className="min-w-0 flex-1">
                   <div className="flex items-center gap-2">
                     <span className="text-xs font-semibold text-white/60">{gen.tool_name}</span>
-                    <span className="text-white/20">·</span>
-                    <span className="text-xs text-white/30">{date}</span>
+                    <span className="text-white/50">·</span>
+                    <span className="text-xs text-white/50">{date}</span>
                   </div>
                   <p className="mt-1 text-sm text-white/70 leading-relaxed line-clamp-2">
-                    {preview}…
+                    {preview}
                   </p>
                 </div>
               </div>
 
               {/* Action buttons (visible on hover/tap) */}
-              <div className="mt-3 flex gap-2 opacity-0 group-hover:opacity-100 transition-opacity">
+              <div className="mt-3 flex flex-wrap gap-2 md:opacity-0 md:group-hover:opacity-100 focus-within:opacity-100 transition-opacity">
                 <button
                   onClick={() => copyToClipboard(gen.output)}
                   className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-xs text-white/60 hover:text-white hover:bg-white/10"
@@ -566,7 +613,7 @@ function RecentGenerations({
                   onClick={() => router.push(`/history?id=${gen.id}`)}
                   className="flex items-center gap-1 rounded-lg bg-white/5 border border-white/10 px-2.5 py-1 text-xs text-white/60 hover:text-white hover:bg-white/10"
                 >
-                  <ExternalLink className="h-3 w-3" /> View full
+                  <ExternalLink className="h-3 w-3" /> Open
                 </button>
                 <button
                   onClick={() => shareWhatsApp(gen.output)}
@@ -590,43 +637,43 @@ function RecentGenerations({
 const INSIGHT_BANK = [
   {
     icon: '📱',
-    title: 'WhatsApp Status is underused by Nigerian businesses',
-    body: 'Fewer than 8% of Nigerian SMEs post to WhatsApp Status daily. Businesses that post 3x/day see 4x more direct enquiries than those who only use Stories.',
+    title: 'Post on your WhatsApp Status every day',
+    body: 'Your customers already check WhatsApp daily. A short Status with a photo, a price and your number keeps you in front of them without any ad spend.',
     toolId: 'story-planner',
     toolName: 'StoryPlanner',
   },
   {
     icon: '⏰',
-    title: 'The salary week window most businesses miss',
-    body: 'Nigerian buyers have 3x higher purchase intent on the 26th–31st of every month. Most businesses run their promotions at the start of the month — the worst time.',
+    title: 'Time your offers for when people have been paid',
+    body: 'Many customers spend more in the last week of the month, after salary lands. If you run most of your promotions at the start of the month, try moving one later.',
     toolId: 'campaign-clock',
     toolName: 'CampaignClock',
   },
   {
     icon: '💡',
-    title: 'Why "Contact us" CTAs fail in Nigeria',
-    body: 'Nigerian buyers want a direct WhatsApp number — not a form, not an email, not a website. Businesses that put their WhatsApp number directly in captions convert 4x more enquiries.',
+    title: 'Put your WhatsApp number in every caption',
+    body: 'Most buyers would rather send a quick message than fill a form or write an email. Make it one tap for them to ask you a question.',
     toolId: 'copy-brain',
     toolName: 'CopyBrain AI',
   },
   {
     icon: '🌟',
-    title: 'The review trust threshold for Nigerian buyers',
-    body: 'Nigerian consumers trust businesses with 20+ reviews significantly more than those with fewer — regardless of rating. Getting to 25 Google reviews is a conversion tipping point.',
+    title: 'Collect reviews from happy customers',
+    body: 'A page with real reviews feels safer to a stranger. After every good job, ask the customer to leave one. It takes them a minute and helps the next buyer trust you.',
     toolId: 'review-requestor',
     toolName: 'ReviewRequestor',
   },
   {
-    icon: '📊',
-    title: 'FOBE: why Nigerian buyers ghost',
-    body: '"Fear Of Being Cheated" is the silent conversion killer. 67% of Nigerian buyers who don\'t purchase cite trust as the reason — not price. A single specific trust signal (exact client count, city, year) can double conversion.',
+    icon: '🤝',
+    title: 'Show proof that you are real',
+    body: 'People worry about being cheated by a business they do not know. A real photo, your city, how long you have traded and a few named customers go a long way.',
     toolId: 'testimonial-collector',
     toolName: 'TestimonialCollector',
   },
   {
     icon: '🔄',
-    title: 'Old customers convert 4x better than new leads',
-    body: 'Cerebre Plus\'s most underused insight: your inactive customers already trust you. The cost of winning them back is near zero. Yet most Nigerian businesses spend 90% of their marketing budget chasing strangers.',
+    title: 'Message your past customers',
+    body: 'Someone who has already bought from you trusts you more than a stranger does. A friendly "we miss you" message with a small offer is one of the cheapest ways to get a sale.',
     toolId: 'win-back-campaign',
     toolName: 'WinBackCampaign',
   },
@@ -640,7 +687,7 @@ function DailyInsights({ industry, router }: { industry: string; router: ReturnT
   return (
     <div>
       <div className="mb-3 flex items-center justify-between">
-        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Today's market insights</h2>
+        <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Ideas to try this week</h2>
         <button
           onClick={() => router.push('/insights')}
           className="text-xs text-[#E09818] hover:opacity-80"
@@ -668,7 +715,7 @@ function DailyInsights({ industry, router }: { industry: string; router: ReturnT
               onClick={() => router.push(`/tools/${insight.toolId}`)}
               className="mt-3 text-xs font-semibold text-[#E09818] hover:opacity-80"
             >
-              Apply this with {insight.toolName} →
+              Try it with {insight.toolName} →
             </button>
           </motion.div>
         ))}
@@ -708,9 +755,9 @@ function ProfileCompleteness({
   if (pct >= 80) return null
 
   const qualityLabel =
-    pct < 40 ? 'basic (fill more fields for much better results)'
-      : pct < 60 ? 'decent — but incomplete profile means generic outputs'
-        : 'good — completing the remaining fields will noticeably improve results'
+    pct < 40 ? 'still quite general. A few more details will make them sound like you.'
+      : pct < 60 ? 'decent, but a bit generic. Add a few more details to sharpen them.'
+        : 'good. A few more details will make them even more specific to you.'
 
   return (
     <motion.div
@@ -739,12 +786,9 @@ function ProfileCompleteness({
           </span>
         </div>
         <div>
-          <p className="text-sm font-semibold text-white">Profile completeness</p>
-          <p className="mt-0.5 text-xs text-white/40">
-            Tool outputs are {qualityLabel}
-          </p>
-          <p className="mt-1 text-xs text-[#E09818]/80">
-            A complete profile produces 3x better results
+          <p className="text-sm font-semibold text-white">Tell us more about your business</p>
+          <p className="mt-0.5 text-xs text-white/50">
+            Your results are {qualityLabel}
           </p>
         </div>
       </div>
@@ -757,9 +801,9 @@ function ProfileCompleteness({
               onClick={() => router.push(field.path)}
               className="flex w-full items-center gap-2 rounded-lg border border-dashed border-white/10 px-3 py-2 text-left hover:border-[#E09818]/30 hover:bg-[#E09818]/5"
             >
-              <Circle className="h-3.5 w-3.5 text-white/20 shrink-0" />
+              <Circle className="h-3.5 w-3.5 text-white/50 shrink-0" />
               <span className="text-xs text-white/50">Add {field.label}</span>
-              <ChevronRight className="ml-auto h-3.5 w-3.5 text-white/20" />
+              <ChevronRight className="ml-auto h-3.5 w-3.5 text-white/50" />
             </button>
           ))}
         </div>
@@ -769,7 +813,7 @@ function ProfileCompleteness({
         onClick={() => router.push('/profile')}
         className="mt-3 w-full rounded-lg bg-[#E09818]/10 border border-[#E09818]/20 py-2 text-xs font-semibold text-[#E09818] hover:bg-[#E09818]/20"
       >
-        Complete your profile →
+        Finish your business details →
       </button>
     </motion.div>
   )
@@ -836,7 +880,12 @@ export function DashboardClient({
   const router = useRouter()
   const { toast } = useToast()
 
-  const firstName = (profile?.full_name || '').trim().split(' ')[0] || profile?.business_name?.split(' ')[0] || user.email.split('@')[0]
+  const firstName =
+    (profile?.first_name || '').trim() ||
+    (profile?.full_name || '').trim().split(' ')[0] ||
+    profile?.business_name?.split(' ')[0] ||
+    user.email.split('@')[0]
+  const isNewUser = recentGenerations.length === 0
   const greeting = getGreeting(firstName)
   const challenges = profile?.marketing_challenges as string[] || []
   const referralUrl = `https://www.cerebreplus.com/signup?ref=${user.id.slice(0, 8).toUpperCase()}`;
@@ -870,8 +919,8 @@ export function DashboardClient({
               <JourneyStreak daysSinceJoin={daysSinceJoin} />
             )}
           </div>
-          {/* rating stars */}
-          <Rating
+          {/* rating stars: only once they have something to rate */}
+          {!isNewUser && <Rating
             onSubmit={async ({ rating, comment }) => {
               const res = await fetch("/api/feedback", {
                 method: "POST",
@@ -884,43 +933,34 @@ export function DashboardClient({
                 throw new Error(data?.error ?? "Failed to submit feedback");
               }
             }}
-          />
+          />}
         </motion.div>
 
-        <StartHere router={router} balance={coins.balance} isNew={recentGenerations.length === 0} />
+        <StartHere router={router} balance={coins.balance} isNew={isNewUser} />
 
-        {/* ── FREE TOOL WIDGET (one-time, post-onboarding) ──────
-            Shown until the user runs their free tool or dismisses it.
-            Recommends 6 tools based on their onboarding challenge + goal.      */}
-        {recentGenerations.length === 0 && <FreeToolWidget />}
-
-        {/* ── SECTION 2: Coin widget ────────────────────────── */}
-        <CoinWidget balance={coins.balance} onTopUp={() => router.push('/billing')} />
-
-        <ReferralBanner referralUrl={referralUrl} />
-
-        {/* ── SECTION 3: Today's marketing moment ───────────── */}
-        <MarketingMomentBanner challenges={challenges} router={router} />
-
-        {/* ── SECTION 4: Tool recommendations ──────────────── */}
-        <ToolRecommendations
-          profile={profile}
-          recentGenerations={recentGenerations}
-          coinBalance={coins.balance}
-          router={router}
-        />
-
-        {/* ── SECTION 5: Quick actions ──────────────────────── */}
-        <QuickActions router={router} />
-
-        {/* ── SECTION 6: Recent generations ────────────────── */}
-        <RecentGenerations generations={recentGenerations} router={router} />
-
-        {/* ── SECTION 7: Daily insights ─────────────────────── */}
-        <DailyInsights industry={profile?.industry || ''} router={router} />
-
-        {/* ── SECTION 8: Profile completeness ──────────────── */}
-        <ProfileCompleteness profile={profile} router={router} />
+        {isNewUser ? (
+          <>
+            {/* New here: one clear next step, the coin balance, and a nudge that improves their first result */}
+            <FreeToolWidget />
+            <CoinWidget balance={coins.balance} onTopUp={() => router.push('/billing')} />
+            <ProfileCompleteness profile={profile} router={router} />
+          </>
+        ) : (
+          <>
+            <RecentGenerations generations={recentGenerations} router={router} />
+            <MarketingMomentBanner challenges={challenges} router={router} />
+            <CoinWidget balance={coins.balance} onTopUp={() => router.push('/billing')} />
+            <ToolRecommendations
+              profile={profile}
+              recentGenerations={recentGenerations}
+              coinBalance={coins.balance}
+              router={router}
+            />
+            <ReferralBanner referralUrl={referralUrl} />
+            <DailyInsights industry={profile?.industry || ''} router={router} />
+            <ProfileCompleteness profile={profile} router={router} />
+          </>
+        )}
 
       </div>
     </div >

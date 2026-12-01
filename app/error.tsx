@@ -2,6 +2,7 @@
 // /app/error.tsx — Segment-level error boundary for Next.js App Router
 import { useEffect } from 'react'
 import { AlertTriangle, RefreshCw, MessageCircle, Home } from 'lucide-react'
+import { supportHref } from '@/lib/support'
 
 export default function Error({
   error,
@@ -28,7 +29,7 @@ export default function Error({
           An unexpected error occurred. Your data is safe.
         </p>
         {error.digest && (
-          <p className="mt-2 text-xs text-white/20">Error: {error.digest}</p>
+          <p className="mt-2 text-xs text-white/50">Error: {error.digest}</p>
         )}
         <div className="mt-6 flex flex-col gap-3">
           <button
@@ -44,12 +45,12 @@ export default function Error({
             <Home className="h-4 w-4" /> Go to Dashboard
           </a>
           <a
-            href={`https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || '2348012345678'}`}
+            href={supportHref('Hi, something went wrong on Cerebre Plus and I need a hand.')}
             target="_blank"
             rel="noopener noreferrer"
             className="flex items-center justify-center gap-2 rounded-xl border border-[#25D366]/20 bg-[#25D366]/10 py-3 text-sm text-[#25D366]"
           >
-            <MessageCircle className="h-4 w-4" /> WhatsApp support
+            <MessageCircle className="h-4 w-4" /> Talk to us
           </a>
         </div>
       </div>

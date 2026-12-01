@@ -6,12 +6,12 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createAdminClient }         from '@/lib/supabase/admin'
 import { sendCoinAlert }             from '@/lib/email/sender'
+import { isCronAuthorized }          from '@/lib/cron-auth'
 
 const ALERT_THRESHOLD = 20  // coins
 
 export async function GET(request: NextRequest) {
-  const auth = request.headers.get('authorization')
-  if (auth !== `Bearer ${process.env.CRON_SECRET}`) {
+  if (!isCronAuthorized(request)) {
     return NextResponse.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
@@ -27,15 +27,7 @@ export async function GET(request: NextRequest) {
   let sent = 0, skipped = 0
 
   for (const row of (lowUsers ?? [])) {
-    // Get plan tier
-    const { data: sub } = await admin
-      .from('subscriptions')
-      .select('plan_tier')
-      .eq('user_id', row.user_id)
-      .eq('status', 'active')
-      .single()
-
-    const result = await sendCoinAlert(row.user_id, row.balance, sub?.plan_tier ?? 'free')
+    const result = await sendCoinAlert(row.user_id, row.balance)
     // sendCoinAlert internally deduplicates — returns success even if skipped
     if (result?.success) sent++
     else skipped++

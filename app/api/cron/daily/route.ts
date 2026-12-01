@@ -1,91 +1,65 @@
+// /app/api/cron/daily/route.ts
+// Runs once a day. Sends two gentle nudges to people who signed up but haven't run a tool yet:
+//   day 1: "a few details will make your results sound like you"
+//   day 3: "your free coins are waiting"
+// Coins never expire, so there are no trial or expiry emails.
+//
+// The job runs once a day, so each window is a full 24 hours wide: everyone falls into
+// exactly one run. People who switched off marketing emails in Settings are skipped.
+
 import { createAdminClient } from '@/lib/supabase/admin'
 import { sendEmail }          from '@/lib/email'
+import { isCronAuthorized }   from '@/lib/cron-auth'
+
+const HOUR = 3600_000
+
+async function nudge(
+  admin: any,
+  template: 'day1_nudge' | 'day3_nudge',
+  fromHoursAgo: number,   // older edge of the window
+  toHoursAgo: number,     // newer edge of the window
+): Promise<number> {
+  const now = Date.now()
+  const { data: people } = await admin
+    .from('profiles')
+    .select('id, email, full_name, notification_preferences')
+    .gte('created_at', new Date(now - fromHoursAgo * HOUR).toISOString())
+    .lt('created_at',  new Date(now - toHoursAgo * HOUR).toISOString())
+    .limit(500)
+
+  const candidates = (people ?? []).filter(
+    (p: any) => p.email && p.notification_preferences?.marketing_emails !== false,
+  )
+  if (!candidates.length) return 0
+
+  // Anyone who has already run a tool doesn't need the nudge.
+  const { data: ran } = await admin
+    .from('coin_transactions')
+    .select('user_id')
+    .eq('type', 'deduction')
+    .in('user_id', candidates.map((p: any) => p.id))
+  const hasRun = new Set((ran ?? []).map((r: any) => r.user_id))
+
+  let sent = 0
+  for (const p of candidates) {
+    if (hasRun.has(p.id)) continue
+    const firstName = String(p.full_name ?? '').trim().split(' ')[0] || 'there'
+    const res = await sendEmail({ to: p.email, template, data: { firstName } })
+    if (res?.success) sent++
+  }
+  return sent
+}
 
 export async function GET(request: Request) {
-  // Auth check
-  const auth = request.headers.get('Authorization')
-  if (auth !== `Bearer ${process.env.CEREBRE_CRON_SECRET}`) {
+  if (!isCronAuthorized(request)) {
     return Response.json({ error: 'Unauthorized' }, { status: 401 })
   }
 
   const admin = createAdminClient()
-  const now   = new Date()
+  const day1 = await nudge(admin, 'day1_nudge', 48, 24)
+  const day3 = await nudge(admin, 'day3_nudge', 96, 72)
 
-  // ── Day 1 nudge ──────────────────────────────────────────
-  // Users who signed up ~24h ago with no tool generation
-  const yesterday = new Date(now.getTime() - 24 * 3600_000).toISOString()
-  const { data: day1Users } = await admin
-    .from('profiles')
-    .select('id, email, created_at')
-    .gte('created_at', new Date(now.getTime() - 26 * 3600_000).toISOString())
-    .lte('created_at', yesterday)
-    .not('id', 'in',
-      admin.from('coin_transactions').select('user_id').eq('type', 'deduction')
-    )
-
-  for (const u of day1Users ?? []) {
-    await sendEmail({ to: (u as any).email, template: 'day1_nudge', data: { firstName: 'there', completeness: 40 } })
-  }
-
-  // ── Day 3 nudge ──────────────────────────────────────────
-  // Users who signed up ~72h ago with still no generation
-  const threeDaysAgo = new Date(now.getTime() - 72 * 3600_000).toISOString()
-  const { data: day3Users } = await admin
-    .from('profiles')
-    .select('id, email')
-    .gte('created_at', new Date(now.getTime() - 74 * 3600_000).toISOString())
-    .lte('created_at', threeDaysAgo)
-    .not('id', 'in',
-      admin.from('coin_transactions').select('user_id').eq('type', 'deduction')
-    )
-
-  for (const u of day3Users ?? []) {
-    await sendEmail({ to: (u as any).email, template: 'day3_nudge', data: { firstName: 'there' } })
-  }
-
-  // ── Trial ending soon (7 days) ───────────────────────────
-  const in7 = new Date(now.getTime() + 7 * 86400_000)
-  const { data: ending7 } = await admin
-    .from('subscriptions')
-    .select('user_id, profiles!inner(email)')
-    .eq('plan_tier', 'free').eq('status', 'active')
-    .gte('free_expires_at', new Date(in7.getTime() - 3600_000).toISOString())
-    .lte('free_expires_at', new Date(in7.getTime() + 3600_000).toISOString())
-
-  for (const s of ending7 ?? []) {
-    const p = (s as any).profiles
-    await sendEmail({ to: p.email, template: 'trial_ending_soon', data: { firstName: 'there', daysLeft: 7 } })
-  }
-
-  // ── Trial ending soon (3 days) ───────────────────────────
-  const in3 = new Date(now.getTime() + 3 * 86400_000)
-  const { data: ending3 } = await admin
-    .from('subscriptions')
-    .select('user_id, profiles!inner(email)')
-    .eq('plan_tier', 'free').eq('status', 'active')
-    .gte('free_expires_at', new Date(in3.getTime() - 3600_000).toISOString())
-    .lte('free_expires_at', new Date(in3.getTime() + 3600_000).toISOString())
-
-  for (const s of ending3 ?? []) {
-    const p = (s as any).profiles
-    await sendEmail({ to: p.email, template: 'trial_ending_soon', data: { firstName: 'there', daysLeft: 3 } })
-  }
-
-  // ── Trial expired (today) ─────────────────────────────────
-  const { data: expired } = await admin
-    .from('subscriptions')
-    .select('user_id, profiles!inner(email)')
-    .eq('plan_tier', 'free')
-    .lt('free_expires_at', now.toISOString())
-    .eq('status', 'active')  // Not yet marked expired (cron will mark it after)
-
-  for (const s of expired ?? []) {
-    const p = (s as any).profiles
-    await sendEmail({ to: p.email, template: 'trial_expired', data: { firstName: 'there' } })
-  }
-
-  // ── Expire free plans ─────────────────────────────────────
-  await admin.rpc('expire_free_plans' as any)
-
-  return Response.json({ ok: true })
+  return Response.json({ ok: true, day1, day3 })
 }
+
+export const dynamic = 'force-dynamic'

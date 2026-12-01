@@ -115,7 +115,7 @@ export default function OfflinePage() {
         {/* Offline message */}
         <div className="text-center mb-8">
           <div className="mx-auto mb-4 flex h-16 w-16 items-center justify-center rounded-2xl border border-white/10 bg-white/5">
-            <WifiOff className="h-8 w-8 text-white/30" />
+            <WifiOff className="h-8 w-8 text-white/50" />
           </div>
           <h1 className="text-xl font-black text-white">You're offline</h1>
           <p className="mt-2 text-sm text-white/50">
@@ -147,7 +147,7 @@ export default function OfflinePage() {
                   <div className="flex items-center justify-between border-b border-white/10 px-4 py-3">
                     <div>
                       <span className="text-sm font-semibold text-white">{item.toolName}</span>
-                      <span className="ml-2 text-xs text-white/30">{item.cachedAt}</span>
+                      <span className="ml-2 text-xs text-white/50">{item.cachedAt}</span>
                     </div>
                     <div className="flex gap-2">
                       <button
@@ -182,8 +182,8 @@ export default function OfflinePage() {
           </div>
         ) : (
           <div className="rounded-xl border border-dashed border-white/10 py-12 text-center">
-            <p className="text-sm text-white/30">No cached outputs yet</p>
-            <p className="mt-1 text-xs text-white/20">
+            <p className="text-sm text-white/50">No cached outputs yet</p>
+            <p className="mt-1 text-xs text-white/50">
               Run tools when online — your last 10 outputs are saved for offline access
             </p>
           </div>
@@ -198,7 +198,7 @@ export default function OfflinePage() {
               'Share outputs to WhatsApp even without internet (it queues the message)',
               'Form data you typed is saved — it will restore when you reconnect',
             ].map((tip) => (
-              <li key={tip} className="flex items-start gap-2 text-xs text-white/30">
+              <li key={tip} className="flex items-start gap-2 text-xs text-white/50">
                 <span className="text-[#E09818] mt-0.5">→</span>
                 {tip}
               </li>

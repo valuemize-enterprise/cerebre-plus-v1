@@ -163,7 +163,7 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
         <div className="min-w-0 flex-1">
           <div className="flex flex-wrap items-center gap-2">
             <span className="text-sm font-semibold text-white">{gen.tool_name}</span>
-            <span className="text-white/20">·</span>
+            <span className="text-white/50">·</span>
             <span className="text-xs text-white/40">{date} at {time} WAT</span>
             <div className="flex items-center gap-0.5 rounded-full bg-[#E09818]/10 px-1.5 py-0.5 text-xs text-[#E09818]">
               <Coins className="h-2.5 w-2.5"/>{gen.coin_cost}
@@ -185,7 +185,7 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
             className="rounded-lg border border-[#25D366]/20 bg-[#25D366]/10 p-1 text-[#25D366] hover:bg-[#25D366]/20 transition-all">
             <MessageCircle className="h-3 w-3"/>
           </button>
-          {isExpanded ? <ChevronUp className="h-4 w-4 text-white/30"/> : <ChevronDown className="h-4 w-4 text-white/30"/>}
+          {isExpanded ? <ChevronUp className="h-4 w-4 text-white/50"/> : <ChevronDown className="h-4 w-4 text-white/50"/>}
         </div>
       </div>
 
@@ -309,11 +309,11 @@ export default function HistoryPage() {
 
         {/* Search */}
         <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/30 pointer-events-none"/>
+          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50 pointer-events-none"/>
           <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your generations…"
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-white/25 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"/>
+            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"/>
           {query && (
-            <button onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/30 hover:text-white/60">
+            <button onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/60">
               <X className="h-4 w-4"/>
             </button>
           )}
@@ -342,7 +342,7 @@ export default function HistoryPage() {
           </div>
         ) : filtered.length === 0 ? (
           <div className="rounded-xl border border-dashed border-white/10 py-16 text-center">
-            <Sparkles className="mx-auto mb-3 h-8 w-8 text-white/20"/>
+            <Sparkles className="mx-auto mb-3 h-8 w-8 text-white/50"/>
             <p className="text-white/40">{query ? `No results for "${query}"` : 'No generations yet — run a tool to get started'}</p>
           </div>
         ) : (

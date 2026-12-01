@@ -20,6 +20,7 @@ import { getToolPrompt21to30 }   from '@/lib/ai/tool-prompts-21-30'
 import { getToolPrompt31to40 }   from '@/lib/ai/tool-prompts-31-40'
 import { getDeepDiveSuffix }     from '@/lib/tools/output-prompt-utils'
 import type { OutputGroup }      from '@/lib/tools/output-schemas'
+import { createAdminClient } from '@/lib/supabase/admin'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 
@@ -172,7 +173,7 @@ Generate a JSON Deep Dive. Return ONLY valid JSON, no markdown fences:
     const rawT = aiR.content.filter((c:any)=>c.type==='text').map((c:any)=>c.text).join('')
     let ddObj: Record<string,unknown>
     try { ddObj = JSON.parse(extractJson(rawT)) } catch { ddObj = {design_notes:rawT.slice(0,400),usage_tips:[],caption_expanded:''} }
-    await supabase.rpc('deduct_coins_deep_dive' as any,{p_user_id:userId,p_deep_dive_cost:fullCost,p_tool_id:toolId,p_generation_id:body.generation_id})
+    await (createAdminClient() as any).rpc('deduct_coins_deep_dive' as any,{p_user_id:userId,p_deep_dive_cost:fullCost,p_tool_id:toolId,p_generation_id:body.generation_id})
     await supabase.from('generations'as any).update({deep_dive_json:ddObj,deep_dive_coin_cost:fullCost,output_json:{...(gen.output_json as object),deep_dive:ddObj}}).eq('id',body.generation_id)
     return new Response(JSON.stringify({deep_dive_json:ddObj,coins_spent:fullCost,generation_id:body.generation_id}),{status:200,headers:{'Content-Type':'application/json'}})
   }
@@ -255,7 +256,7 @@ Return ONLY a valid JSON object with this structure:
   const deepDiveObject = (deepDiveJson as any)?.deep_dive ?? deepDiveJson
 
   // ── 8. Deduct coins ──────────────────────────────────────
-  const { data: deductResult, error: deductErr } = await supabase.rpc('deduct_coins_deep_dive' as any, {
+  const { data: deductResult, error: deductErr } = await (createAdminClient() as any).rpc('deduct_coins_deep_dive' as any, {
     p_user_id:        userId,
     p_deep_dive_cost: fullCost,
     p_tool_id:        toolId,

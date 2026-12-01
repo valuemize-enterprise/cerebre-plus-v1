@@ -4,6 +4,8 @@
 // Client-side error handling and display logic.
 // ═══════════════════════════════════════════════════════════════
 
+import { supportHref } from '@/lib/support'
+
 export const API_ERRORS = {
 
   // ── Auth ───────────────────────────────────────────────────
@@ -42,7 +44,7 @@ export const API_ERRORS = {
     status:     500,
     message:    'Coin deduction failed. Your content was still generated — please contact support.',
     actionLabel: 'Contact support',
-    actionUrl:   `https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP}`,
+    actionUrl:   supportHref('Hi, I need help with Cerebre Plus.'),
   },
 
   // ── Rate limits ───────────────────────────────────────────
@@ -90,7 +92,7 @@ export const API_ERRORS = {
     status:     500,
     message:    'Tool configuration error. Please contact support.',
     actionLabel: 'Contact support',
-    actionUrl:   `https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP}`,
+    actionUrl:   supportHref('Hi, I need help with Cerebre Plus.'),
   },
   GENERATION_TIMEOUT: {
     code:       'GENERATION_TIMEOUT',

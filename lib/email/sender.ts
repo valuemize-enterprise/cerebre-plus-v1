@@ -81,15 +81,24 @@ async function sendEmail(params: {
 }
 
 // ── Check notification preference ─────────────────────────────
+// The Settings page saves toggles to profiles.notification_preferences under these names.
+const PREF_ALIASES: Record<string, string> = {
+  coin_alerts:      'low_coins_warning',
+  weekly_digest:    'weekly_pulse_email',
+  sme_new_sessions: 'sme_club_updates',
+}
+
 async function prefEnabled(userId: string, prefKey: string): Promise<boolean> {
   const admin = createAdminClient()
+  const key = PREF_ALIASES[prefKey] ?? prefKey
   const { data } = await admin
-    .from('notification_preferences' as any)
-    .select(prefKey)
-    .eq('user_id', userId)
-    .single()
-  // If no row → default to true (user hasn't opted out yet)
-  return data ? (data as any)[prefKey] !== false : true
+    .from('profiles')
+    .select('notification_preferences')
+    .eq('id', userId)
+    .maybeSingle()
+  const prefs = (data as any)?.notification_preferences as Record<string, boolean> | null | undefined
+  // Nothing saved yet means they haven't opted out.
+  return !(prefs && prefs[key] === false)
 }
 
 // ── Get user email ─────────────────────────────────────────────
@@ -97,11 +106,14 @@ async function getUserEmail(userId: string): Promise<{ email: string; name: stri
   const admin = createAdminClient()
   const { data } = await admin.auth.admin.getUserById(userId)
   if (!data?.user?.email) return null
-  const { data: profile } = await admin.from('profiles').select('business_name').eq('id', userId).single()
-  return {
-    email: data.user.email,
-    name:  profile?.business_name ?? data.user.email.split('@')[0],
-  }
+  const { data: profile } = await admin.from('profiles').select('full_name').eq('id', userId).maybeSingle()
+  const p = profile as { full_name?: string | null } | null
+  // Greet people by their own first name, never by their business name or the start of their email.
+  const first =
+    p?.full_name?.trim().split(' ')[0] ||
+    String(data.user.user_metadata?.full_name ?? '').trim().split(' ')[0] ||
+    'there'
+  return { email: data.user.email, name: first }
 }
 
 
@@ -109,7 +121,7 @@ async function getUserEmail(userId: string): Promise<{ email: string; name: stri
 // PUBLIC SEND FUNCTIONS — one per email type
 // ══════════════════════════════════════════════════════════════
 
-export async function sendWelcomeEmail(userId: string, coins = 50) {
+export async function sendWelcomeEmail(userId: string, coins = 70) {
   const user = await getUserEmail(userId)
   if (!user) return
   const { subject, html } = T.welcomeEmail({ name: user.name, coins })
@@ -133,11 +145,11 @@ export async function sendWeeklyDigest(userId: string, stats: {
   return sendEmail({ to: user.email, subject, html, emailType: 'weekly_digest', userId, dedupHours: 144 })
 }
 
-export async function sendCoinAlert(userId: string, balance: number, planTier: string) {
+export async function sendCoinAlert(userId: string, balance: number) {
   if (!(await prefEnabled(userId, 'coin_alerts'))) return
   const user = await getUserEmail(userId)
   if (!user) return
-  const { subject, html } = T.coinAlertEmail({ name: user.name, balance, planTier })
+  const { subject, html } = T.coinAlertEmail({ name: user.name, balance })
   return sendEmail({ to: user.email, subject, html, emailType: 'coin_alert', userId, dedupHours: 72 })
 }
 

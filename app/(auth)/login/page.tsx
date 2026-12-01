@@ -24,35 +24,8 @@ const loginSchema = z.object({
 type LoginForm = z.infer<typeof loginSchema>
 
 // ─────────────────────────────────────────────────────────────
-// ROTATING TESTIMONIALS
+// (testimonials removed: only real, verified customer quotes belong here)
 // ─────────────────────────────────────────────────────────────
-
-const TESTIMONIALS = [
-  {
-    quote: 'Cerebre Plus gave my business in Lekki what an ₦800,000 agency couldn\'t deliver in 6 months.',
-    author: 'Amaka O.',
-    business: 'Skincare brand, Lagos',
-    initials: 'AO',
-  },
-  {
-    quote: 'My WhatsApp broadcasts now get 3x more replies. The copy sounds exactly like me — but better.',
-    author: 'Emeka T.',
-    business: 'Events company, Abuja',
-    initials: 'ET',
-  },
-  {
-    quote: 'I ran StrategyBrain once and now I know exactly what to do for the next 90 days. No confusion.',
-    author: 'Fatima B.',
-    business: 'Fashion house, Kano',
-    initials: 'FB',
-  },
-  {
-    quote: 'The first time I used it, I generated a full sales email sequence in under 2 minutes. I cried.',
-    author: 'Chukwuemeka A.',
-    business: 'Logistics company, Port Harcourt',
-    initials: 'CA',
-  },
-]
 
 // ─────────────────────────────────────────────────────────────
 // GOLD PARTICLES (CSS-only, subtle background animation)
@@ -108,17 +81,6 @@ const GoldParticles = () => (
 // ─────────────────────────────────────────────────────────────
 
 const LeftPanel = () => {
-  const [activeTestimonial, setActiveTestimonial] = React.useState(0)
-
-  React.useEffect(() => {
-    const interval = setInterval(() => {
-      setActiveTestimonial((i) => (i + 1) % TESTIMONIALS.length)
-    }, 5000)
-    return () => clearInterval(interval)
-  }, [])
-
-  const t = TESTIMONIALS[activeTestimonial]
-
   return (
     <div className="hidden lg:flex flex-col justify-between relative h-full p-10 overflow-hidden"
       style={{ background: 'linear-gradient(145deg, #06080E 0%, #0B1F3A 50%, #0E1F3A 100%)' }}>
@@ -153,16 +115,16 @@ const LeftPanel = () => {
             </span>
           </h1>
           <p className="text-cerebre-muted text-base leading-relaxed max-w-sm">
-            40 AI tools trained on the Nigerian market. Built for serious business owners who want results — not theory.
+            40 tools that write your WhatsApp messages, captions, ads and plans, in words your Nigerian customers actually use.
           </p>
         </motion.div>
 
         {/* Stats row */}
         <div className="flex items-center gap-6 pt-2">
           {[
-            { value: '40+', label: 'AI tools' },
-            { value: '2,400+', label: 'businesses' },
-            { value: '9', label: 'categories' },
+            { value: '40+', label: 'tools' },
+            { value: '70', label: 'free coins to start' },
+            { value: '₦0', label: 'subscription' },
           ].map((stat) => (
             <div key={stat.label}>
               <p className="font-bold text-cerebre-gold text-xl leading-tight">{stat.value}</p>
@@ -171,58 +133,34 @@ const LeftPanel = () => {
           ))}
         </div>
 
-        {/* Testimonial */}
+        {/* What happens next */}
         <div
-          className="mt-6 p-4 rounded-xl border border-cerebre-border/60"
+          className="mt-6 p-5 rounded-xl border border-cerebre-border/60"
           style={{ background: 'rgba(18,32,56,0.6)', backdropFilter: 'blur(8px)' }}
         >
-          <AnimatePresence mode="wait">
-            <motion.div
-              key={activeTestimonial}
-              initial={{ opacity: 0, y: 8 }}
-              animate={{ opacity: 1, y: 0 }}
-              exit={{ opacity: 0, y: -8 }}
-              transition={{ duration: 0.35 }}
-            >
-              <p className="text-sm text-cerebre-text leading-relaxed italic mb-3">
-                "{t.quote}"
-              </p>
-              <div className="flex items-center gap-2.5">
-                <div className="w-8 h-8 rounded-full bg-cerebre-gold flex items-center justify-center flex-shrink-0">
-                  <span className="text-cerebre-ink text-[10px] font-black">{t.initials}</span>
-                </div>
-                <div>
-                  <p className="text-xs font-semibold text-cerebre-text">{t.author}</p>
-                  <p className="text-[11px] text-cerebre-muted">{t.business}</p>
-                </div>
-              </div>
-            </motion.div>
-          </AnimatePresence>
-
-          {/* Dots */}
-          <div className="flex gap-1.5 mt-3">
-            {TESTIMONIALS.map((_, i) => (
-              <button
-                key={i}
-                onClick={() => setActiveTestimonial(i)}
-                className="transition-all duration-300"
-                style={{
-                  width: i === activeTestimonial ? 16 : 6,
-                  height: 4,
-                  borderRadius: 2,
-                  background: i === activeTestimonial ? '#E09818' : 'rgba(72,104,128,0.5)',
-                }}
-                aria-label={`Testimonial ${i + 1}`}
-              />
+          <p className="text-xs font-semibold uppercase tracking-wider text-cerebre-gold mb-3">Your first 10 minutes</p>
+          <ol className="space-y-3">
+            {[
+              ['Tell us about your business', 'Two minutes, once. Every tool then knows who you are.'],
+              ['Pick what you need today', 'A WhatsApp offer, an Instagram caption, an ad or a month-long plan.'],
+              ['Copy it and post', 'Paste it into WhatsApp or Instagram. Done.'],
+            ].map(([title, body], i) => (
+              <li key={title} className="flex gap-3">
+                <span className="flex h-6 w-6 flex-shrink-0 items-center justify-center rounded-full bg-cerebre-gold text-[11px] font-black text-cerebre-ink">{i + 1}</span>
+                <span>
+                  <span className="block text-sm font-semibold text-cerebre-text">{title}</span>
+                  <span className="block text-xs text-cerebre-muted leading-relaxed">{body}</span>
+                </span>
+              </li>
             ))}
-          </div>
+          </ol>
         </div>
       </div>
 
       {/* Trust signal */}
       <div className="relative z-10">
         <p className="text-xs text-cerebre-muted">
-          🇳🇬 Joined by 2,400+ business owners across Lagos, Abuja, and beyond
+          🇳🇬 Built in Lagos by Cerebre Media Africa
         </p>
       </div>
     </div>
@@ -274,12 +212,12 @@ function parseAuthError(message: string): string {
   if (message.includes('Invalid login credentials'))
     return 'Incorrect email or password. Please check and try again.'
   if (message.includes('Email not confirmed'))
-    return 'Please verify your email address before signing in.'
+    return 'Please confirm your email first. Check your inbox for our message.'
   if (message.includes('Too many requests'))
     return 'Too many sign-in attempts. Please wait 5 minutes and try again.'
   if (message.includes('User not found'))
-    return 'No account found with this email. Would you like to create one?'
-  return message
+    return 'We could not find an account with this email. You can create one below.'
+  return "We couldn't sign you in just now. Please check your details and try again."
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -290,7 +228,11 @@ export default function LoginPage() {
   const supabase = createBrowserClient()
   const router = useRouter()
   const searchParams = useSearchParams()
-  const redirect = searchParams.get('redirect') ?? '/dashboard'
+  // Only ever return to a page inside the app (never to another website)
+  const rawRedirect = searchParams.get('redirect') ?? ''
+  const redirect = rawRedirect.startsWith('/') && !rawRedirect.startsWith('//') && !rawRedirect.includes('\\')
+    ? rawRedirect
+    : '/dashboard'
 
   const [showPassword, setShowPassword] = React.useState(false)
   const [authError, setAuthError] = React.useState<string | null>(null)
@@ -332,7 +274,7 @@ export default function LoginPage() {
       provider: 'google',
       options: {
         // redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/auth/callback?redirect=${redirect}`,
-        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL}/callback`,
+        redirectTo: `${process.env.NEXT_PUBLIC_APP_URL || window.location.origin}/callback`,
       },
     })
     if (error) {
@@ -380,7 +322,7 @@ export default function LoginPage() {
               Welcome back
             </h2>
             <p className="text-sm text-cerebre-muted">
-              Sign in to your account to keep building.
+              Sign in to pick up where you left off.
             </p>
           </div>
 
@@ -532,7 +474,7 @@ export default function LoginPage() {
 
           {/* Mobile trust signal */}
           <p className="lg:hidden mt-8 text-center text-xs text-cerebre-muted">
-            🇳🇬 Joined by 2,400+ business owners across Lagos, Abuja, and beyond
+            🇳🇬 Built in Lagos by Cerebre Media Africa
           </p>
         </motion.div>
       </div>

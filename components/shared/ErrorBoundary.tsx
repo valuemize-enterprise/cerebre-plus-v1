@@ -7,6 +7,7 @@
 
 import React from 'react'
 import { AlertTriangle, RefreshCw, Home, MessageCircle } from 'lucide-react'
+import { supportHref } from '@/lib/support'
 
 interface ErrorBoundaryState {
   hasError: boolean
@@ -64,12 +65,12 @@ export class ErrorBoundary extends React.Component<ErrorBoundaryProps, ErrorBoun
               <RefreshCw className="h-3.5 w-3.5" /> Try again
             </button>
             <a
-              href={`https://wa.me/${process.env.NEXT_PUBLIC_SUPPORT_WHATSAPP || '2348012345678'}`}
+              href={supportHref('Hi, something went wrong on Cerebre Plus and I need a hand.')}
               target="_blank"
               rel="noopener noreferrer"
               className="flex items-center gap-1.5 rounded-lg bg-[#25D366]/10 border border-[#25D366]/20 px-3 py-2 text-xs text-[#25D366]"
             >
-              <MessageCircle className="h-3.5 w-3.5" /> Get support
+              <MessageCircle className="h-3.5 w-3.5" /> Talk to us
             </a>
           </div>
         </div>

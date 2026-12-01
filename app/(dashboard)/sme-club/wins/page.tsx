@@ -94,7 +94,7 @@ export default function WinsPage() {
           {submitted && (
             <div style={{ padding: '12px 14px', borderRadius: 10, background: `${GREEN}10`, border: `1px solid ${GREEN}25`, marginBottom: 16 }}>
               <p style={{ fontSize: 13, color: GREEN, fontWeight: 700, margin: 0 }}>
-                ✓ Submitted! We'll review it and credit your coins within 24 hours.
+                ✓ Submitted! We'll review it and credit your coins as soon as it is approved, usually within a day.
               </p>
             </div>
           )}
@@ -159,7 +159,7 @@ export default function WinsPage() {
 
           <div style={{ marginTop: 12, padding: '10px 12px', borderRadius: 8, background: 'rgba(255,255,255,0.03)', border: `1px solid ${B}` }}>
             <p style={{ fontSize: 11.5, color: MUTED, margin: 0, lineHeight: 1.6 }}>
-              💡 Wins are reviewed within 24 hours. Approved wins earn <strong style={{ color: GL }}>10 coins</strong> and get shared with the community. Featured wins may appear on our social media.
+              💡 We usually review wins within a day. Approved wins earn <strong style={{ color: GL }}>10 coins</strong> and get shared with the community. Featured wins may appear on our social media.
             </p>
           </div>
         </div>
