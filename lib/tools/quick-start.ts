@@ -186,3 +186,31 @@ export function describeChoices(fields: ToolFormField[], form: FormValues): stri
   }
   return parts.join(' · ')
 }
+
+// ─────────────────────────────────────────────────────────────
+// From a content idea straight into a tool
+// ─────────────────────────────────────────────────────────────
+
+export interface IdeaLike { hook: string; concept: string }
+
+/**
+ * Turns a daily content idea into form values for the tool it recommends.
+ * The idea goes into the one box that asks "what is this about?": the first required
+ * free-text field that is not already filled from the business profile. If a tool has
+ * no such box (a calendar, say), it falls back to a long-text box, else nothing.
+ */
+export function ideaToPrefill(tool: ToolDefinition | undefined, idea: IdeaLike): FormValues {
+  if (!tool) return {}
+  const isText = (f: ToolFormField) => f.type === 'text' || f.type === 'textarea'
+  const target =
+    tool.formBlocks.find((f) => isText(f) && f.required && f.tier !== 'more_context' && !isProfileFillableKey(f.key)) ??
+    tool.formBlocks.find((f) => f.type === 'textarea' && !isProfileFillableKey(f.key))
+  if (!target) return {}
+
+  const concept = clean(idea.concept)
+  const hook = clean(idea.hook)
+  let text = hook && concept ? `${concept} Start with: "${hook}"` : concept || hook
+  const max = target.maxLength ?? 500
+  if (text.length > max) text = hook && hook.length <= max ? hook : clean(text, max)
+  return text ? { [target.key]: text } : {}
+}

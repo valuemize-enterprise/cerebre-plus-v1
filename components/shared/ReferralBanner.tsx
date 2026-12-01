@@ -56,13 +56,13 @@ export function ReferralBanner({ referralUrl }: { referralUrl: string }) {
           value={referralUrl}
           onFocus={(e) => e.currentTarget.select()}
           aria-label="Your referral link"
-          className="min-w-0 flex-1 truncate rounded-md border border-white/10 bg-black/20 px-3 py-1.5 text-xs text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
+          className="min-h-[40px] min-w-0 flex-1 truncate rounded-md border border-white/10 bg-black/20 px-3 py-1.5 text-xs text-white/70 outline-none focus-visible:ring-2 focus-visible:ring-yellow-500"
         />
 
         <button
           type="button"
           onClick={copy}
-          className="flex shrink-0 items-center gap-1.5 rounded-md bg-yellow-500 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-yellow-400"
+          className="flex min-h-[40px] shrink-0 items-center gap-1.5 rounded-md bg-yellow-500 px-3 py-1.5 text-xs font-semibold text-black transition hover:bg-yellow-400"
         >
           {copied ? <Check className="h-3.5 w-3.5" /> : <Copy className="h-3.5 w-3.5" />}
           {copied ? "Copied" : "Copy"}
