@@ -1310,3 +1310,27 @@
   100% { opacity: 0; transform: translate(-50%, -140px) scale(1.8); }
 }
 .animate-float-up { animation: float-up 0.9s ease-out forwards; }
+/* ═══════════════════════════════════════════════════════════════
+   MOBILE USABILITY (Nov 2026)
+   • 16px inputs stop iPhones zooming the page when a field is tapped
+   • touch-action removes the tap delay
+   • reduced-motion respects people who turn animations off
+   ═══════════════════════════════════════════════════════════════ */
+@media (max-width: 768px) {
+  input:not([type='checkbox']):not([type='radio']):not([type='range']):not([type='color']),
+  select,
+  textarea {
+    font-size: 16px !important;
+  }
+}
+a, button, [role='button'], summary, label {
+  touch-action: manipulation;
+}
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+    scroll-behavior: auto !important;
+  }
+}

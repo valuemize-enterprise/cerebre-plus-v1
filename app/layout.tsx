@@ -18,9 +18,6 @@ export const metadata: Metadata = {
     'content calendar generator Nigeria', 'AI copywriting Nigeria',
     'digital marketing tool Lagos', 'Cerebre Plus',
   ],
-  verification: {
-    google: 'PASTE_YOUR_GOOGLE_VERIFICATION_CODE_HERE',
-  },
   alternates: { canonical: 'https://www.cerebreplus.com' },
   openGraph: {
     type: 'website', locale: 'en_NG', url: 'https://www.cerebreplus.com',

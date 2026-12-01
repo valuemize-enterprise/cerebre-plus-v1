@@ -25,17 +25,16 @@ export default async function DashboardPage() {
   // ── Parallel fetches ───────────────────────────────────────
   const [
     { data: profile },
-    { data: subscription },
     { data: coinData },
     { data: recentGenerations },
     { data: notifications },
   ] = await Promise.all([
     supabase.from('profiles').select('*').eq('id', user.id).single(),
-    supabase.from('subscriptions').select('*').eq('user_id', user.id).single(),
     supabase.from('coin_balances').select('balance, updated_at').eq('user_id', user.id).single(),
-    supabase
+    // Cast: generated DB types are out of date (they predate output_content / coins_deducted).
+    (supabase as any)
       .from('generations')
-      .select('id, tool_id, tool_name, output, created_at, coin_cost, status')
+      .select('id, tool_id, tool_name, output_content, created_at, coins_deducted, status')
       .eq('user_id', user.id)
       .eq('status', 'completed')
       .order('created_at', { ascending: false })
@@ -61,6 +60,8 @@ export default async function DashboardPage() {
   const isEarlyMember = daysSinceJoin <= 7
   const isFoundingMember = Boolean(profile?.founding_member)
 
+  // Coins no longer renew (subscriptions retired). Kept for the prop shape.
+  const subscription = null as { current_period_end?: string; plan_tier?: string; status?: string } | null
   // ── Renewal countdown ─────────────────────────────────────
   const renewalDate = subscription?.current_period_end
     ? new Date(subscription.current_period_end)
@@ -87,13 +88,13 @@ export default async function DashboardPage() {
         balance: coinData?.balance ?? 0,
         updatedAt: coinData?.updated_at || null,
       }}
-      recentGenerations={(recentGenerations || []).map(g => ({
+      recentGenerations={(recentGenerations || []).map((g: any) => ({
         id: g.id,
         tool_id: g.tool_id,
         tool_name: g.tool_name,
-        output: g.output ?? '',
+        output: g.output_content ?? '',
         created_at: g.created_at,
-        coin_cost: g.coin_cost,
+        coin_cost: g.coins_deducted ?? 0,
       }))}
       notifications={notifications || []}
       daysSinceJoin={daysSinceJoin}

@@ -199,3 +199,24 @@ export async function sendClubWelcome(
     dedupHours: 720,  // only send once per 30 days
   })
 }
+
+
+// ── Partner invite ────────────────────────────────────────────
+export async function sendPartnerInvite(params: {
+  email:       string
+  name:        string | null
+  partnerName: string
+  joinUrl:     string
+  code:        string
+  totalCoins:  number
+}) {
+  const { subject, html } = T.partnerInviteEmail(params)
+  return sendEmail({
+    to:        params.email,
+    subject,
+    html,
+    emailType: 'partner_invite',
+    skipDedup: true,
+    metadata:  { partner: params.partnerName },
+  })
+}

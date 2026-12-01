@@ -53,7 +53,13 @@ export async function POST(request: NextRequest) {
     return NextResponse.json({ error: updateError.message }, { status: 500 })
   }
 
-  // 2. Award coins (skip if already claimed)
+  // 2. Award the setup bonus only when the person completed every step.
+  //    (Skipping is allowed, so nobody is blocked, but the bonus is the reason to finish.)
+  if (body.skipped === true) {
+    return NextResponse.json({ success: true, skipped: true })
+  }
+
+  //    Skip if already claimed
   const { data: existing } = await supabase
     .from('coin_transactions')
     .select('id')

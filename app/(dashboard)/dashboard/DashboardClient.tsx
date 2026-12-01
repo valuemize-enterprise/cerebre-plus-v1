@@ -21,9 +21,6 @@ import {
 import { TOOL_REGISTRY, getTool, getToolsByCategory } from '@/lib/tools/registry'
 import { useToast } from '@/components/ui/ModalToastSelect'
 import { FreeToolWidget } from '@/components/dashboard/FreeToolWidget'
-import { Resend } from 'resend'
-import { WelcomeEmail } from '@/emails'
-import { render } from '@react-email/components'
 import Rating from '@/components/rating/rating'
 import { ReferralBanner } from '@/components/shared/ReferralBanner'
 
@@ -128,29 +125,11 @@ function getNextMoment() {
 // COIN WIDGET
 // ─────────────────────────────────────────────────────────────
 
-function CoinWidget({
-  balance,
-  planTier,
-  daysToRenewal,
-  onTopUp,
-}: {
-  balance: number
-  planTier: string
-  daysToRenewal: number | null
-  onTopUp: () => void
-}) {
-  const limit = PLAN_COIN_LIMITS[planTier] || 30
-  const isUnlimited = planTier === 'enterprise'
-  const pct = isUnlimited ? 100 : Math.min(100, Math.round((balance / limit) * 100))
-  const isCritical = !isUnlimited && balance <= 20
-  const isLow = !isUnlimited && balance <= 50 && balance > 20
-
-  const TOP_UP_PACKS = [
-    { label: '50 coins', price: '₦500', coins: 50 },
-    { label: '300 coins', price: '₦2,500', coins: 300 },
-    { label: '800 coins', price: '₦6,000', coins: 800 },
-    { label: '2K coins', price: '₦13,000', coins: 2000 },
-  ]
+function CoinWidget({ balance, onTopUp }: { balance: number; onTopUp: () => void }) {
+  // Cheapest everyday tools cost 15 coins, so that is the honest "runs left" yardstick.
+  const runsLeft = Math.floor(balance / 15)
+  const isCritical = balance < 15
+  const isLow = balance >= 15 && balance < 45
 
   return (
     <motion.div
@@ -161,87 +140,43 @@ function CoinWidget({
         ${isCritical
           ? 'border-2 border-red-400/60 bg-red-950/30'
           : isLow
-            ? 'border-2 border-amber-400/40 bg-amber-950/20 animate-pulse-slow'
+            ? 'border-2 border-amber-400/40 bg-amber-950/20'
             : 'border border-white/10 bg-white/5'}
       `}
     >
-      {/* Background glow */}
       <div
         className="pointer-events-none absolute -right-8 -top-8 h-32 w-32 rounded-full opacity-20 blur-2xl"
         style={{ background: isCritical ? '#ef4444' : GOLD }}
       />
-
-      <div className="flex items-start justify-between">
+      <div className="flex items-center justify-between gap-3">
         <div>
           <div className="flex items-center gap-2">
             <Coins className={`h-5 w-5 ${isCritical ? 'text-red-400' : 'text-[#E09818]'}`} />
-            <span className="text-sm font-medium text-white/60">Cerebre Coins</span>
+            <span className="text-sm font-medium text-white/60">Your coins</span>
           </div>
           <div className="mt-1 flex items-baseline gap-2">
             <span className={`text-4xl font-black ${isCritical ? 'text-red-300' : 'text-white'}`}>
-              {isUnlimited ? '∞' : balance.toLocaleString()}
+              {balance.toLocaleString()}
             </span>
-            {!isUnlimited && (
-              <span className="text-sm text-white/30">/ {limit.toLocaleString()}</span>
-            )}
+            <span className="text-sm text-white/40">
+              {runsLeft > 0 ? `enough for about ${runsLeft} ${runsLeft === 1 ? 'post or message' : 'posts or messages'}` : 'not enough for a new post yet'}
+            </span>
           </div>
-          {daysToRenewal !== null && (
-            <p className="mt-1 text-xs text-white/40">
-              {daysToRenewal === 0 ? 'Renews today' : `Renews in ${daysToRenewal} day${daysToRenewal === 1 ? '' : 's'}`}
-            </p>
-          )}
         </div>
-
         <button
           onClick={onTopUp}
-          className="rounded-xl bg-[#E09818]/15 border border-[#E09818]/30 px-3 py-1.5 text-xs font-bold text-[#E09818] hover:bg-[#E09818]/25 transition-colors"
+          className="shrink-0 rounded-xl bg-[#E09818]/15 border border-[#E09818]/30 px-4 py-2.5 text-sm font-bold text-[#E09818] hover:bg-[#E09818]/25 transition-colors min-h-[44px]"
         >
-          Top up
+          Get more coins
         </button>
       </div>
-
-      {/* Progress bar */}
-      {!isUnlimited && (
-        <div className="mt-4">
-          <div className="h-2 rounded-full bg-white/10 overflow-hidden">
-            <motion.div
-              className={`h-full rounded-full ${isCritical ? 'bg-red-400' : 'bg-[#E09818]'}`}
-              initial={{ width: 0 }}
-              animate={{ width: `${pct}%` }}
-              transition={{ duration: 0.8, ease: 'easeOut', delay: 0.2 }}
-            />
-          </div>
-          <p className="mt-1 text-xs text-white/30 text-right">{pct}% remaining</p>
-        </div>
-      )}
-
-      {/* Urgent messages */}
-      {isCritical && (
-        <div className="mt-3 flex items-center gap-2 rounded-lg bg-red-500/15 px-3 py-2">
-          <AlertTriangle className="h-3.5 w-3.5 text-red-400 shrink-0" />
-          <span className="text-xs text-red-300">Only {balance} coins left — don't let your marketing stop.</span>
-        </div>
-      )}
-      {isLow && (
+      <p className="mt-3 text-xs text-white/40">Your coins never expire. You only use them when you create something.</p>
+      {(isCritical || isLow) && (
         <div className="mt-3 flex items-center gap-2 rounded-lg bg-amber-500/10 px-3 py-2">
           <AlertTriangle className="h-3.5 w-3.5 text-amber-400 shrink-0" />
-          <span className="text-xs text-amber-300">Running low! Top up to keep your marketing going.</span>
-        </div>
-      )}
-
-      {/* Quick top-up packs — show when low */}
-      {(isCritical || isLow) && (
-        <div className="mt-3 grid grid-cols-4 gap-1.5">
-          {TOP_UP_PACKS.map((pack) => (
-            <button
-              key={pack.coins}
-              onClick={onTopUp}
-              className="rounded-lg border border-white/10 bg-white/5 p-2 text-center hover:border-[#E09818]/40 hover:bg-[#E09818]/10 transition-all"
-            >
-              <div className="text-xs font-bold text-white">{pack.label}</div>
-              <div className="text-[10px] text-white/40">{pack.price}</div>
-            </button>
-          ))}
+          <span className="text-xs text-amber-300">
+            {isCritical ? 'You are almost out of coins. Top up so your marketing keeps going.' : 'Your coins are getting low. Top up when you are ready.'}
+          </span>
         </div>
       )}
     </motion.div>
@@ -344,6 +279,58 @@ function MarketingMomentBanner({
   }
 
   return null
+}
+
+// ─────────────────────────────────────────────────────────────
+// START HERE — goal-first entry point for non-technical owners.
+// Plain words, one tap, shows the coin cost up front.
+// ─────────────────────────────────────────────────────────────
+
+const GOALS = [
+  { id: 'whatsapp', icon: '💬', title: 'Get customers on WhatsApp', sub: 'A message you can send to your contacts today', toolId: 'whatsapp-campaign-builder' },
+  { id: 'post',     icon: '📸', title: 'Write an Instagram post',   sub: 'A caption that gets people to reply',            toolId: 'caption-craft' },
+  { id: 'ad',       icon: '📣', title: 'Make an ad that sells',     sub: 'For Facebook and Instagram',                     toolId: 'ad-scribe' },
+  { id: 'plan',     icon: '🗓️', title: 'Plan my month',            sub: 'Know exactly what to post, day by day',          toolId: 'content-calendar' },
+]
+
+function StartHere({ router, balance, isNew }: { router: ReturnType<typeof useRouter>; balance: number; isNew: boolean }) {
+  return (
+    <section aria-labelledby="start-here">
+      <h2 id="start-here" className="text-lg font-black text-white">
+        {isNew ? 'Start here: what do you need today?' : 'What do you need today?'}
+      </h2>
+      <p className="mt-1 mb-3 text-sm text-white/50">
+        {isNew ? 'Pick one. It takes about a minute, and you can copy the result straight into WhatsApp or Instagram.' : 'Pick one and we will write it for your business.'}
+      </p>
+      <div className="grid gap-3 sm:grid-cols-2">
+        {GOALS.map(g => {
+          const cost = getTool(g.toolId)?.coinCost
+          const canAfford = cost === undefined || balance >= cost
+          return (
+            <button
+              key={g.id}
+              onClick={() => router.push(`/tools/${g.toolId}`)}
+              className="flex items-start gap-3 rounded-2xl border border-white/10 bg-white/5 p-4 text-left transition-all hover:border-[#E09818]/40 hover:bg-white/10 active:scale-[0.98] min-h-[72px]"
+            >
+              <span className="text-3xl leading-none" aria-hidden>{g.icon}</span>
+              <span className="flex-1">
+                <span className="block text-[15px] font-bold text-white">{g.title}</span>
+                <span className="block text-[13px] text-white/50">{g.sub}</span>
+                {cost !== undefined && (
+                  <span className={`mt-1 block text-xs font-semibold ${canAfford ? 'text-[#12D4B4]' : 'text-amber-300'}`}>
+                    {canAfford ? `Uses ${cost} of your coins` : `Needs ${cost} coins`}
+                  </span>
+                )}
+              </span>
+            </button>
+          )
+        })}
+      </div>
+      <button onClick={() => router.push('/tools')} className="mt-3 text-sm font-semibold text-[#E09818] hover:underline min-h-[44px]">
+        See everything Cerebre Plus can do →
+      </button>
+    </section>
+  )
 }
 
 // ─────────────────────────────────────────────────────────────
@@ -849,7 +836,7 @@ export function DashboardClient({
   const router = useRouter()
   const { toast } = useToast()
 
-  const firstName = profile?.business_name?.split(' ')[0] || user.email.split('@')[0]
+  const firstName = (profile?.full_name || '').trim().split(' ')[0] || profile?.business_name?.split(' ')[0] || user.email.split('@')[0]
   const greeting = getGreeting(firstName)
   const challenges = profile?.marketing_challenges as string[] || []
   const referralUrl = `https://www.cerebreplus.com/signup?ref=${user.id.slice(0, 8).toUpperCase()}`;
@@ -876,15 +863,7 @@ export function DashboardClient({
             </div>
 
             <div className="flex flex-wrap items-center gap-2 text-xs text-white/40">
-              <span>{profile?.business_name || 'Your Business'}</span>
-              <span className="text-white/20">·</span>
-              <span className="capitalize">{PLAN_LABELS[subscription.planTier] || 'Free'} Member</span>
-              {subscription.daysToRenewal !== null && (
-                <>
-                  <span className="text-white/20">·</span>
-                  <span>{subscription.daysToRenewal} days to renewal</span>
-                </>
-              )}
+              <span>{profile?.business_name || 'Your business'}</span>
             </div>
 
             {isEarlyMember && (
@@ -908,20 +887,17 @@ export function DashboardClient({
           />
         </motion.div>
 
-        <ReferralBanner referralUrl={referralUrl} />
+        <StartHere router={router} balance={coins.balance} isNew={recentGenerations.length === 0} />
 
         {/* ── FREE TOOL WIDGET (one-time, post-onboarding) ──────
             Shown until the user runs their free tool or dismisses it.
             Recommends 6 tools based on their onboarding challenge + goal.      */}
-        <FreeToolWidget />
+        {recentGenerations.length === 0 && <FreeToolWidget />}
 
         {/* ── SECTION 2: Coin widget ────────────────────────── */}
-        <CoinWidget
-          balance={coins.balance}
-          planTier={subscription.planTier}
-          daysToRenewal={subscription.daysToRenewal}
-          onTopUp={() => router.push('/billing')}
-        />
+        <CoinWidget balance={coins.balance} onTopUp={() => router.push('/billing')} />
+
+        <ReferralBanner referralUrl={referralUrl} />
 
         {/* ── SECTION 3: Today's marketing moment ───────────── */}
         <MarketingMomentBanner challenges={challenges} router={router} />

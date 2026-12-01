@@ -36,6 +36,10 @@ export default function VerifyPage() {
     try {
       const payload: Record<string, string> = { email, code }
       if (refCode) payload.referralCode = refCode
+      const partnerSlug = sp.get('partner') ?? (typeof window !== 'undefined' ? sessionStorage.getItem('signup_partner') : '') ?? ''
+      const inviteCode  = sp.get('invite')  ?? (typeof window !== 'undefined' ? sessionStorage.getItem('signup_invite')  : '') ?? ''
+      if (partnerSlug) payload.partnerSlug = partnerSlug
+      if (inviteCode)  payload.inviteCode  = inviteCode
       const res = await fetch('/api/auth/verify-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const data = await res.json()
       if (!res.ok) { setError(data.error || 'Incorrect code.'); setDigits(['', '', '', '', '', '']); refs.current[0]?.focus(); if (data.expired) setTimeLeft(0) }

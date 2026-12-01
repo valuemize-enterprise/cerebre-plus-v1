@@ -700,7 +700,7 @@ NIGERIAN SEO INTELLIGENCE
 - Include ${C(profile)} prominently — local SEO helps Nigerian businesses rank for "[service] + ${C(profile)}" searches
 - Nigerian readers scan before they read — use clear H2s, short paragraphs, and bold key phrases
 - Nigerian Google users increasingly use voice search on Android — write some sections in natural spoken language
-- The #1 trust signal in Nigerian blog content: specific numbers and named locations. "Businesses in Lagos" < "2,400 businesses in Lekki and Victoria Island"
+- The #1 trust signal in Nigerian blog content: specific places and real numbers. "Businesses in Lagos" < "Businesses in Lekki and Victoria Island". Use a number ONLY if it is in the profile or the user's inputs; never invent statistics.
 - Every blog post from a Nigerian business should end with a WhatsApp CTA — this is how clients actually reach out
 
 BANNED PHRASES (never use these — they scream "Western AI template"):
