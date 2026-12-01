@@ -102,7 +102,7 @@ const FAQS = [
       },
       {
         q: 'Can I get a refund?',
-        a: 'If your coins did not earn their keep, message us on WhatsApp and we will refund you. There are no forms to fill in.',
+        a: 'Yes. If a top-up did not work out for you, message us within 30 days and we will refund the coins you have not used. There are no forms to fill in.',
       },
     ],
   },
@@ -111,7 +111,7 @@ const FAQS = [
     questions: [
       {
         q: 'How do I change my email address?',
-        a: 'Email changes go through support. Message us your current and new email and we will update it and send a verification to the new address within 24 hours.',
+        a: 'Email changes go through support. Message us your current and new email and we will update it and send a verification to the new address. We usually sort this out within a day.',
       },
       {
         q: 'I forgot my password.',
@@ -438,7 +438,7 @@ export default function HelpPage() {
               >
                 {SUPPORT_EMAIL}
               </a>
-              <p className="mt-2 text-xs text-white/50 text-center">Response within 24 hours</p>
+              <p className="mt-2 text-xs text-white/50 text-center">We usually reply within a working day</p>
             </div>
 
             {/* Common topics */}
@@ -477,8 +477,8 @@ export default function HelpPage() {
                 <div>
                   <p className="text-sm font-bold text-white">Money-back promise</p>
                   <p className="mt-0.5 text-xs text-white/50 leading-relaxed">
-                    If your coins did not earn their keep, message us and we will refund you.
-                    No forms to fill in and no awkward conversation.
+                    If a top-up did not work out, message us within 30 days and we will refund the coins
+                    you have not used. No forms to fill in and no awkward conversation.
                   </p>
                 </div>
               </div>

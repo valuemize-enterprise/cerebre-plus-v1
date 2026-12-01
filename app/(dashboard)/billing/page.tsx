@@ -517,7 +517,7 @@ export default function BillingPage() {
         <div style={{ flex: 1, minWidth: 220 }}>
           <p style={{ fontSize: 14, fontWeight: 700, color: '#EBF2FC' }}>Not happy? Tell us within 30 days.</p>
           <p style={{ fontSize: 13, color: MUTED, marginTop: 3, lineHeight: 1.5 }}>
-            If your coins didn't earn their keep, message us and we will refund you. No forms to fill in.
+            If a top-up didn't work out, message us and we will refund the coins you haven't used. No forms to fill in.
           </p>
         </div>
         <a
