@@ -5,7 +5,7 @@ import * as TooltipPrimitive from '@radix-ui/react-tooltip'
 import { motion, AnimatePresence } from 'framer-motion'
 import { usePathname, useRouter } from 'next/navigation'
 import {
-  LayoutDashboard, Zap, Clock, Library, Eye,
+  LayoutDashboard, Zap, Clock, Eye,
   Lightbulb, User, CreditCard, Users2, LifeBuoy,
   ChevronLeft, ChevronRight, Bell, Menu, ChevronDown,
   LogOut, Settings, HelpCircle, MessageSquare,
@@ -42,7 +42,6 @@ const NAV_ITEMS: NavItemDef[] = [
 
   // ── Your work ───────────────────────────────────────────────
   { label: 'History', href: '/history', icon: Clock,   section: 'work' },
-  { label: 'Library', href: '/library', icon: Library, section: 'work' },
 
   // ── Grow ────────────────────────────────────────────────────
   { label: 'Competitors', href: '/competitor-intelligence', icon: Eye,           section: 'grow' },
@@ -332,7 +331,6 @@ const MOBILE_TABS = [
   { label: 'Home',    href: '/dashboard', icon: LayoutDashboard },
   { label: 'Tools',   href: '/tools',     icon: Zap },
   { label: 'Ideas',   href: '/ideas',     icon: Sparkles },
-  { label: 'Library', href: '/library',   icon: Library },
 ]
 const MOBILE_TAB_HREFS = new Set(MOBILE_TABS.map((t) => t.href))
 

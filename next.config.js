@@ -225,6 +225,12 @@ const nextConfig = {
         destination: '/dashboard',
         permanent:   true,
       },
+      // The old Library page had no way to save into it. History is where results live.
+      {
+        source:      '/library',
+        destination: '/history',
+        permanent:   false,
+      },
     ]
   },
 

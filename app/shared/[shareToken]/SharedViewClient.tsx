@@ -112,7 +112,7 @@ export default function SharedViewClient({ generation, business }: SharedViewCli
                 <Sparkles className="h-3.5 w-3.5 text-[#E09818]" />
                 <span className="text-xs font-semibold text-[#E09818]">{generation.toolName}</span>
               </div>
-              <p className="mt-0.5 text-[10px] text-white/50">Generated in ~60 seconds · {formattedDate}</p>
+              <p className="mt-0.5 text-[10px] text-white/50">Created with Cerebre Plus · {formattedDate}</p>
             </div>
           </div>
         </motion.div>
@@ -184,7 +184,7 @@ export default function SharedViewClient({ generation, business }: SharedViewCli
           </div>
 
           <p className="text-sm text-white/70 mb-1">
-            That {generation.toolName} result was written in under a minute.
+            That {generation.toolName} result was made for this business in Cerebre Plus.
           </p>
           <p className="text-sm text-white/70 mb-5">
             Cerebre Plus helps Nigerian business owners write their ads, captions, WhatsApp messages and plans, with 40 tools that already know your business.
