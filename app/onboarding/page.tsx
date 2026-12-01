@@ -7,10 +7,12 @@
 import React, { useState, useEffect, useCallback, useRef } from 'react'
 import { useRouter } from 'next/navigation'
 import { createBrowserClient } from '@/lib/supabase/client'
-import { RefreshCw, Check, Sparkles, ChevronRight } from 'lucide-react'
+import { RefreshCw, Check, Sparkles, ChevronRight, ChevronDown } from 'lucide-react'
 import { SuggestionStrip, CitySuggestions } from '@/components/tools/SuggestionStrip'
 import { AISuggestionStrip, AI_ELIGIBLE_SEMANTICS } from '@/components/tools/AISuggestionStrip'
 import { getFieldSuggestions, detectFieldSemantic } from '@/lib/tools/form-suggestions'
+import { QUICK_GOALS } from '@/lib/tools/quick-start'
+import { getTool } from '@/lib/tools/registry'
 
 // ── Tokens ─────────────────────────────────────────────────────
 const N   = '#0B1F3A'
@@ -165,7 +167,7 @@ interface FormData {
 const EMPTY: FormData = {
   business_name:'', industry:'', city:'', years_in_business:'', whatsapp:'',
   description:'', target_customer:'', unique_advantage:'', social_proof:'',
-  price_range:'', call_to_action:'', brand_voice:'', marketing_challenges:[],
+  price_range:'', call_to_action:'', brand_voice:'warm_friendly', marketing_challenges:[],
 }
 
 export default function OnboardingPage() {
@@ -180,6 +182,8 @@ export default function OnboardingPage() {
   const cardRef = useRef<HTMLDivElement>(null)
 
   const [partnerNote, setPartnerNote] = useState('')
+  const [moreStory, setMoreStory] = useState(false)
+  const [result, setResult] = useState<{ skipped: boolean; rewarded: boolean; coins: number }>({ skipped: false, rewarded: false, coins: 0 })
 
   // Pre-fill business name from signup session storage
   useEffect(() => {
@@ -280,12 +284,11 @@ export default function OnboardingPage() {
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ ...form, skipped, referral_code: (() => { try { return sessionStorage.getItem('signup_ref') || undefined } catch { return undefined } })() }),
       })
-      if (!res.ok) {
-        const { error } = await res.json()
-        throw new Error(error || 'Save failed')
-      }
+      const payload = await res.json().catch(() => ({} as any))
+      if (!res.ok) throw new Error(payload?.error || 'Save failed')
+      setResult({ skipped, rewarded: payload?.rewarded === true, coins: Number(payload?.coins) || 0 })
+      setSaving(false)
       setStep(3)
-      setTimeout(() => router.push('/dashboard'), 2200)
     } catch (err: any) {
 
       setError(err.message || 'Save failed. Please try again.')
@@ -342,29 +345,62 @@ export default function OnboardingPage() {
         }}
       >
 
-        {/* ── DONE SCREEN ────────────────────────────────────── */}
+        {/* ── DONE SCREEN: pick the first thing to make, one tap ─────── */}
         {step === 3 && (
-          <div style={{ textAlign:'center', padding:'24px 0' }}>
+          <div style={{ textAlign:'center' }}>
             <div style={{
-              width:64, height:64, borderRadius:'50%',
+              width:56, height:56, borderRadius:'50%',
               background:'rgba(34,197,94,0.15)', border:'2px solid rgba(34,197,94,0.4)',
               display:'flex', alignItems:'center', justifyContent:'center',
-              margin:'0 auto 20px',
+              margin:'0 auto 14px',
               animation:'checkPop .5s cubic-bezier(.17,.67,.83,.67)',
             }}>
-              <Check size={30} style={{ color:'#22C55E' }}/>
+              <Check size={26} style={{ color:'#22C55E' }}/>
             </div>
-            <h2 style={{ fontFamily:"'Georgia',serif", fontSize:24, fontWeight:900, color:W, marginBottom:10 }}>
-              You're all set!
+            <h2 style={{ fontFamily:"'Georgia',serif", fontSize:22, fontWeight:900, color:W, margin:'0 0 8px' }}>
+              You're all set{form.business_name ? `, ${form.business_name}` : ''}!
             </h2>
-            <p style={{ fontSize:14, color:MUTED, lineHeight:1.7, marginBottom:20 }}>
-              Your business profile is saved. Every tool on Cerebre Plus will now produce output tailored specifically to{' '}
-              <strong style={{ color:DIM }}>{form.business_name || 'your business'}</strong>.
-            </p>
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'center', gap:8, color:TEAL, fontSize:13 }}>
-              <RefreshCw size={13} style={{ animation:'spin .8s linear infinite' }}/>
-              Taking you to your dashboard…
+            {result.rewarded && result.coins > 0 ? (
+              <p style={{ fontSize:14, color:TEAL, fontWeight:700, margin:'0 0 6px' }}>🎁 {result.coins} bonus coins are in your account</p>
+            ) : result.skipped ? (
+              <p style={{ fontSize:13.5, color:MUTED, lineHeight:1.6, margin:'0 0 6px' }}>You can finish your profile any time. The more we know, the less you type.</p>
+            ) : null}
+            <p style={{ fontSize:15, color:W, fontWeight:700, margin:'14px 0 12px' }}>What do you want to make first?</p>
+
+            <div style={{ display:'grid', gap:8, textAlign:'left' }}>
+              {QUICK_GOALS.map(g => {
+                const cost = getTool(g.toolId)?.coinCost
+                return (
+                  <button
+                    key={g.id}
+                    type="button"
+                    onClick={() => router.push(`/tools/${g.toolId}`)}
+                    style={{
+                      display:'flex', alignItems:'center', gap:12, minHeight:60, width:'100%',
+                      padding:'10px 14px', borderRadius:14, fontFamily:'inherit', cursor:'pointer',
+                      background:FAINT, border:`1.5px solid ${B}`, color:W, textAlign:'left',
+                    }}
+                  >
+                    <span style={{ fontSize:24, flexShrink:0 }}>{g.icon}</span>
+                    <span style={{ flex:1, minWidth:0 }}>
+                      <span style={{ display:'block', fontSize:15, fontWeight:800, lineHeight:1.25 }}>{g.title}</span>
+                      <span style={{ display:'block', fontSize:12.5, color:MUTED, marginTop:2, lineHeight:1.4 }}>
+                        {g.sub}{cost !== undefined && <span style={{ color:GL, fontWeight:700 }}> · {cost} coins</span>}
+                      </span>
+                    </span>
+                    <ChevronRight size={18} style={{ color:MUTED, flexShrink:0 }}/>
+                  </button>
+                )
+              })}
             </div>
+
+            <button
+              type="button"
+              onClick={() => router.push('/dashboard')}
+              style={{ background:'none', border:'none', cursor:'pointer', fontSize:14, color:MUTED, fontFamily:'inherit', padding:'14px 10px 4px', minHeight:44 }}
+            >
+              Take me to my dashboard instead
+            </button>
           </div>
         )}
 
@@ -414,7 +450,7 @@ export default function OnboardingPage() {
 
             <div style={{ height:14 }}/>
 
-            <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:12 }}>
+            <div style={{ display:'grid', gridTemplateColumns:'repeat(auto-fit, minmax(160px, 1fr))', gap:12 }}>
               <Field
                 label="Years in business"
                 value={form.years_in_business}
@@ -486,7 +522,7 @@ export default function OnboardingPage() {
 
             {/* Unique advantage */}
             <TextArea
-              label="What makes you different?" required rows={2}
+              label="What makes you different?" rows={2}
               value={form.unique_advantage}
               onChange={v => set('unique_advantage', v)}
               placeholder="Your competitive edge — what can you do that others can't? Speed, price, quality, expertise?"
@@ -510,7 +546,26 @@ export default function OnboardingPage() {
 
             <div style={{ height:16 }}/>
 
-            {/* Social proof */}
+            {/* The rest is optional, so it waits behind one tap */}
+            <div style={{ height:16 }}/>
+            <button
+              type="button"
+              onClick={() => setMoreStory(v => !v)}
+              aria-expanded={moreStory}
+              style={{
+                display:'flex', alignItems:'center', gap:8, width:'100%', minHeight:48, padding:'10px 14px',
+                borderRadius:12, fontFamily:'inherit', fontSize:13.5, cursor:'pointer',
+                background:'transparent', border:`1.5px dashed ${B}`, color:DIM, textAlign:'left',
+              }}
+            >
+              <Sparkles size={14} style={{ color:GOLD, flexShrink:0 }}/>
+              <span style={{ flex:1 }}>Add proof, prices and how people reach you</span>
+              <span style={{ color:GOLD, fontSize:12, flexShrink:0 }}>optional</span>
+              <ChevronDown size={16} style={{ flexShrink:0, transform: moreStory ? 'rotate(180deg)' : 'none', transition:'transform .2s' }}/>
+            </button>
+
+            {moreStory && (
+              <div style={{ marginTop:16 }}>
             <Field
               label="Your key achievement or social proof"
               value={form.social_proof}
@@ -567,6 +622,8 @@ export default function OnboardingPage() {
               onSelect={v => set('call_to_action', v)}
               visible={form.call_to_action.length < 10}
             />
+              </div>
+            )}
           </>
         )}
 

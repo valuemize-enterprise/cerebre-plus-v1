@@ -297,7 +297,7 @@ function MarketingMomentBanner({
         </div>
         <button
           onClick={() => router.push('/tools/strategy-brain')}
-          className="shrink-0 rounded-lg bg-white/5 border border-white/10 px-3 py-1.5 text-xs font-bold text-white/70 hover:text-white hover:bg-white/10"
+          className="shrink-0 min-h-[40px] rounded-lg bg-white/5 border border-white/10 px-3 py-2 text-xs font-bold text-white/70 hover:text-white hover:bg-white/10"
         >
           Fix it →
         </button>
@@ -477,7 +477,7 @@ function ToolRecommendations({
         <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Recommended for you</h2>
         <button
           onClick={() => router.push('/tools')}
-          className="text-xs text-[#E09818] hover:opacity-80"
+          className="inline-flex min-h-[40px] items-center text-xs text-[#E09818] hover:opacity-80"
         >
           See all tools →
         </button>
@@ -585,7 +585,7 @@ function RecentGenerations({
         <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Your recent work</h2>
         <button
           onClick={() => router.push('/history')}
-          className="text-xs text-[#E09818] hover:opacity-80"
+          className="inline-flex min-h-[40px] items-center text-xs text-[#E09818] hover:opacity-80"
         >
           View all →
         </button>
@@ -717,7 +717,7 @@ function DailyInsights({ industry, router }: { industry: string; router: ReturnT
         <h2 className="text-sm font-semibold text-white/50 uppercase tracking-wider">Ideas to try this week</h2>
         <button
           onClick={() => router.push('/insights')}
-          className="text-xs text-[#E09818] hover:opacity-80"
+          className="inline-flex min-h-[40px] items-center text-xs text-[#E09818] hover:opacity-80"
         >
           See all →
         </button>
@@ -740,7 +740,7 @@ function DailyInsights({ industry, router }: { industry: string; router: ReturnT
             </div>
             <button
               onClick={() => router.push(`/tools/${insight.toolId}`)}
-              className="mt-3 text-xs font-semibold text-[#E09818] hover:opacity-80"
+              className="mt-1 inline-flex min-h-[40px] items-center text-xs font-semibold text-[#E09818] hover:opacity-80"
             >
               Try it with {insight.toolName} →
             </button>
@@ -826,7 +826,7 @@ function ProfileCompleteness({
             <button
               key={field.key}
               onClick={() => router.push(field.path)}
-              className="flex w-full items-center gap-2 rounded-lg border border-dashed border-white/10 px-3 py-2 text-left hover:border-[#E09818]/30 hover:bg-[#E09818]/5"
+              className="flex min-h-[44px] w-full items-center gap-2 rounded-lg border border-dashed border-white/10 px-3 py-2 text-left hover:border-[#E09818]/30 hover:bg-[#E09818]/5"
             >
               <Circle className="h-3.5 w-3.5 text-white/50 shrink-0" />
               <span className="text-xs text-white/50">Add {field.label}</span>
@@ -838,7 +838,7 @@ function ProfileCompleteness({
 
       <button
         onClick={() => router.push('/profile')}
-        className="mt-3 w-full rounded-lg bg-[#E09818]/10 border border-[#E09818]/20 py-2 text-xs font-semibold text-[#E09818] hover:bg-[#E09818]/20"
+        className="mt-3 min-h-[44px] w-full rounded-lg bg-[#E09818]/10 border border-[#E09818]/20 py-2 text-xs font-semibold text-[#E09818] hover:bg-[#E09818]/20"
       >
         Finish your business details →
       </button>

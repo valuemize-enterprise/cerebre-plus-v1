@@ -23,7 +23,19 @@ export default function VerifyPage() {
   const fmt = (s: number) => `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`
 
   const handleDigit = (i: number, v: string) => {
-    const c = v.replace(/\D/g, '').slice(-1), nd = [...digits]; nd[i] = c; setDigits(nd); setError('')
+    const only = v.replace(/\D/g, '')
+    // A whole code can land in one box (autofill from the email, or a long-press paste). Spread it out.
+    // (Two characters just means someone typed over a filled box, so that case falls through below.)
+    if (only.length > 2) {
+      const code = only.slice(0, 6)
+      const nd = ['', '', '', '', '', '']
+      code.split('').forEach((ch, k) => { nd[k] = ch })
+      setDigits(nd); setError('')
+      refs.current[Math.min(code.length, 5)]?.focus()
+      if (code.length === 6) verify(code)
+      return
+    }
+    const c = only.slice(-1), nd = [...digits]; nd[i] = c; setDigits(nd); setError('')
     if (c && i < 5) refs.current[i + 1]?.focus()
     if (nd.every(d => d !== '') && c) verify(nd.join(''))
   }
@@ -43,7 +55,7 @@ export default function VerifyPage() {
       const res = await fetch('/api/auth/verify-otp', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify(payload) })
       const data = await res.json()
       if (!res.ok) { setError(data.error || "That code doesn't match. Check your latest email and try again."); setDigits(['', '', '', '', '', '']); refs.current[0]?.focus(); if (data.expired) setTimeLeft(0) }
-      else { setSuccess(true); setTimeout(() => router.push('/onboarding'), 1500) }
+      else { setSuccess(true); setTimeout(() => router.push('/onboarding'), 700) }
     } catch { setError("We couldn't reach the server. Check your connection and try again.") }
     finally { setLoading(false) }
   }
@@ -63,20 +75,20 @@ export default function VerifyPage() {
   const masked = email.replace(/(.{2}).+(@.+)/, '$1***$2')
 
   return (
-    <div style={{ minHeight: '100vh', background: '#080F1F', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 16px' }}>
+    <div style={{ minHeight: '100dvh', background: '#080F1F', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: '20px 16px' }}>
       <div style={{ width: '100%', maxWidth: 420 }}>
         <div style={{ textAlign: 'center', marginBottom: 32 }}>
           <span style={{ fontFamily: "'Georgia',serif", fontSize: 22, fontWeight: 900, color: W, letterSpacing: 2 }}>CEREBRE</span>
           <span style={{ fontFamily: "'Georgia',serif", fontSize: 22, fontWeight: 900, color: GL, letterSpacing: 2 }}> PLUS</span>
         </div>
         {success ? (
-          <div style={{ background: N, border: `1px solid rgba(34,197,94,0.3)`, borderRadius: 18, padding: '40px 28px', textAlign: 'center' }}>
+          <div style={{ background: N, border: `1px solid rgba(34,197,94,0.3)`, borderRadius: 18, padding: 'clamp(28px,8vw,40px) clamp(16px,5vw,28px)', textAlign: 'center' }}>
             <CheckCircle size={48} style={{ color: '#22C55E', margin: '0 auto 16px' }} />
             <h2 style={{ fontFamily: "'Georgia',serif", fontSize: 22, fontWeight: 900, color: W, marginBottom: 8 }}>Email verified!</h2>
             <p style={{ fontSize: 14, color: MUTED }}>Setting up your account…</p>
           </div>
         ) : (
-          <div style={{ background: N, border: `1px solid ${B}`, borderRadius: 18, padding: '32px 28px' }}>
+          <div style={{ background: N, border: `1px solid ${B}`, borderRadius: 18, padding: 'clamp(22px,6vw,32px) clamp(16px,5vw,28px)' }}>
             <div style={{ width: 52, height: 52, borderRadius: 14, background: `${TEAL}15`, border: `1px solid ${TEAL}30`, display: 'flex', alignItems: 'center', justifyContent: 'center', marginBottom: 20 }}>
               <Mail size={24} style={{ color: TEAL }} />
             </div>
@@ -84,11 +96,13 @@ export default function VerifyPage() {
             <p style={{ fontSize: 14, color: MUTED, marginBottom: 24, lineHeight: 1.65 }}>
               We sent a 6-digit code to <strong style={{ color: W }}>{masked || 'your email'}</strong>. Enter it below.
             </p>
-            <div style={{ display: 'flex', gap: 10, justifyContent: 'center', marginBottom: 20 }} onPaste={handlePaste}>
+            <div style={{ display: 'flex', gap: 'clamp(6px,2vw,10px)', justifyContent: 'center', marginBottom: 20, width: '100%' }} onPaste={handlePaste}>
               {digits.map((d, i) => (
-                <input key={i} ref={el => { refs.current[i] = el }} type="text" inputMode="numeric" maxLength={1} value={d}
-                  onChange={e => handleDigit(i, e.target.value)} onKeyDown={e => handleKey(i, e)} disabled={loading || success}
-                  style={{ width: 52, height: 60, textAlign: 'center', fontSize: 26, fontWeight: 900, fontFamily: "'Georgia',serif", background: d ? `${GOLD}15` : 'rgba(255,255,255,0.07)', border: `2px solid ${d ? GOLD + '60' : error ? '#EF444450' : B}`, borderRadius: 12, color: d ? GL : W, outline: 'none', transition: 'all .15s' }}
+                <input key={i} ref={el => { refs.current[i] = el }} type="text" inputMode="numeric" pattern="[0-9]*"
+                  autoComplete="one-time-code" autoFocus={i === 0} aria-label={`Digit ${i + 1} of 6`}
+                  value={d} onChange={e => handleDigit(i, e.target.value)} onKeyDown={e => handleKey(i, e)}
+                  onFocus={e => e.currentTarget.select()} disabled={loading || success}
+                  style={{ flex: '1 1 0', minWidth: 0, maxWidth: 52, height: 'clamp(52px,15vw,60px)', textAlign: 'center', fontSize: 'clamp(22px,7vw,26px)', fontWeight: 900, fontFamily: "'Georgia',serif", background: d ? `${GOLD}15` : 'rgba(255,255,255,0.07)', border: `2px solid ${d ? GOLD + '60' : error ? '#EF444450' : B}`, borderRadius: 12, color: d ? GL : W, outline: 'none', transition: 'all .15s', boxSizing: 'border-box', padding: 0 }}
                 />
               ))}
             </div>
