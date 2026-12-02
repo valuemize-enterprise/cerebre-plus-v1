@@ -1,47 +1,47 @@
 'use client'
 // ═══════════════════════════════════════════════════════════════
 // /app/(dashboard)/profile/page.tsx
-// Business profile — the brain of every Cerebre Plus tool output.
-// Completeness directly determines output quality.
-// Mobile-first, section-by-section, auto-save on blur.
+// Business profile: the brain of every Cerebre Plus result.
+// The more complete it is, the more the results sound like the business.
+//
+// How saving works (this matters for customers' data):
+//   • Text boxes save when you leave them. Choices (industry, voice, city,
+//     challenges, suggestions) save a moment after you tap.
+//   • Everything is read from one always-current copy of the form, so a save
+//     can never send an older version of what you just typed.
+//   • What gets sent is built by buildProfilePayload (lib/tools/profile-fields):
+//     blank years become null, brand voice is one of the accepted values, and
+//     only real columns are sent.
+//   • Nothing is written when nothing changed.
+//
+// Links like /profile?focus=whatsapp open the right tab and put the cursor
+// in that field (the dashboard's "complete your profile" list uses them).
 // ═══════════════════════════════════════════════════════════════
 
 import React, { useState, useCallback, useEffect, useRef, useMemo } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
-import { motion, AnimatePresence }    from 'framer-motion'
+import { motion } from 'framer-motion'
 import {
-  CheckCircle2, Circle, AlertCircle, Upload,
-  Save, Sparkles, ChevronRight, Info,
-  Building2, Target, Palette, Globe, Phone,
+  CheckCircle2, Circle, Upload, Save, Sparkles, ChevronRight, ChevronLeft,
+  Building2, Target, Palette, Globe, Phone, Loader2,
 } from 'lucide-react'
 import { createBrowserClient }  from '@/lib/supabase/client'
 import { useUser }              from '@/lib/hooks/useUser'
 import { useToast }             from '@/components/ui/ModalToastSelect'
 import { SuggestionStrip }                         from '@/components/tools/SuggestionStrip'
-import { AISuggestionStrip, AI_ELIGIBLE_SEMANTICS }  from '@/components/tools/AISuggestionStrip'
+import { AISuggestionStrip }                       from '@/components/tools/AISuggestionStrip'
 import {
   getFieldSuggestions,
-  detectFieldSemantic,
   type ProfileContext,
 } from '@/lib/tools/form-suggestions'
 import { IndustrySelector } from '@/components/ui/IndustrySelector'
+import {
+  BRAND_VOICES, LANGUAGES, SECTION_LABELS, SECTION_HINTS,
+  cleanBrandVoice, cleanLanguage, isHexColour, sectionForField, fieldDomId,
+  calcCompleteness, buildProfilePayload, type ProfileForm,
+} from '@/lib/tools/profile-fields'
 
-const NAVY = '#0B1F3A'
 const GOLD = '#E09818'
-
-// ─────────────────────────────────────────────────────────────
-// FIELD DEFINITIONS
-// ─────────────────────────────────────────────────────────────
-
-const BRAND_VOICES = [
-  { value: 'professional',     label: 'Professional & authoritative' },
-  { value: 'warm_friendly',    label: 'Warm & friendly' },
-  { value: 'bold_direct',      label: 'Bold & direct' },
-  { value: 'educational',      label: 'Educational & informative' },
-  { value: 'playful_energetic', label: 'Playful & energetic' },
-  { value: 'luxury_premium',   label: 'Luxury & premium' },
-  { value: 'community_local',  label: 'Community-focused & local' },
-]
 
 const NIGERIAN_CITIES = [
   'Lagos', 'Abuja', 'Port Harcourt', 'Kano', 'Ibadan', 'Enugu',
@@ -50,6 +50,7 @@ const NIGERIAN_CITIES = [
   'Owerri', 'Asaba', 'Akure', 'Sokoto', 'Other',
 ]
 
+// These exact strings are what get saved, so they are not reworded.
 const CHALLENGE_OPTIONS = [
   'Not generating enough leads',
   'Converting enquiries to sales',
@@ -63,59 +64,69 @@ const CHALLENGE_OPTIONS = [
   'WhatsApp marketing effectiveness',
 ]
 
+const INPUT_BASE =
+  'w-full rounded-xl border border-white/15 bg-white/5 px-4 text-base text-white placeholder:text-white/50 focus:border-[#E09818]/60 focus:outline-none focus:ring-2 focus:ring-[#E09818]/25 transition-colors'
+
 // ─────────────────────────────────────────────────────────────
 // FIELD COMPONENTS
 // ─────────────────────────────────────────────────────────────
 
 function FieldInput({
-  label, value, onChange, onBlur,
-  placeholder, type = 'text', maxLength, helpText, required, autoFocus,
+  id, label, value, onChange, onBlur,
+  placeholder, type = 'text', maxLength, helpText, required,
+  inputMode, autoCapitalize, min, max,
 }: {
-  label:        string
-  value:        string
-  onChange:     (v: string) => void
-  onBlur?:      () => void
-  placeholder?: string
-  type?:        string
-  maxLength?:   number
-  helpText?:    string
-  required?:    boolean
-  autoFocus?:   boolean
+  id:              string
+  label:           string
+  value:           string
+  onChange:        (v: string) => void
+  onBlur?:         () => void
+  placeholder?:    string
+  type?:           string
+  maxLength?:      number
+  helpText?:       string
+  required?:       boolean
+  inputMode?:      React.HTMLAttributes<HTMLInputElement>['inputMode']
+  autoCapitalize?: string
+  min?:            number
+  max?:            number
 }) {
+  const hintId = `${id}-hint`
   return (
     <div className="space-y-1.5">
-      <label className="flex items-center gap-1.5 text-sm font-medium text-white/70">
+      <label htmlFor={id} className="block text-sm font-medium text-white/85">
         {label}
-        {required && <span className="text-[#E09818] text-xs">*</span>}
-        {helpText && (
-          <span className="group relative">
-            <Info className="h-3.5 w-3.5 text-white/50 cursor-help" />
-            <span className="pointer-events-none absolute left-5 top-0 z-10 hidden w-48 rounded-lg bg-[#0B1F3A] border border-white/10 p-2 text-xs text-white/60 group-hover:block">
-              {helpText}
-            </span>
-          </span>
-        )}
+        {required && <span className="ml-1 text-xs text-[#E09818]" aria-hidden="true">*</span>}
       </label>
+      {helpText && <p id={hintId} className="text-sm text-white/60">{helpText}</p>}
       <input
+        id={id}
         type={type}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
         placeholder={placeholder}
         maxLength={maxLength}
-        autoFocus={autoFocus}
-        className="w-full rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:border-[#E09818]/50 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20 transition-all"
+        inputMode={inputMode}
+        autoCapitalize={autoCapitalize}
+        autoCorrect={autoCapitalize === 'none' ? 'off' : undefined}
+        spellCheck={autoCapitalize === 'none' ? false : undefined}
+        min={min}
+        max={max}
+        aria-describedby={helpText ? hintId : undefined}
+        className={`${INPUT_BASE} min-h-[48px] py-3`}
       />
       {maxLength && value.length > maxLength * 0.8 && (
-        <p className="text-right text-xs text-white/50">{value.length}/{maxLength}</p>
+        <p className="text-right text-xs text-white/60">{value.length}/{maxLength}</p>
       )}
     </div>
   )
 }
 
 function FieldTextarea({
-  label, value, onChange, onBlur, placeholder, rows = 3, maxLength, helpText, required,
+  id, label, value, onChange, onBlur, placeholder, rows = 3, maxLength, helpText, required,
 }: {
+  id:           string
   label:        string
   value:        string
   onChange:     (v: string) => void
@@ -126,117 +137,104 @@ function FieldTextarea({
   helpText?:    string
   required?:    boolean
 }) {
+  const hintId = `${id}-hint`
   return (
     <div className="space-y-1.5">
-      <label className="flex items-center gap-1.5 text-sm font-medium text-white/70">
+      <label htmlFor={id} className="block text-sm font-medium text-white/85">
         {label}
-        {required && <span className="text-[#E09818] text-xs">*</span>}
+        {required && <span className="ml-1 text-xs text-[#E09818]" aria-hidden="true">*</span>}
       </label>
-      {helpText && <p className="text-xs text-white/50">{helpText}</p>}
+      {helpText && <p id={hintId} className="text-sm text-white/60">{helpText}</p>}
       <textarea
+        id={id}
         value={value}
         onChange={(e) => onChange(e.target.value)}
         onBlur={onBlur}
         placeholder={placeholder}
         rows={rows}
         maxLength={maxLength}
-        className="w-full resize-none rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:border-[#E09818]/50 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20 transition-all"
+        aria-describedby={helpText ? hintId : undefined}
+        className={`${INPUT_BASE} resize-none py-3`}
       />
-      {maxLength && <p className="text-right text-xs text-white/50">{value.length}/{maxLength}</p>}
+      {maxLength && <p className="text-right text-xs text-white/60">{value.length}/{maxLength}</p>}
     </div>
   )
-}
-
-// ─────────────────────────────────────────────────────────────
-// COMPLETENESS CALCULATOR
-// ─────────────────────────────────────────────────────────────
-
-type ProfileForm = Record<string, any>
-
-const SCORED_FIELDS: Array<{ key: keyof ProfileForm; weight: number; label: string }> = [
-  { key: 'business_name',    weight: 10, label: 'Business name' },
-  { key: 'industry',         weight: 10, label: 'Industry' },
-  { key: 'city',             weight: 8,  label: 'City' },
-  { key: 'description',      weight: 12, label: 'Business description' },
-  { key: 'unique_advantage', weight: 12, label: 'Unique advantage' },
-  { key: 'target_customer',  weight: 10, label: 'Target customer' },
-  { key: 'whatsapp',         weight: 10, label: 'WhatsApp number' },
-  { key: 'social_proof',     weight: 8,  label: 'Social proof' },
-  { key: 'brand_voice',      weight: 5,  label: 'Brand voice' },
-  { key: 'price_range',      weight: 5,  label: 'Price range' },
-  { key: 'years_in_business', weight: 5, label: 'Years in business' },
-  { key: 'marketing_challenges', weight: 5, label: 'Marketing challenges' },
-]
-
-function calcCompleteness(form: ProfileForm): { score: number; missing: string[] } {
-  let total = 0
-  const missing: string[] = []
-  for (const field of SCORED_FIELDS) {
-    const v = form[field.key]
-    const filled = Array.isArray(v) ? v.length > 0 : Boolean(v)
-    if (filled) total += field.weight
-    else missing.push(field.label)
-  }
-  return { score: Math.min(100, total), missing: missing.slice(0, 4) }
 }
 
 // ─────────────────────────────────────────────────────────────
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────
 
+type SaveState = 'idle' | 'saving' | 'saved'
+
 export default function ProfilePage() {
   const router      = useRouter()
   const params      = useSearchParams()
   const focusField  = params.get('focus')
-  const { profile: initialProfile } = useUser()
+  const { profile: initialProfile, loading: profileLoading } = useUser()
   const { toast }   = useToast()
-  const supabase    = createBrowserClient()
+  const supabase    = useMemo(() => createBrowserClient(), [])
 
-  const [form, setForm]         = useState<ProfileForm>({})
-  const [saving, setSaving]     = useState(false)
-  const [saved,  setSaved]      = useState(false)
+  const [form, setForm]                   = useState<ProfileForm>({})
+  const [saveState, setSaveState]         = useState<SaveState>('idle')
   const [logoUploading, setLogoUploading] = useState(false)
-  const [activeSection, setActiveSection] = useState(0)
-  const fileRef = useRef<HTMLInputElement>(null)
+  const [activeSection, setActiveSection] = useState(() => sectionForField(focusField))
 
-  // Initialise form from profile
+  const fileRef      = useRef<HTMLInputElement>(null)
+  const formRef      = useRef<ProfileForm>({})          // always-current copy; saves read from here
+  const initialised  = useRef(false)
+  const lastSaved    = useRef('')                       // what the database already has
+  const flashTimer   = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const soonTimer    = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const claimTried   = useRef(false)
+  const focusDone    = useRef(false)
+  const inflight     = useRef<{ key: string; promise: Promise<boolean> } | null>(null)   // a save already on its way
+
+  const profileId = (initialProfile as any)?.id as string | undefined
+
+  // Fill the form once, when the profile arrives.
   useEffect(() => {
-    if (initialProfile) {
-      setForm({
-        business_name:     initialProfile.business_name || '',
-        industry:          initialProfile.industry      || '',
-        city:              initialProfile.city          || '',
-        country:           initialProfile.country       || 'Nigeria',
-        years_in_business: initialProfile.years_in_business?.toString() || '',
-        description:       initialProfile.description   || '',
-        unique_advantage:  initialProfile.unique_advantage  || '',
-        target_customer:   initialProfile.target_customer   || '',
-        brand_voice:       initialProfile.brand_voice        || '',
-        language_preference: initialProfile.language_preference || 'en-NG',
-        price_range:       initialProfile.price_range    || '',
-        social_proof:      initialProfile.social_proof   || '',
-        logo_url:          initialProfile.logo_url       || '',
-        brand_colour:      initialProfile.brand_colour   || '#E09818',
-        whatsapp:          initialProfile.whatsapp       || '',
-        phone:             initialProfile.phone          || '',
-        email_contact:     initialProfile.email_contact  || '',
-        address:           initialProfile.address        || '',
-        business_hours:    initialProfile.business_hours || '',
-        instagram:         initialProfile.instagram      || '',
-        facebook:          initialProfile.facebook       || '',
-        linkedin:          initialProfile.linkedin       || '',
-        tiktok:            initialProfile.tiktok         || '',
-        marketing_challenges: (initialProfile.marketing_challenges as string[]) || [],
-        primary_cta:       initialProfile.primary_cta   || '',
-      })
+    if (!initialProfile || initialised.current) return
+    initialised.current = true
+    const p: any = initialProfile
+    const f: ProfileForm = {
+      business_name:     p.business_name || '',
+      industry:          p.industry      || '',
+      city:              p.city          || '',
+      country:           p.country       || 'Nigeria',
+      years_in_business: p.years_in_business?.toString() || '',
+      description:       p.description   || '',
+      unique_advantage:  p.unique_advantage  || '',
+      target_customer:   p.target_customer   || '',
+      brand_voice:       cleanBrandVoice(p.brand_voice),
+      language_preference: cleanLanguage(p.language_preference),
+      price_range:       p.price_range    || '',
+      social_proof:      p.social_proof   || '',
+      logo_url:          p.logo_url       || '',
+      brand_colour:      p.brand_colour   || '#E09818',
+      whatsapp:          p.whatsapp       || '',
+      phone:             p.phone          || '',
+      email_contact:     p.email_contact  || '',
+      address:           p.address        || '',
+      business_hours:    p.business_hours || '',
+      instagram:         p.instagram      || '',
+      facebook:          p.facebook       || '',
+      linkedin:          p.linkedin       || '',
+      tiktok:            p.tiktok         || '',
+      marketing_challenges: (p.marketing_challenges as string[]) || [],
+      primary_cta:       p.primary_cta    || '',
     }
+    formRef.current = f
+    lastSaved.current = JSON.stringify(buildProfilePayload(f))
+    setForm(f)
   }, [initialProfile])
 
   const setField = useCallback((key: string, value: any) => {
-    setForm((prev) => ({ ...prev, [key]: value }))
+    formRef.current = { ...formRef.current, [key]: value }
+    setForm(formRef.current)
   }, [])
 
-  // Suggestion engine context — updates as user fills in fields
+  // Suggestion engine context: updates as the form is filled in.
   const profileCtx = useMemo((): ProfileContext => ({
     businessName:     form.business_name as string,
     industry:         form.industry      as string,
@@ -246,37 +244,48 @@ export default function ProfilePage() {
     uniqueAdvantage:  form.unique_advantage as string,
   }), [form.business_name, form.industry, form.city, form.target_customer, form.description, form.unique_advantage])
 
-  const claimTried = useRef(false)
+  // Saves what is in the form now. `only` limits it to some fields; `force` saves even if nothing changed.
+  const persist = useCallback(async (opts: { only?: string[]; force?: boolean } = {}): Promise<boolean> => {
+    if (!profileId) return false
+    const current = formRef.current
+    const payload = buildProfilePayload(current, opts.only)
+    const key = JSON.stringify(buildProfilePayload(current))
 
-  const saveProfile = useCallback(async (partial?: Partial<ProfileForm>) => {
-    setSaving(true)
-    const toSave = { ...(partial || form) }
-
-    // Convert years to number
-    if (toSave.years_in_business) {
-      toSave.years_in_business = parseInt(toSave.years_in_business as string, 10) || null
+    const flashSaved = () => {
+      setSaveState('saved')
+      if (flashTimer.current) clearTimeout(flashTimer.current)
+      flashTimer.current = setTimeout(() => setSaveState('idle'), 2200)
     }
 
-    const { score } = calcCompleteness(form)
-    toSave.profile_completeness_score = score
+    if (!opts.only && key === lastSaved.current) {
+      if (opts.force) flashSaved()
+      return true
+    }
 
-    const { error } = await supabase
-      .from('profiles')
-      .update(toSave)
-      .eq('id', (initialProfile as any)?.id || '')
+    // The same data is already being saved (for example a field's blur, then a tap on Done): wait for that one.
+    if (!opts.only && inflight.current?.key === key) return inflight.current.promise
 
-    setSaving(false)
+    const run = (async (): Promise<boolean> => {
+      setSaveState('saving')
+      const { score } = calcCompleteness(current)
+      const { error } = await supabase
+        .from('profiles')
+        .update({ ...payload, profile_completeness_score: score })
+        .eq('id', profileId)
 
-    if (error) {
-      toast({ type: 'error', title: 'Save failed', description: error.message })
-    } else {
-      setSaved(true)
-      setTimeout(() => setSaved(false), 2500)
+      if (error) {
+        console.error('[profile] save failed:', error.message)
+        setSaveState('idle')
+        toast({ type: 'error', title: "We couldn't save that", description: 'Check your connection, then tap Save to try again.' })
+        return false
+      }
+
+      if (!opts.only) lastSaved.current = key
+      flashSaved()
 
       // Skipped onboarding earlier? Filling in the basics here earns the same setup bonus.
       // The server pays it once per account, so asking again is harmless.
-      const f = form as any
-      if (!claimTried.current && f.business_name?.trim() && f.industry) {
+      if (!claimTried.current && current.business_name?.trim() && current.industry) {
         claimTried.current = true
         fetch('/api/onboarding/claim', { method: 'POST' })
           .then(r => (r.ok ? r.json() : null))
@@ -285,20 +294,72 @@ export default function ProfilePage() {
           })
           .catch(() => {})
       }
-    }
-  }, [form, supabase, initialProfile, toast])
+      return true
+    })()
 
-  const autoSave = useCallback(async () => {
-    if (!(initialProfile as any)?.id) return
-    await saveProfile()
-  }, [saveProfile, initialProfile])
+    if (!opts.only) {
+      inflight.current = { key, promise: run }
+      run.finally(() => { if (inflight.current?.promise === run) inflight.current = null })
+    }
+    return run
+  }, [profileId, supabase, toast])
+
+  const persistRef = useRef(persist)
+  persistRef.current = persist
+
+  // A tap on a choice saves a moment later (so quick changes go out together).
+  const saveSoon = useCallback(() => {
+    if (soonTimer.current) clearTimeout(soonTimer.current)
+    soonTimer.current = setTimeout(() => { soonTimer.current = null; persistRef.current() }, 600)
+  }, [])
+
+  const pick = useCallback((key: string, value: any) => {
+    setField(key, value)
+    saveSoon()
+  }, [setField, saveSoon])
+
+  // Leaving the page with a save waiting: send it now.
+  useEffect(() => () => {
+    if (flashTimer.current) clearTimeout(flashTimer.current)
+    if (soonTimer.current) { clearTimeout(soonTimer.current); persistRef.current() }
+  }, [])
+
+  // Put the cursor in a field (and bring it into view).
+  const focusFieldEl = useCallback((key: string) => {
+    const el = document.getElementById(fieldDomId(key))
+    if (!el) return false
+    el.scrollIntoView({ block: 'center', behavior: 'smooth' })
+    if (el instanceof HTMLInputElement || el instanceof HTMLTextAreaElement || el instanceof HTMLSelectElement) {
+      el.focus({ preventScroll: true })
+    }
+    return true
+  }, [])
+
+  // Arrived from a link like /profile?focus=whatsapp.
+  useEffect(() => {
+    if (!focusField || focusDone.current || profileLoading || !initialised.current) return
+    const t = setTimeout(() => { if (focusFieldEl(focusField)) focusDone.current = true }, 150)
+    return () => clearTimeout(t)
+  }, [focusField, profileLoading, form, focusFieldEl])
+
+  const goSection = useCallback((i: number) => {
+    setActiveSection(i)
+    requestAnimationFrame(() => document.getElementById('profile-tabs')?.scrollIntoView({ block: 'start', behavior: 'smooth' }))
+  }, [])
+
+  const jumpToField = useCallback((key: string) => {
+    setActiveSection(sectionForField(key))
+    setTimeout(() => focusFieldEl(key), 200)
+  }, [focusFieldEl])
 
   // Logo upload
   const handleLogoUpload = async (e: React.ChangeEvent<HTMLInputElement>) => {
-    const file = e.target.files?.[0]
+    const input = e.target
+    const file = input.files?.[0]
     if (!file) return
     if (file.size > 2 * 1024 * 1024) {
-      toast({ type: 'warning', title: 'File too large', description: 'Logo must be under 2MB' })
+      toast({ type: 'warning', title: 'That file is too big', description: 'Please choose a logo under 2MB.' })
+      input.value = ''
       return
     }
     setLogoUploading(true)
@@ -306,25 +367,26 @@ export default function ProfilePage() {
       const formData = new FormData()
       formData.append('file', file)
       const res = await fetch('/api/profile/upload-logo', { method: 'POST', body: formData })
-      if (!res.ok) throw new Error(await res.text())
+      if (!res.ok) throw new Error('upload failed')
       const { url } = await res.json()
       setField('logo_url', url)
-      await saveProfile({ logo_url: url })
-      toast({ type: 'success', title: 'Logo uploaded!', description: 'Your logo is now saved.' })
-    } catch (err: any) {
-      toast({ type: 'error', title: 'Upload failed', description: err.message })
+      await persist({ only: ['logo_url'] })
+      toast({ type: 'success', title: 'Logo saved', description: 'It will show on the designs you make.' })
+    } catch {
+      toast({ type: 'error', title: "We couldn't upload that logo", description: 'Try a PNG or JPG under 2MB.' })
     }
     setLogoUploading(false)
+    input.value = ''
   }
 
   const { score, missing } = calcCompleteness(form)
 
-  const SECTIONS = [
-    { icon: <Building2 className="h-4 w-4" />, label: 'Business' },
-    { icon: <Target className="h-4 w-4" />,    label: 'Marketing' },
-    { icon: <Palette className="h-4 w-4" />,   label: 'Brand' },
-    { icon: <Globe className="h-4 w-4" />,     label: 'Online' },
-    { icon: <Phone className="h-4 w-4" />,     label: 'Contact' },
+  const SECTION_ICONS = [
+    <Building2 key="b" className="h-5 w-5" />,
+    <Target    key="m" className="h-5 w-5" />,
+    <Palette   key="p" className="h-5 w-5" />,
+    <Globe     key="o" className="h-5 w-5" />,
+    <Phone     key="c" className="h-5 w-5" />,
   ]
 
   const qualityLabel =
@@ -333,499 +395,570 @@ export default function ProfilePage() {
     score < 90 ? { text: 'Great',   colour: '#10B881' } :
                  { text: 'Expert',  colour: '#E09818' }
 
-  return (
-    <div className="min-h-screen pb-24 md:pb-10" style={{ background: NAVY }}>
-      <div className="mx-auto max-w-2xl px-4 py-6 space-y-6">
+  const challenges = (form.marketing_challenges as string[]) || []
+  const colourText = (form.brand_colour as string) || ''
+  const showSkeleton = profileLoading && !initialProfile
 
-        {/* ── Header ─────────────────────────────── */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-black text-white">Business Profile</h1>
-            <p className="mt-1 text-sm text-white/40">
-              The AI uses this to personalise every output. More detail = better results.
+  return (
+    <div className="mx-auto max-w-2xl space-y-5">
+
+      {/* ── Header ─────────────────────────────── */}
+      <div className="flex items-start justify-between gap-3">
+        <div className="min-w-0">
+          <h1 className="text-2xl font-black text-white">Business profile</h1>
+          <p className="mt-1 text-sm text-white/65">
+            Tell us once. We use it in everything we write for you.
+          </p>
+        </div>
+        <button
+          type="button"
+          onClick={() => persist({ force: true })}
+          disabled={saveState === 'saving' || showSkeleton}
+          className={`flex min-h-[44px] shrink-0 items-center gap-1.5 rounded-xl px-4 text-sm font-bold transition-colors ${
+            saveState === 'saved'
+              ? 'border border-emerald-500/30 bg-emerald-500/15 text-emerald-300'
+              : 'bg-[#E09818] text-[#0B1F3A] hover:opacity-90'
+          } disabled:opacity-60`}
+        >
+          {saveState === 'saved'
+            ? <><CheckCircle2 className="h-4 w-4" aria-hidden="true" /> Saved</>
+            : saveState === 'saving'
+              ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> Saving…</>
+              : <><Save className="h-4 w-4" aria-hidden="true" /> Save</>}
+        </button>
+      </div>
+
+      {showSkeleton ? (
+        <div className="space-y-4" aria-busy="true" aria-label="Loading your profile">
+          <div className="h-32 animate-pulse rounded-2xl bg-white/5" />
+          <div className="h-16 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-12 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-12 animate-pulse rounded-xl bg-white/5" />
+          <div className="h-28 animate-pulse rounded-xl bg-white/5" />
+        </div>
+      ) : (<>
+
+      {/* ── How complete it is ─────────────────── */}
+      <div className="rounded-2xl border border-white/10 bg-white/5 p-4 sm:p-5">
+        <div className="flex items-center gap-4 sm:gap-5">
+          <div className="relative h-20 w-20 shrink-0">
+            <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80" aria-hidden="true">
+              <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
+              <circle
+                cx="40" cy="40" r="34"
+                fill="none"
+                stroke={qualityLabel.colour}
+                strokeWidth="6"
+                strokeDasharray={`${2 * Math.PI * 34}`}
+                strokeDashoffset={`${2 * Math.PI * 34 * (1 - score / 100)}`}
+                strokeLinecap="round"
+                className="transition-all duration-700"
+              />
+            </svg>
+            <div className="absolute inset-0 flex flex-col items-center justify-center">
+              <span className="text-lg font-black text-white">{score}%</span>
+              <span className="text-[11px] font-semibold" style={{ color: qualityLabel.colour }}>
+                {qualityLabel.text}
+              </span>
+            </div>
+          </div>
+
+          <div className="min-w-0 flex-1">
+            <p className="text-sm font-semibold text-white">
+              {score >= 90 ? 'Your profile is complete' : 'Your profile is ' + score + '% complete'}
+            </p>
+            <p className="mt-1 text-sm text-white/65">
+              {score >= 90
+                ? 'Everything we write is made for your business.'
+                : 'Add these next. Your results will sound more like you.'}
             </p>
           </div>
-          <button
-            onClick={() => saveProfile()}
-            disabled={saving}
-            className={`flex items-center gap-1.5 rounded-xl px-4 py-2 text-sm font-bold transition-all ${
-              saved
-                ? 'bg-emerald-500/15 border border-emerald-500/30 text-emerald-400'
-                : 'bg-[#E09818] text-[#0B1F3A] hover:opacity-90'
-            } disabled:opacity-60`}
-          >
-            {saved
-              ? <><CheckCircle2 className="h-4 w-4" /> Saved</>
-              : saving
-                ? <><span className="animate-spin">⏳</span> Saving…</>
-                : <><Save className="h-4 w-4" /> Save</>}
-          </button>
         </div>
-
-        {/* ── Completeness ring ──────────────────── */}
-        <div className="rounded-2xl border border-white/10 bg-white/5 p-5">
-          <div className="flex items-center gap-5">
-            {/* Ring */}
-            <div className="relative h-20 w-20 shrink-0">
-              <svg className="h-20 w-20 -rotate-90" viewBox="0 0 80 80">
-                <circle cx="40" cy="40" r="34" fill="none" stroke="rgba(255,255,255,0.08)" strokeWidth="6" />
-                <circle
-                  cx="40" cy="40" r="34"
-                  fill="none"
-                  stroke={qualityLabel.colour}
-                  strokeWidth="6"
-                  strokeDasharray={`${2 * Math.PI * 34}`}
-                  strokeDashoffset={`${2 * Math.PI * 34 * (1 - score / 100)}`}
-                  strokeLinecap="round"
-                  className="transition-all duration-700"
-                />
-              </svg>
-              <div className="absolute inset-0 flex flex-col items-center justify-center">
-                <span className="text-lg font-black text-white">{score}%</span>
-                <span className="text-[10px] font-semibold" style={{ color: qualityLabel.colour }}>
-                  {qualityLabel.text}
-                </span>
-              </div>
-            </div>
-
-            <div className="flex-1 min-w-0">
-              <p className="text-sm font-semibold text-white">
-                Profile quality: <span style={{ color: qualityLabel.colour }}>{qualityLabel.text}</span>
-              </p>
-              <p className="text-xs text-white/40 mt-1">
-                {score >= 90
-                  ? 'Your profile is fully optimised — every tool output is personalised to the maximum.'
-                  : `Complete these fields for significantly better outputs:`}
-              </p>
-              {missing.length > 0 && (
-                <div className="mt-2 flex flex-wrap gap-1.5">
-                  {missing.map((f) => (
-                    <span key={f} className="rounded-full bg-amber-500/10 border border-amber-500/20 px-2 py-0.5 text-xs text-amber-400">
-                      + {f}
-                    </span>
-                  ))}
-                </div>
-              )}
-            </div>
+        {missing.length > 0 && (
+          <div className="mt-3 flex flex-wrap gap-2">
+            {missing.slice(0, 3).map((m) => (
+              <button
+                key={m.key}
+                type="button"
+                onClick={() => jumpToField(m.key)}
+                className="min-h-[40px] rounded-full border border-amber-500/30 bg-amber-500/10 px-3.5 text-sm font-medium text-amber-300 transition-colors hover:bg-amber-500/20"
+              >
+                + {m.label}
+              </button>
+            ))}
           </div>
-        </div>
-
-        {/* ── Section tabs ───────────────────────── */}
-        <div className="flex gap-1 rounded-xl border border-white/10 bg-white/5 p-1">
-          {SECTIONS.map((s, i) => (
-            <button
-              key={s.label}
-              onClick={() => setActiveSection(i)}
-              className={`flex flex-1 items-center justify-center gap-1.5 rounded-lg py-2.5 text-xs font-semibold transition-all ${
-                activeSection === i
-                  ? 'bg-[#E09818] text-[#0B1F3A]'
-                  : 'text-white/40 hover:text-white/60'
-              }`}
-            >
-              {s.icon}
-              <span className="hidden sm:inline">{s.label}</span>
-            </button>
-          ))}
-        </div>
-
-        {/* ── SECTION 0: Business ────────────────── */}
-        {activeSection === 0 && (
-          <motion.div key="business" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-            {/* Logo */}
-            <div className="flex items-center gap-4">
-              <div
-                className="h-20 w-20 shrink-0 rounded-2xl border border-white/10 bg-white/5 flex items-center justify-center cursor-pointer hover:bg-white/10 transition-all overflow-hidden"
-                onClick={() => fileRef.current?.click()}
-              >
-                {form.logo_url
-                  ? <img src={form.logo_url as string} alt="Logo" className="h-full w-full object-contain p-1" />
-                  : logoUploading
-                    ? <span className="text-xs text-white/50 animate-pulse">Uploading…</span>
-                    : <Upload className="h-6 w-6 text-white/50" />}
-              </div>
-              <div>
-                <p className="text-sm font-semibold text-white">Business Logo</p>
-                <p className="text-xs text-white/40 mt-0.5">PNG, JPG or SVG · Max 2MB</p>
-                <button
-                  onClick={() => fileRef.current?.click()}
-                  className="mt-2 rounded-lg border border-white/10 bg-white/5 px-3 py-1.5 text-xs text-white/60 hover:text-white"
-                >
-                  {form.logo_url ? 'Change logo' : 'Upload logo'}
-                </button>
-                <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
-              </div>
-            </div>
-
-            <FieldInput
-              label="Business name" required
-              value={form.business_name as string || ''}
-              onChange={(v) => setField('business_name', v)}
-              onBlur={autoSave}
-              placeholder="e.g. Luxe Interiors Lagos"
-              autoFocus={focusField === 'business_name'}
-            />
-
-            <div style={{ marginBottom: 16 }}>
-              <label className="block text-xs font-bold text-white/50 uppercase tracking-wider mb-2">
-                Industry / Sector <span className="text-[#E09818]">*</span>
-              </label>
-              <IndustrySelector
-                value={form.industry as string || ''}
-                onChange={(v) => { setField('industry', v); setTimeout(autoSave, 100) }}
-              />
-            </div>
-
-            <div className="grid grid-cols-2 gap-4">
-              <div className="space-y-1.5">
-                <label className="text-sm font-medium text-white/70">City <span className="text-[#E09818] text-xs">*</span></label>
-                <select
-                  value={form.city as string || ''}
-                  onChange={(e) => setField('city', e.target.value)}
-                  onBlur={autoSave}
-                  className="w-full rounded-xl border border-white/10 bg-[#0B1F3A] px-4 py-3 text-sm text-white focus:border-[#E09818]/50 focus:outline-none"
-                >
-                  <option className='bg-black' value="">Select city</option>
-                  {NIGERIAN_CITIES.map((c) => <option key={c} className='bg-black' value={c}>{c}</option>)}
-                </select>
-              </div>
-              <FieldInput
-                label="Years in business"
-                value={form.years_in_business as string || ''}
-                onChange={(v) => setField('years_in_business', v)}
-                onBlur={autoSave}
-                type="number"
-                placeholder="e.g. 3"
-              />
-            </div>
-
-            <FieldTextarea
-              label="Business description" required
-              value={form.description as string || ''}
-              onChange={(v) => setField('description', v)}
-              onBlur={autoSave}
-              placeholder="What does your business do? Who do you serve? What makes you different? Write 2-3 sentences."
-              rows={4}
-              maxLength={500}
-              helpText="This is the most used field — the AI reads this for every output."
-            />
-            <AISuggestionStrip
-              fieldId="description"
-              fieldLabel="What does your business do?"
-              fieldSemantic="product_service"
-              toolId="profile"
-              toolName="Business Profile"
-              existingInputs={{
-                industry:  form.industry  as string || '',
-                city:      form.city      as string || '',
-              }}
-              onSelect={(v) => { setField('description', v); setTimeout(autoSave, 300) }}
-              visible={(form.description as string || '').length < 30}
-            />
-
-            <FieldTextarea
-              label="Your unique advantage" required
-              value={form.unique_advantage as string || ''}
-              onChange={(v) => setField('unique_advantage', v)}
-              onBlur={autoSave}
-              placeholder="What can you do that your competitors can't? e.g. '5-year warranty, same-day delivery in Lagos, 400+ satisfied clients'"
-              rows={3}
-              maxLength={300}
-            />
-            <AISuggestionStrip
-              fieldId="unique_advantage"
-              fieldLabel="What makes you different?"
-              fieldSemantic="usp_differentiator"
-              toolId="profile"
-              toolName="Business Profile"
-              existingInputs={{
-                description: form.description as string || '',
-                industry:    form.industry    as string || '',
-                city:        form.city        as string || '',
-              }}
-              onSelect={(v) => { setField('unique_advantage', v); setTimeout(autoSave, 300) }}
-              visible={(form.unique_advantage as string || '').length < 25}
-            />
-
-            <FieldTextarea
-              label="Your social proof / track record"
-              value={form.social_proof as string || ''}
-              onChange={(v) => setField('social_proof', v)}
-              onBlur={autoSave}
-              placeholder="e.g. 'Over 400 homes transformed in Lagos since 2019' or '₦1.2B in client revenue generated'"
-              rows={2}
-              maxLength={200}
-              helpText="Used in trust signals throughout your outputs — be specific."
-            />
-            <AISuggestionStrip
-              fieldId="social_proof"
-              fieldLabel="Your key achievement or social proof"
-              fieldSemantic="social_proof"
-              toolId="profile"
-              toolName="Business Profile"
-              existingInputs={{
-                description:     form.description     as string || '',
-                industry:        form.industry        as string || '',
-                unique_advantage:form.unique_advantage as string || '',
-              }}
-              onSelect={(v) => { setField('social_proof', v); setTimeout(autoSave, 300) }}
-              visible={(form.social_proof as string || '').length < 15}
-            />
-
-            <FieldTextarea
-              label="Target customer"
-              value={form.target_customer as string || ''}
-              onChange={(v) => setField('target_customer', v)}
-              onBlur={autoSave}
-              placeholder="e.g. 'Lagos homeowners aged 30-50 who want luxury interiors but are too busy to manage it themselves'"
-              rows={2}
-              maxLength={300}
-            />
-            <SuggestionStrip
-              suggestions={getFieldSuggestions('target_customer', 'Who are your customers?', profileCtx)}
-              label="Customer profiles for your industry"
-              onSelect={(v) => { setField('target_customer', v); setTimeout(autoSave, 300) }}
-              visible={(form.target_customer as string || '').length < 25}
-            />
-          </motion.div>
         )}
+      </div>
 
-        {/* ── SECTION 1: Marketing ───────────────── */}
-        {activeSection === 1 && (
-          <motion.div key="marketing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-            <div>
-              <label className="mb-2 block text-sm font-medium text-white/70">
-                Your top marketing challenges (select all that apply)
+      {/* ── Section tabs ───────────────────────── */}
+      <div id="profile-tabs" className="scroll-mt-2 flex gap-1 rounded-2xl border border-white/10 bg-white/5 p-1" role="group" aria-label="Profile sections">
+        {SECTION_LABELS.map((label, i) => (
+          <button
+            key={label}
+            type="button"
+            onClick={() => goSection(i)}
+            aria-current={activeSection === i ? 'true' : undefined}
+            className={`flex min-h-[56px] min-w-0 flex-1 flex-col items-center justify-center gap-0.5 rounded-xl px-0.5 text-[11px] font-semibold transition-colors sm:text-xs ${
+              activeSection === i
+                ? 'bg-[#E09818] text-[#0B1F3A]'
+                : 'text-white/65 hover:bg-white/5 hover:text-white'
+            }`}
+          >
+            {SECTION_ICONS[i]}
+            <span className="max-w-full truncate">{label}</span>
+          </button>
+        ))}
+      </div>
+      <p className="-mt-2 text-sm text-white/65">{SECTION_HINTS[activeSection]}</p>
+
+      {/* ── SECTION 0: Business ────────────────── */}
+      {activeSection === 0 && (
+        <motion.div key="business" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+          <FieldInput
+            id={fieldDomId('business_name')}
+            label="Business name" required
+            value={form.business_name as string || ''}
+            onChange={(v) => setField('business_name', v)}
+            onBlur={() => persist()}
+            placeholder="e.g. Luxe Interiors Lagos"
+          />
+
+          <div id={fieldDomId('industry')} className="space-y-1.5">
+            <label className="block text-sm font-medium text-white/85">
+              What kind of business is it? <span className="ml-1 text-xs text-[#E09818]" aria-hidden="true">*</span>
+            </label>
+            <IndustrySelector
+              value={form.industry as string || ''}
+              onChange={(v) => pick('industry', v)}
+            />
+          </div>
+
+          <div className="grid grid-cols-2 items-end gap-4">
+            <div className="space-y-1.5">
+              <label htmlFor={fieldDomId('city')} className="block text-sm font-medium text-white/85">
+                City <span className="ml-1 text-xs text-[#E09818]" aria-hidden="true">*</span>
               </label>
-              <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
-                {CHALLENGE_OPTIONS.map((c) => {
-                  const challenges = (form.marketing_challenges as string[]) || []
-                  const isOn = challenges.includes(c)
-                  return (
-                    <button
-                      key={c}
-                      type="button"
-                      onClick={() => {
-                        const next = isOn ? challenges.filter((x) => x !== c) : [...challenges, c]
-                        setField('marketing_challenges', next)
-                      }}
-                      className={`flex items-center gap-2 rounded-xl border p-3 text-left text-sm transition-all ${
-                        isOn
-                          ? 'border-[#E09818]/50 bg-[#E09818]/10 text-white'
-                          : 'border-white/10 text-white/50 hover:border-white/20 hover:text-white/70'
-                      }`}
-                    >
-                      {isOn
-                        ? <CheckCircle2 className="h-4 w-4 text-[#E09818] shrink-0" />
-                        : <Circle className="h-4 w-4 shrink-0 text-white/50" />}
-                      {c}
-                    </button>
-                  )
-                })}
-              </div>
-              {((form.marketing_challenges as string[]) || []).length > 0 && (
-                <button onClick={autoSave} className="mt-3 text-xs text-[#E09818] hover:opacity-80">
-                  Save challenges →
-                </button>
-              )}
-            </div>
-
-            <FieldInput
-              label="Your price range"
-              value={form.price_range as string || ''}
-              onChange={(v) => setField('price_range', v)}
-              onBlur={autoSave}
-              placeholder="e.g. '₦50,000–₦500,000 per project' or 'From ₦15,000/month'"
-              helpText="Used in pricing communications and ad copy to anchor value correctly."
-            />
-            <SuggestionStrip
-              suggestions={getFieldSuggestions('price_range', 'Your typical price range', profileCtx)}
-              label="Pricing examples for your industry"
-              onSelect={(v) => { setField('price_range', v); setTimeout(autoSave, 300) }}
-              visible={(form.price_range as string || '').length < 10}
-            />
-
-            <FieldTextarea
-              label="Primary CTA / main offer"
-              value={form.primary_cta as string || ''}
-              onChange={(v) => setField('primary_cta', v)}
-              onBlur={autoSave}
-              placeholder="e.g. 'Book a free 30-minute design consultation' or 'Order via WhatsApp for same-day delivery'"
-              rows={2}
-              maxLength={200}
-              helpText="This appears at the end of most tool outputs."
-            />
-            <SuggestionStrip
-              suggestions={getFieldSuggestions('call_to_action', 'How do customers take action?', profileCtx)}
-              label="CTA examples for your industry"
-              onSelect={(v) => { setField('primary_cta', v); setTimeout(autoSave, 300) }}
-              visible={(form.primary_cta as string || '').length < 10}
-            />
-          </motion.div>
-        )}
-
-        {/* ── SECTION 2: Brand ───────────────────── */}
-        {activeSection === 2 && (
-          <motion.div key="brand" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-white/70">Brand voice</label>
-              <div className="grid grid-cols-1 gap-2">
-                {BRAND_VOICES.map((bv) => (
-                  <button
-                    key={bv.value}
-                    onClick={() => { setField('brand_voice', bv.value); setTimeout(autoSave, 100) }}
-                    className={`flex items-center justify-between rounded-xl border p-3 text-left text-sm transition-all ${
-                      form.brand_voice === bv.value
-                        ? 'border-[#E09818]/50 bg-[#E09818]/10 text-white'
-                        : 'border-white/10 text-white/50 hover:border-white/20'
-                    }`}
-                  >
-                    {bv.label}
-                    {form.brand_voice === bv.value && <CheckCircle2 className="h-4 w-4 text-[#E09818]" />}
-                  </button>
-                ))}
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-white/70">Brand colour</label>
-              <div className="flex items-center gap-3">
-                <input
-                  type="color"
-                  value={form.brand_colour as string || '#E09818'}
-                  onChange={(e) => setField('brand_colour', e.target.value)}
-                  onBlur={autoSave}
-                  className="h-12 w-12 cursor-pointer rounded-xl border border-white/10 bg-transparent p-1"
-                />
-                <input
-                  type="text"
-                  value={form.brand_colour as string || ''}
-                  onChange={(e) => setField('brand_colour', e.target.value)}
-                  onBlur={autoSave}
-                  placeholder="#E09818"
-                  maxLength={7}
-                  className="flex-1 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/20"
-                />
-              </div>
-            </div>
-
-            <div className="space-y-1.5">
-              <label className="text-sm font-medium text-white/70">Language preference</label>
               <select
-                value={form.language_preference as string || 'en-NG'}
-                onChange={(e) => { setField('language_preference', e.target.value); setTimeout(autoSave, 100) }}
-                className="w-full rounded-xl border border-white/10 bg-[#0B1F3A] px-4 py-3 text-sm text-white focus:outline-none"
+                id={fieldDomId('city')}
+                value={form.city as string || ''}
+                onChange={(e) => pick('city', e.target.value)}
+                className={`${INPUT_BASE} min-h-[48px] bg-[#0B1F3A] py-3`}
               >
-                <option value="en-NG className='bg-black'">Nigerian English (recommended)</option>
-                <option value="en-formal className='bg-black'">Formal English</option>
-                <option value="pidgin className='bg-black'">Nigerian Pidgin (casual)</option>
-                <option value="yoruba className='bg-black'">Yoruba</option>
-                <option value="igbo className='bg-black'">Igbo</option>
-                <option value="hausa className='bg-black'">Hausa</option>
+                <option className="bg-black" value="">Select city</option>
+                {NIGERIAN_CITIES.map((c) => <option key={c} className="bg-black" value={c}>{c}</option>)}
               </select>
             </div>
-          </motion.div>
-        )}
+            <FieldInput
+              id={fieldDomId('years_in_business')}
+              label="Years in business"
+              value={form.years_in_business as string || ''}
+              onChange={(v) => setField('years_in_business', v.replace(/[^\d]/g, '').slice(0, 3))}
+              onBlur={() => persist()}
+              type="text"
+              inputMode="numeric"
+              placeholder="e.g. 3"
+            />
+          </div>
 
-        {/* ── SECTION 3: Online ──────────────────── */}
-        {activeSection === 3 && (
-          <motion.div key="online" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-            {[
-              { key: 'instagram', label: 'Instagram handle', placeholder: '@yourbusiness' },
-              { key: 'facebook',  label: 'Facebook page URL', placeholder: 'facebook.com/yourbusiness' },
-              { key: 'tiktok',    label: 'TikTok handle', placeholder: '@yourtiktok' },
-              { key: 'linkedin',  label: 'LinkedIn URL', placeholder: 'linkedin.com/company/yourbusiness' },
-            ].map((f) => (
-              <FieldInput
-                key={f.key}
-                label={f.label}
-                value={form[f.key] as string || ''}
-                onChange={(v) => setField(f.key, v)}
-                onBlur={autoSave}
-                placeholder={f.placeholder}
-              />
-            ))}
+          <FieldTextarea
+            id={fieldDomId('description')}
+            label="What does your business do?" required
+            value={form.description as string || ''}
+            onChange={(v) => setField('description', v)}
+            onBlur={() => persist()}
+            placeholder="What do you sell? Who do you serve? Write 2 or 3 sentences."
+            rows={4}
+            maxLength={500}
+            helpText="The most important box. We read it before writing anything for you."
+          />
+          <AISuggestionStrip
+            fieldId="description"
+            fieldLabel="What does your business do?"
+            fieldSemantic="product_service"
+            toolId="profile"
+            toolName="Business Profile"
+            existingInputs={{
+              industry:  form.industry  as string || '',
+              city:      form.city      as string || '',
+            }}
+            onSelect={(v) => pick('description', v)}
+            visible={(form.description as string || '').length < 30}
+          />
 
-            <div className="rounded-xl border border-white/5 bg-white/3 p-4">
-              <p className="text-xs text-white/40">
-                Social handles appear in bio generators and brand vault outputs.
-                Your WhatsApp is the most important — add it in the Contact section.
-              </p>
+          <FieldTextarea
+            id={fieldDomId('unique_advantage')}
+            label="What makes you different?"
+            value={form.unique_advantage as string || ''}
+            onChange={(v) => setField('unique_advantage', v)}
+            onBlur={() => persist()}
+            placeholder="What can you do that others can't? e.g. 'Same-day delivery in Lagos, 400+ happy clients'"
+            rows={3}
+            maxLength={300}
+          />
+          <AISuggestionStrip
+            fieldId="unique_advantage"
+            fieldLabel="What makes you different?"
+            fieldSemantic="usp_differentiator"
+            toolId="profile"
+            toolName="Business Profile"
+            existingInputs={{
+              description: form.description as string || '',
+              industry:    form.industry    as string || '',
+              city:        form.city        as string || '',
+            }}
+            onSelect={(v) => pick('unique_advantage', v)}
+            visible={(form.unique_advantage as string || '').length < 25}
+          />
+
+          <FieldTextarea
+            id={fieldDomId('social_proof')}
+            label="Proof that customers trust you"
+            value={form.social_proof as string || ''}
+            onChange={(v) => setField('social_proof', v)}
+            onBlur={() => persist()}
+            placeholder="e.g. 'Over 400 homes transformed in Lagos since 2019'"
+            rows={2}
+            maxLength={200}
+            helpText="Numbers or results we can mention. Be specific."
+          />
+          <AISuggestionStrip
+            fieldId="social_proof"
+            fieldLabel="Your key achievement or social proof"
+            fieldSemantic="social_proof"
+            toolId="profile"
+            toolName="Business Profile"
+            existingInputs={{
+              description:     form.description     as string || '',
+              industry:        form.industry        as string || '',
+              unique_advantage:form.unique_advantage as string || '',
+            }}
+            onSelect={(v) => pick('social_proof', v)}
+            visible={(form.social_proof as string || '').length < 15}
+          />
+
+          <FieldTextarea
+            id={fieldDomId('target_customer')}
+            label="Who do you sell to?"
+            value={form.target_customer as string || ''}
+            onChange={(v) => setField('target_customer', v)}
+            onBlur={() => persist()}
+            placeholder="e.g. 'Lagos homeowners aged 30 to 50 who want luxury interiors but are too busy to manage it'"
+            rows={2}
+            maxLength={300}
+          />
+          <SuggestionStrip
+            suggestions={getFieldSuggestions('target_customer', 'Who are your customers?', profileCtx)}
+            label="Customer examples for your industry"
+            onSelect={(v) => pick('target_customer', v)}
+            visible={(form.target_customer as string || '').length < 25}
+          />
+
+          {/* Logo */}
+          <div id={fieldDomId('logo_url')} className="flex items-center gap-4">
+            <button
+              type="button"
+              onClick={() => fileRef.current?.click()}
+              aria-label={form.logo_url ? 'Change logo' : 'Upload logo'}
+              className="flex h-20 w-20 shrink-0 items-center justify-center overflow-hidden rounded-2xl border border-white/10 bg-white/5 transition-colors hover:bg-white/10"
+            >
+              {form.logo_url
+                ? <img src={form.logo_url as string} alt="Your logo" className="h-full w-full object-contain p-1" />
+                : logoUploading
+                  ? <Loader2 className="h-5 w-5 animate-spin text-white/60" aria-hidden="true" />
+                  : <Upload className="h-6 w-6 text-white/60" aria-hidden="true" />}
+            </button>
+            <div className="min-w-0">
+              <p className="text-sm font-semibold text-white">Your logo</p>
+              <p className="mt-0.5 text-sm text-white/60">PNG, JPG or SVG, up to 2MB</p>
+              <button
+                type="button"
+                onClick={() => fileRef.current?.click()}
+                disabled={logoUploading}
+                className="mt-2 min-h-[44px] rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-semibold text-white/80 transition-colors hover:bg-white/10 disabled:opacity-60"
+              >
+                {logoUploading ? 'Uploading…' : form.logo_url ? 'Change logo' : 'Upload logo'}
+              </button>
+              <input ref={fileRef} type="file" accept="image/*" className="hidden" onChange={handleLogoUpload} />
             </div>
-          </motion.div>
-        )}
+          </div>
+        </motion.div>
+      )}
 
-        {/* ── SECTION 4: Contact ─────────────────── */}
-        {activeSection === 4 && (
-          <motion.div key="contact" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
-            <FieldInput
-              label="WhatsApp number" required
-              value={form.whatsapp as string || ''}
-              onChange={(v) => setField('whatsapp', v)}
-              onBlur={autoSave}
-              type="tel"
-              placeholder="e.g. 08091234567"
-              helpText="This appears in EVERY tool output. The most important field."
-              autoFocus={focusField === 'whatsapp'}
-            />
-            <FieldInput
-              label="Phone number"
-              value={form.phone as string || ''}
-              onChange={(v) => setField('phone', v)}
-              onBlur={autoSave}
-              type="tel"
-              placeholder="e.g. 08091234567"
-            />
-            <FieldInput
-              label="Business email"
-              value={form.email_contact as string || ''}
-              onChange={(v) => setField('email_contact', v)}
-              onBlur={autoSave}
-              type="email"
-              placeholder="e.g. hello@yourbusiness.com"
-            />
-            <FieldInput
-              label="Business address"
-              value={form.address as string || ''}
-              onChange={(v) => setField('address', v)}
-              onBlur={autoSave}
-              placeholder="e.g. 12 Adeola Hopewell Street, Victoria Island, Lagos"
-            />
-            <FieldInput
-              label="Business hours"
-              value={form.business_hours as string || ''}
-              onChange={(v) => setField('business_hours', v)}
-              onBlur={autoSave}
-              placeholder="e.g. Monday–Saturday, 8am–6pm WAT"
-            />
-          </motion.div>
-        )}
+      {/* ── SECTION 1: Marketing ───────────────── */}
+      {activeSection === 1 && (
+        <motion.div key="marketing" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+          <div id={fieldDomId('marketing_challenges')}>
+            <p className="mb-2 text-sm font-medium text-white/85">
+              What is hardest about marketing right now? <span className="text-white/60">Pick any that fit.</span>
+            </p>
+            <div className="grid grid-cols-1 gap-2 sm:grid-cols-2">
+              {CHALLENGE_OPTIONS.map((c) => {
+                const isOn = challenges.includes(c)
+                return (
+                  <button
+                    key={c}
+                    type="button"
+                    aria-pressed={isOn}
+                    onClick={() => pick('marketing_challenges', isOn ? challenges.filter((x) => x !== c) : [...challenges, c])}
+                    className={`flex min-h-[52px] items-center gap-3 rounded-xl border px-4 py-3 text-left text-sm transition-colors ${
+                      isOn
+                        ? 'border-[#E09818]/60 bg-[#E09818]/10 text-white'
+                        : 'border-white/15 text-white/75 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    {isOn
+                      ? <CheckCircle2 className="h-5 w-5 shrink-0 text-[#E09818]" aria-hidden="true" />
+                      : <Circle className="h-5 w-5 shrink-0 text-white/50" aria-hidden="true" />}
+                    <span className="min-w-0">{c}</span>
+                  </button>
+                )
+              })}
+            </div>
+          </div>
 
-        {/* ── Section navigation ─────────────────── */}
-        <div className="flex justify-between pt-2">
+          <FieldInput
+            id={fieldDomId('price_range')}
+            label="Your usual prices"
+            value={form.price_range as string || ''}
+            onChange={(v) => setField('price_range', v)}
+            onBlur={() => persist()}
+            placeholder="e.g. '₦50,000 to ₦500,000 per project' or 'From ₦15,000 a month'"
+            helpText="So the prices in your ads and messages feel right."
+          />
+          <SuggestionStrip
+            suggestions={getFieldSuggestions('price_range', 'Your typical price range', profileCtx)}
+            label="Price examples for your industry"
+            onSelect={(v) => pick('price_range', v)}
+            visible={(form.price_range as string || '').length < 10}
+          />
+
+          <FieldTextarea
+            id={fieldDomId('primary_cta')}
+            label="What should customers do next?"
+            value={form.primary_cta as string || ''}
+            onChange={(v) => setField('primary_cta', v)}
+            onBlur={() => persist()}
+            placeholder="e.g. 'Book a free 30-minute design consultation' or 'Order on WhatsApp for same-day delivery'"
+            rows={2}
+            maxLength={200}
+            helpText="This goes at the end of most of what we write."
+          />
+          <SuggestionStrip
+            suggestions={getFieldSuggestions('call_to_action', 'How do customers take action?', profileCtx)}
+            label="Examples for your industry"
+            onSelect={(v) => pick('primary_cta', v)}
+            visible={(form.primary_cta as string || '').length < 10}
+          />
+        </motion.div>
+      )}
+
+      {/* ── SECTION 2: Brand ───────────────────── */}
+      {activeSection === 2 && (
+        <motion.div key="brand" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+          <div id={fieldDomId('brand_voice')} className="space-y-2">
+            <p className="text-sm font-medium text-white/85">How should your business sound?</p>
+            <div className="grid grid-cols-1 gap-2">
+              {BRAND_VOICES.map((bv) => {
+                const on = form.brand_voice === bv.value
+                return (
+                  <button
+                    key={bv.value}
+                    type="button"
+                    aria-pressed={on}
+                    onClick={() => pick('brand_voice', bv.value)}
+                    className={`flex min-h-[56px] items-center justify-between gap-3 rounded-xl border px-4 py-3 text-left transition-colors ${
+                      on
+                        ? 'border-[#E09818]/60 bg-[#E09818]/10 text-white'
+                        : 'border-white/15 text-white/75 hover:border-white/25 hover:text-white'
+                    }`}
+                  >
+                    <span className="min-w-0">
+                      <span className="block text-sm font-semibold">{bv.label}</span>
+                      <span className="block text-sm text-white/60">{bv.sub}</span>
+                    </span>
+                    {on && <CheckCircle2 className="h-5 w-5 shrink-0 text-[#E09818]" aria-hidden="true" />}
+                  </button>
+                )
+              })}
+            </div>
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor={fieldDomId('brand_colour')} className="block text-sm font-medium text-white/85">Your main colour</label>
+            <div className="flex items-center gap-3">
+              <input
+                type="color"
+                aria-label="Pick your main colour"
+                value={isHexColour(colourText) ? colourText : '#E09818'}
+                onChange={(e) => setField('brand_colour', e.target.value.toUpperCase())}
+                onBlur={() => persist()}
+                className="h-12 w-12 shrink-0 cursor-pointer rounded-xl border border-white/15 bg-transparent p-1"
+              />
+              <input
+                id={fieldDomId('brand_colour')}
+                type="text"
+                value={colourText}
+                onChange={(e) => setField('brand_colour', e.target.value)}
+                onBlur={() => persist()}
+                placeholder="#E09818"
+                maxLength={7}
+                autoCapitalize="characters"
+                autoCorrect="off"
+                spellCheck={false}
+                className={`${INPUT_BASE} min-h-[48px] min-w-0 flex-1 py-3`}
+              />
+            </div>
+            {colourText && !isHexColour(colourText) && (
+              <p className="text-sm text-amber-300">Use a colour code like #E09818, or tap the colour box.</p>
+            )}
+          </div>
+
+          <div className="space-y-1.5">
+            <label htmlFor={fieldDomId('language_preference')} className="block text-sm font-medium text-white/85">Language we write in</label>
+            <select
+              id={fieldDomId('language_preference')}
+              value={cleanLanguage(form.language_preference)}
+              onChange={(e) => pick('language_preference', e.target.value)}
+              className={`${INPUT_BASE} min-h-[48px] bg-[#0B1F3A] py-3`}
+            >
+              {LANGUAGES.map((l) => <option key={l.value} className="bg-black" value={l.value}>{l.label}</option>)}
+            </select>
+          </div>
+        </motion.div>
+      )}
+
+      {/* ── SECTION 3: Online ──────────────────── */}
+      {activeSection === 3 && (
+        <motion.div key="online" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+          {[
+            { key: 'instagram', label: 'Instagram handle',  placeholder: '@yourbusiness',                      mode: 'text' as const },
+            { key: 'facebook',  label: 'Facebook page',     placeholder: 'facebook.com/yourbusiness',          mode: 'url'  as const },
+            { key: 'tiktok',    label: 'TikTok handle',     placeholder: '@yourtiktok',                        mode: 'text' as const },
+            { key: 'linkedin',  label: 'LinkedIn page',     placeholder: 'linkedin.com/company/yourbusiness',  mode: 'url'  as const },
+          ].map((f) => (
+            <FieldInput
+              key={f.key}
+              id={fieldDomId(f.key)}
+              label={f.label}
+              value={form[f.key] as string || ''}
+              onChange={(v) => setField(f.key, v)}
+              onBlur={() => persist()}
+              placeholder={f.placeholder}
+              inputMode={f.mode}
+              autoCapitalize="none"
+            />
+          ))}
+
+          <div className="rounded-xl border border-white/10 bg-white/5 p-4">
+            <p className="text-sm text-white/70">
+              These show up in the bios and brand pages we write for you. Your WhatsApp number matters more.
+            </p>
+            <button
+              type="button"
+              onClick={() => jumpToField('whatsapp')}
+              className="mt-2 inline-flex min-h-[44px] items-center gap-1 text-sm font-semibold text-[#E09818]"
+            >
+              Add your WhatsApp number <ChevronRight className="h-4 w-4" aria-hidden="true" />
+            </button>
+          </div>
+        </motion.div>
+      )}
+
+      {/* ── SECTION 4: Contact ─────────────────── */}
+      {activeSection === 4 && (
+        <motion.div key="contact" initial={{ opacity: 0 }} animate={{ opacity: 1 }} className="space-y-5">
+          <FieldInput
+            id={fieldDomId('whatsapp')}
+            label="WhatsApp number" required
+            value={form.whatsapp as string || ''}
+            onChange={(v) => setField('whatsapp', v)}
+            onBlur={() => persist()}
+            type="tel"
+            inputMode="tel"
+            placeholder="e.g. 08091234567"
+            helpText="Customers use this to message you. We add it to your results."
+          />
+          <FieldInput
+            id={fieldDomId('phone')}
+            label="Phone number"
+            value={form.phone as string || ''}
+            onChange={(v) => setField('phone', v)}
+            onBlur={() => persist()}
+            type="tel"
+            inputMode="tel"
+            placeholder="e.g. 08091234567"
+          />
+          <FieldInput
+            id={fieldDomId('email_contact')}
+            label="Business email"
+            value={form.email_contact as string || ''}
+            onChange={(v) => setField('email_contact', v)}
+            onBlur={() => persist()}
+            type="email"
+            inputMode="email"
+            autoCapitalize="none"
+            placeholder="e.g. hello@yourbusiness.com"
+          />
+          <FieldInput
+            id={fieldDomId('address')}
+            label="Business address"
+            value={form.address as string || ''}
+            onChange={(v) => setField('address', v)}
+            onBlur={() => persist()}
+            placeholder="e.g. 12 Adeola Hopewell Street, Victoria Island, Lagos"
+          />
+          <FieldInput
+            id={fieldDomId('business_hours')}
+            label="Business hours"
+            value={form.business_hours as string || ''}
+            onChange={(v) => setField('business_hours', v)}
+            onBlur={() => persist()}
+            placeholder="e.g. Monday to Saturday, 8am to 6pm"
+          />
+        </motion.div>
+      )}
+
+      {/* ── Section navigation ─────────────────── */}
+      <div className="flex items-center justify-between gap-3 pt-2">
+        {activeSection > 0 ? (
           <button
-            onClick={() => setActiveSection(Math.max(0, activeSection - 1))}
-            disabled={activeSection === 0}
-            className="rounded-xl border border-white/10 px-4 py-2 text-sm text-white/40 hover:text-white disabled:opacity-20"
+            type="button"
+            onClick={() => { persist(); goSection(activeSection - 1) }}
+            className="flex min-h-[48px] items-center gap-1.5 rounded-xl border border-white/15 px-4 text-sm font-semibold text-white/75 transition-colors hover:bg-white/5 hover:text-white"
           >
-            ← Previous
+            <ChevronLeft className="h-4 w-4" aria-hidden="true" /> Back
           </button>
-          {activeSection < SECTIONS.length - 1 ? (
-            <button
-              onClick={() => { autoSave(); setActiveSection(activeSection + 1) }}
-              className="flex items-center gap-1.5 rounded-xl bg-[#E09818] px-4 py-2 text-sm font-bold text-[#0B1F3A] hover:opacity-90"
-            >
-              Next <ChevronRight className="h-4 w-4" />
-            </button>
-          ) : (
-            <button
-              onClick={() => { saveProfile(); router.push('/dashboard') }}
-              className="flex items-center gap-1.5 rounded-xl bg-[#E09818] px-4 py-2 text-sm font-bold text-[#0B1F3A] hover:opacity-90"
-            >
-              <Sparkles className="h-4 w-4" /> Done — go to dashboard
-            </button>
-          )}
-        </div>
+        ) : <span />}
+        {activeSection < SECTION_LABELS.length - 1 ? (
+          <button
+            type="button"
+            onClick={() => { persist(); goSection(activeSection + 1) }}
+            className="flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#E09818] px-5 text-sm font-bold text-[#0B1F3A] transition-opacity hover:opacity-90"
+          >
+            Next: {SECTION_LABELS[activeSection + 1]} <ChevronRight className="h-4 w-4" aria-hidden="true" />
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={async () => { if (await persist()) router.push('/dashboard') }}
+            className="flex min-h-[48px] items-center gap-1.5 rounded-xl bg-[#E09818] px-5 text-sm font-bold text-[#0B1F3A] transition-opacity hover:opacity-90"
+          >
+            <Sparkles className="h-4 w-4" aria-hidden="true" /> Done, start creating
+          </button>
+        )}
+      </div>
 
+      </>)}
+
+      {/* Quiet confirmation, visible wherever you are on the page */}
+      <div
+        role="status"
+        aria-live="polite"
+        className={`pointer-events-none fixed left-1/2 z-40 -translate-x-1/2 rounded-full border px-4 py-2 text-sm font-semibold shadow-lg transition-opacity duration-200 bottom-[calc(76px+env(safe-area-inset-bottom))] md:bottom-6 ${
+          saveState === 'idle' ? 'opacity-0' : 'opacity-100'
+        } ${saveState === 'saved' ? 'border-emerald-500/40 bg-[#0D2B2A] text-emerald-300' : 'border-white/15 bg-[#0D2040] text-white/80'}`}
+      >
+        {saveState === 'saved' ? 'Saved ✓' : saveState === 'saving' ? 'Saving…' : ''}
       </div>
     </div>
   )

@@ -1,24 +1,26 @@
 'use client'
 // /app/(dashboard)/settings/page.tsx
-// Notification preferences + account danger zone.
-// Preferences are stored in profiles.notification_preferences (JSONB).
+// Notification choices + the account (sign out, delete).
+// Choices are stored in profiles.notification_preferences (JSONB) through
+// /api/notifications/preferences.
+//
+// Safety rules this page follows:
+//   • Toggles stay locked until the saved choices have loaded. Otherwise a tap
+//     could save the defaults over what the person had actually chosen.
+//   • A tap saves half a second later. If the save fails, the switch goes back
+//     to its last saved position and we say so, so the screen never claims
+//     something that isn't true.
+//   • Leaving the page with a save waiting sends it first.
 
-import React, { useState, useEffect, useCallback, useRef } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter } from 'next/navigation'
-import { Bell, Mail, MessageCircle, Trophy, TrendingUp, Users, LogOut, Trash2, Shield, Zap } from 'lucide-react'
+import { Bell, Mail, MessageCircle, Trophy, TrendingUp, Users, LogOut, Trash2, Shield, Zap, Loader2 } from 'lucide-react'
 import { createBrowserClient } from '@/lib/supabase/client'
 import { useUser }  from '@/lib/hooks/useUser'
 import { useToast } from '@/components/ui/ModalToastSelect'
 import { supportHref } from '@/lib/support'
 
-// ── Design tokens ─────────────────────────────────────────────
-const NAVY  = '#0B1F3A'
-const GOLD  = '#E09818'
-const GL    = '#F5B830'
-const TEAL  = '#12D4B4'
 const CORAL = '#E84830'
-const DIM   = 'rgba(205,217,236,0.6)'
-const MUTED = 'rgba(205,217,236,0.35)'
 
 // ── Default preferences ───────────────────────────────────────
 const DEFAULT_PREFS = {
@@ -32,72 +34,129 @@ const DEFAULT_PREFS = {
 }
 
 type Prefs = typeof DEFAULT_PREFS
+type LoadState = 'loading' | 'ready' | 'failed'
+
+const GROUPS: Array<{
+  group: string
+  icon:  React.ReactNode
+  items: Array<{ key: keyof Prefs; icon: React.ReactNode; title: string; desc: string }>
+}> = [
+  {
+    group: 'Reports',
+    icon: <TrendingUp className="h-4 w-4" />,
+    items: [
+      { key: 'weekly_pulse_email',    icon: <Mail className="h-5 w-5" />,          title: 'Weekly Pulse by email',    desc: 'A short summary of how your marketing is doing, every Monday morning.' },
+      { key: 'weekly_pulse_whatsapp', icon: <MessageCircle className="h-5 w-5" />, title: 'Weekly Pulse on WhatsApp', desc: 'The same summary on WhatsApp. Switch it off if email is enough.' },
+    ],
+  },
+  {
+    group: 'Account alerts',
+    icon: <Bell className="h-4 w-4" />,
+    items: [
+      { key: 'low_coins_warning',       icon: <Zap className="h-5 w-5" />,    title: 'Low coins warning',   desc: 'A heads-up when your coins are running low, so a tool never stops halfway through.' },
+      { key: 'milestone_notifications', icon: <Trophy className="h-5 w-5" />, title: 'Milestones',          desc: 'A little celebration for your first result, your 10th, and so on.' },
+      { key: 'referral_updates',        icon: <Users className="h-5 w-5" />,  title: 'Referral updates',    desc: 'Hear about it when a friend you invited finishes setting up and you earn coins.' },
+    ],
+  },
+  {
+    group: 'Community',
+    icon: <Shield className="h-4 w-4" />,
+    items: [
+      { key: 'sme_club_updates', icon: <MessageCircle className="h-5 w-5" />, title: 'SME Club updates', desc: 'New masterclasses, community highlights and member wins.' },
+    ],
+  },
+  {
+    group: 'Tips and offers',
+    icon: <Mail className="h-4 w-4" />,
+    items: [
+      { key: 'marketing_emails', icon: <Mail className="h-5 w-5" />, title: 'Tips and offers by email', desc: 'New tools, tips and updates. Only things worth your time.' },
+    ],
+  },
+]
 
 // ─────────────────────────────────────────────────────────────
-// TOGGLE COMPONENT
+// ONE ROW = ONE BIG TAP TARGET
+// The whole row is the switch, not just the little pill.
 // ─────────────────────────────────────────────────────────────
-function Toggle({ on, onChange, disabled }: { on: boolean; onChange: (v: boolean) => void; disabled?: boolean }) {
+function SwitchRow({ icon, title, desc, on, onToggle, disabled }: {
+  icon: React.ReactNode; title: string; desc: string; on: boolean; onToggle: () => void; disabled?: boolean
+}) {
   return (
     <button
       type="button"
       role="switch"
       aria-checked={on}
       disabled={disabled}
-      onClick={() => !disabled && onChange(!on)}
-      style={{
-        position: 'relative', display: 'inline-flex', height: 24, width: 44,
-        alignItems: 'center', borderRadius: 12, border: 'none',
-        background: disabled ? 'rgba(255,255,255,0.1)' : on ? GOLD : 'rgba(255,255,255,0.18)',
-        cursor: disabled ? 'not-allowed' : 'pointer', opacity: disabled ? .5 : 1,
-        transition: 'background .2s', flexShrink: 0,
-      }}
+      onClick={onToggle}
+      className="flex w-full items-start gap-3.5 px-4 py-4 text-left transition-colors hover:bg-white/[0.03] disabled:cursor-not-allowed disabled:opacity-60 sm:px-5"
     >
-      <span style={{ position: 'absolute', left: on ? 22 : 2, top: 2, width: 20, height: 20, borderRadius: '50%', background: '#fff', transition: 'left .2s', boxShadow: '0 1px 4px rgba(0,0,0,0.25)' }} />
+      <span className="mt-0.5 shrink-0 text-white/55" aria-hidden="true">{icon}</span>
+      <span className="min-w-0 flex-1">
+        <span className="block text-[15px] font-semibold text-white">{title}</span>
+        <span className="mt-0.5 block text-sm leading-relaxed text-white/65">{desc}</span>
+      </span>
+      <span
+        aria-hidden="true"
+        className={`relative mt-0.5 inline-flex h-[30px] w-[52px] shrink-0 items-center rounded-full transition-colors ${on ? 'bg-[#E09818]' : 'bg-white/20'}`}
+      >
+        <span className={`absolute top-[3px] h-6 w-6 rounded-full bg-white shadow transition-all ${on ? 'left-[25px]' : 'left-[3px]'}`} />
+      </span>
     </button>
   )
 }
 
 // ─────────────────────────────────────────────────────────────
-// CONFIRM DIALOG
+// CONFIRM DIALOG (used for deleting the account)
 // ─────────────────────────────────────────────────────────────
-function ConfirmDialog({ open, title, body, confirmLabel, confirmColor, onConfirm, onCancel, confirmInput }: {
-  open:          boolean
-  title:         string
-  body:          string
-  confirmLabel:  string
-  confirmColor:  string
-  onConfirm:     () => void
-  onCancel:      () => void
-  confirmInput?: string     // if set, user must type this text to confirm
+function ConfirmDialog({ open, title, body, confirmLabel, confirmColor, onConfirm, onCancel }: {
+  open:         boolean
+  title:        string
+  body:         string
+  confirmLabel: string
+  confirmColor: string
+  onConfirm:    () => void
+  onCancel:     () => void
 }) {
-  const [inputVal, setInputVal] = useState('')
-  const canConfirm = !confirmInput || inputVal === confirmInput
+  const cancelRef = useRef<HTMLButtonElement>(null)
+
+  useEffect(() => {
+    if (!open) return
+    cancelRef.current?.focus()
+    const onKey = (e: KeyboardEvent) => { if (e.key === 'Escape') onCancel() }
+    window.addEventListener('keydown', onKey)
+    return () => window.removeEventListener('keydown', onKey)
+  }, [open, onCancel])
 
   if (!open) return null
   return (
-    <div style={{ position: 'fixed', inset: 0, zIndex: 9999, background: 'rgba(0,0,0,0.75)', display: 'flex', alignItems: 'center', justifyContent: 'center', padding: 20 }}>
-      <div style={{ background: '#0D2040', border: '1px solid rgba(255,255,255,0.1)', borderRadius: 18, padding: '28px 26px', maxWidth: 400, width: '100%' }}>
-        <h3 style={{ fontFamily: "'Georgia',serif", fontSize: 20, fontWeight: 700, color: '#EBF2FC', marginBottom: 10 }}>{title}</h3>
-        <p style={{ fontSize: 14, color: DIM, lineHeight: 1.6, marginBottom: 20 }}>{body}</p>
-        {confirmInput && (
-          <div style={{ marginBottom: 16 }}>
-            <p style={{ fontSize: 12, color: MUTED, marginBottom: 8 }}>
-              Type <strong style={{ color: '#EBF2FC' }}>{confirmInput}</strong> to confirm:
-            </p>
-            <input
-              type="text"
-              value={inputVal}
-              onChange={e => setInputVal(e.target.value)}
-              placeholder={confirmInput}
-              style={{ width: '100%', background: 'rgba(255,255,255,0.07)', border: '1.5px solid rgba(255,255,255,0.14)', borderRadius: 8, padding: '10px 14px', color: '#EBF2FC', fontFamily: 'inherit', fontSize: 14, outline: 'none' }}
-            />
-          </div>
-        )}
-        <div style={{ display: 'flex', gap: 10 }}>
-          <button onClick={onCancel} style={{ flex: 1, padding: '11px', borderRadius: 10, background: 'rgba(255,255,255,0.07)', border: '1px solid rgba(255,255,255,0.12)', color: '#EBF2FC', fontWeight: 700, fontSize: 14, cursor: 'pointer', fontFamily: 'inherit' }}>
+    <div
+      className="fixed inset-0 z-[9999] flex items-center justify-center bg-black/75 p-4"
+      onClick={onCancel}
+    >
+      <div
+        role="dialog"
+        aria-modal="true"
+        aria-labelledby="confirm-title"
+        onClick={(e) => e.stopPropagation()}
+        className="max-h-[90dvh] w-full max-w-md overflow-y-auto rounded-2xl border border-white/10 bg-[#0D2040] p-5 sm:p-7"
+      >
+        <h3 id="confirm-title" className="mb-2.5 text-xl font-bold text-[#EBF2FC]" style={{ fontFamily: "'Georgia',serif" }}>{title}</h3>
+        <p className="mb-5 text-sm leading-relaxed text-white/70">{body}</p>
+        <div className="flex flex-wrap gap-2.5">
+          <button
+            ref={cancelRef}
+            type="button"
+            onClick={onCancel}
+            className="min-h-[48px] flex-1 basis-32 rounded-xl border border-white/15 bg-white/[0.07] px-4 text-sm font-bold text-[#EBF2FC] hover:bg-white/10"
+          >
             Cancel
           </button>
-          <button onClick={onConfirm} disabled={!canConfirm} style={{ flex: 1, padding: '11px', borderRadius: 10, background: canConfirm ? confirmColor : 'rgba(255,255,255,0.06)', border: 'none', color: canConfirm ? '#fff' : MUTED, fontWeight: 800, fontSize: 14, cursor: canConfirm ? 'pointer' : 'not-allowed', fontFamily: 'inherit', transition: 'all .2s' }}>
+          <button
+            type="button"
+            onClick={onConfirm}
+            className="min-h-[48px] flex-1 basis-32 rounded-xl px-4 text-sm font-extrabold text-white hover:opacity-90"
+            style={{ background: confirmColor }}
+          >
             {confirmLabel}
           </button>
         </div>
@@ -110,49 +169,87 @@ function ConfirmDialog({ open, title, body, confirmLabel, confirmColor, onConfir
 // MAIN PAGE
 // ─────────────────────────────────────────────────────────────
 export default function SettingsPage() {
-  const { user } = useUser()
+  const { user }   = useUser()
   const { toast }  = useToast()
   const router     = useRouter()
-  const supabase   = createBrowserClient()
-  const saveTimer  = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const supabase   = useMemo(() => createBrowserClient(), [])
 
   const [prefs,       setPrefs]       = useState<Prefs>(DEFAULT_PREFS)
+  const [load,        setLoad]        = useState<LoadState>('loading')
   const [saving,      setSaving]      = useState(false)
-  const [showSignOut, setShowSignOut] = useState(false)
   const [showDelete,  setShowDelete]  = useState(false)
+  const [signingOut,  setSigningOut]  = useState(false)
 
-  useEffect(() => {
+  const prefsRef   = useRef<Prefs>(DEFAULT_PREFS)   // always-current choices
+  const savedPrefs = useRef<Prefs>(DEFAULT_PREFS)   // last version the server confirmed
+  const saveTimer  = useRef<ReturnType<typeof setTimeout> | null>(null)
+  const pending    = useRef(false)
+
+  const fetchPrefs = useCallback(() => {
+    setLoad('loading')
     fetch('/api/notifications/preferences')
-      .then(r => r.ok ? r.json() : null)
-      .then(d => d?.preferences && setPrefs({ ...DEFAULT_PREFS, ...d.preferences }))
-      .catch(() => {})
+      .then(r => (r.ok ? r.json() : Promise.reject(new Error('load failed'))))
+      .then(d => {
+        const merged = { ...DEFAULT_PREFS, ...(d?.preferences ?? {}) } as Prefs
+        prefsRef.current = merged
+        savedPrefs.current = merged
+        setPrefs(merged)
+        setLoad('ready')
+      })
+      .catch(() => setLoad('failed'))
   }, [])
 
-  // Auto-save on pref change (debounced 800ms)
-  const savePrefs = useCallback(async (updated: Prefs) => {
-    if (saveTimer.current) clearTimeout(saveTimer.current)
-    saveTimer.current = setTimeout(async () => {
-      setSaving(true)
-      try {
-        const res = await fetch('/api/notifications/preferences', {
-          method: 'PUT', headers: { 'Content-Type': 'application/json' },
-          body: JSON.stringify(updated),
-        })
-        if (res.ok) toast({ type: 'success', title: 'Preferences saved' })
-        else        toast({ type: 'error',   title: 'Failed to save' })
-      } finally {
-        setSaving(false)
-      }
-    }, 800)
-  }, [toast])
+  useEffect(() => { fetchPrefs() }, [fetchPrefs])
+
+  const sendPrefs = useCallback(async (updated: Prefs, keepalive = false): Promise<boolean> => {
+    try {
+      const res = await fetch('/api/notifications/preferences', {
+        method: 'PUT', headers: { 'Content-Type': 'application/json' },
+        body: JSON.stringify(updated), keepalive,
+      })
+      return res.ok
+    } catch {
+      return false
+    }
+  }, [])
+
+  const flush = useCallback(async () => {
+    if (!pending.current) return
+    pending.current = false
+    saveTimer.current = null
+    const updated = prefsRef.current
+    setSaving(true)
+    const ok = await sendPrefs(updated)
+    setSaving(false)
+    if (ok) {
+      savedPrefs.current = updated
+      toast({ type: 'success', title: 'Saved' })
+    } else {
+      prefsRef.current = savedPrefs.current
+      setPrefs(savedPrefs.current)
+      toast({ type: 'error', title: "We couldn't save that", description: 'Your last saved choices are back. Please try again.' })
+    }
+  }, [sendPrefs, toast])
 
   const toggle = (key: keyof Prefs) => {
-    const updated = { ...prefs, [key]: !prefs[key] }
+    if (load !== 'ready') return
+    const updated = { ...prefsRef.current, [key]: !prefsRef.current[key] }
+    prefsRef.current = updated
     setPrefs(updated)
-    savePrefs(updated)
+    pending.current = true
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    saveTimer.current = setTimeout(flush, 500)
   }
 
+  // Leaving the page with a save waiting: send it now.
+  useEffect(() => () => {
+    if (saveTimer.current) clearTimeout(saveTimer.current)
+    if (pending.current) { pending.current = false; sendPrefs(prefsRef.current, true) }
+  }, [sendPrefs])
+
   const handleSignOut = async () => {
+    if (signingOut) return
+    setSigningOut(true)
     await supabase.auth.signOut()
     router.push('/login')
   }
@@ -168,168 +265,98 @@ export default function SettingsPage() {
     toast({ type: 'success', title: 'Message ready', description: 'Send it and we will take it from there.' })
   }
 
-  const NOTIFICATION_GROUPS = [
-    {
-      group: 'Performance & Reports',
-      icon: <TrendingUp className="h-4 w-4" />,
-      items: [
-        {
-          key:  'weekly_pulse_email'   as keyof Prefs,
-          icon: <Mail className="h-4 w-4" />,
-          title: 'Weekly Pulse (email)',
-          desc:  'Your weekly marketing performance summary, every Monday morning.',
-        },
-        {
-          key:  'weekly_pulse_whatsapp' as keyof Prefs,
-          icon: <MessageCircle className="h-4 w-4" />,
-          title: 'Weekly Pulse (WhatsApp)',
-          desc:  'Same summary sent to your WhatsApp. Toggle off if email is enough.',
-        },
-      ],
-    },
-    {
-      group: 'Account Alerts',
-      icon: <Bell className="h-4 w-4" />,
-      items: [
-        {
-          key:  'low_coins_warning'     as keyof Prefs,
-          icon: <Zap className="h-4 w-4" />,
-          title: 'Low coins warning',
-          desc:  'Get a heads-up when your coins are running low, so a tool never stops halfway through.',
-        },
-        {
-          key:  'milestone_notifications' as keyof Prefs,
-          icon: <Trophy className="h-4 w-4" />,
-          title: 'Milestone notifications',
-          desc:  'A little celebration for your first result, your 10th, and so on.',
-        },
-        {
-          key:  'referral_updates'      as keyof Prefs,
-          icon: <Users className="h-4 w-4" />,
-          title: 'Referral updates',
-          desc:  'Hear about it when a friend you invited finishes setting up and you earn coins.',
-        },
-      ],
-    },
-    {
-      group: 'SME Club & Community',
-      icon: <Shield className="h-4 w-4" />,
-      items: [
-        {
-          key:  'sme_club_updates'      as keyof Prefs,
-          icon: <MessageCircle className="h-4 w-4" />,
-          title: 'SME Club updates',
-          desc:  'New masterclasses, community highlights and member wins.',
-        },
-      ],
-    },
-    {
-      group: 'Marketing',
-      icon: <Mail className="h-4 w-4" />,
-      items: [
-        {
-          key:  'marketing_emails'      as keyof Prefs,
-          icon: <Mail className="h-4 w-4" />,
-          title: 'Marketing emails',
-          desc:  'New tools, tips and updates. Only things worth your time.',
-        },
-      ],
-    },
-  ]
+  const locked = load !== 'ready'
 
   return (
-    <div style={{ minHeight: '100vh', paddingBottom: 96, background: NAVY }}>
-      <div style={{ maxWidth: 720, margin: '0 auto', padding: '24px clamp(16px,4%,32px)' }}>
+    <div className="mx-auto max-w-2xl space-y-4">
 
-        {/* Header */}
-        <div style={{ marginBottom: 28 }}>
-          <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between' }}>
-            <h1 style={{ fontFamily: "'Georgia',serif", fontSize: 24, fontWeight: 900, color: '#fff' }}>Settings</h1>
-            {saving && <span style={{ fontSize: 12, color: MUTED }}>Saving…</span>}
-          </div>
-          <p style={{ fontSize: 13.5, color: MUTED, marginTop: 4 }}>
-            Choose what we tell you about, and manage your account.
-          </p>
+      {/* Header */}
+      <div>
+        <div className="flex items-center justify-between gap-3">
+          <h1 className="text-2xl font-black text-white" style={{ fontFamily: "'Georgia',serif" }}>Settings</h1>
+          <span role="status" aria-live="polite" className="text-sm text-white/60">{saving ? 'Saving…' : ''}</span>
         </div>
-
-        {/* Notification groups */}
-        {NOTIFICATION_GROUPS.map(group => {
-          return (
-            <div key={group.group} style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.08)', borderRadius: 16, overflow: 'hidden', marginBottom: 14 }}>
-              {/* Group header */}
-              <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(255,255,255,0.06)', display: 'flex', alignItems: 'center', gap: 10, background: 'rgba(255,255,255,0.02)' }}>
-                <span style={{ color: GL }}>{group.icon}</span>
-                <span style={{ fontSize: 13, fontWeight: 700, color: '#EBF2FC' }}>{group.group}</span>
-              </div>
-              {/* Items */}
-              {group.items.map((item, i) => {
-                return (
-                  <div key={item.key} style={{ display: 'flex', alignItems: 'flex-start', gap: 14, padding: '16px 20px', borderTop: i > 0 ? '1px solid rgba(255,255,255,0.05)' : 'none' }}>
-                    <span style={{ color: MUTED, marginTop: 2 }}>{item.icon}</span>
-                    <div style={{ flex: 1 }}>
-                      <p style={{ fontSize: 13.5, fontWeight: 700, color: '#EBF2FC', marginBottom: 3 }}>{item.title}</p>
-                      <p style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>{item.desc}</p>
-                    </div>
-                    <Toggle on={prefs[item.key]} onChange={() => toggle(item.key)} />
-                  </div>
-                )
-              })}
-            </div>
-          )
-        })}
-
-        {/* Danger zone */}
-        <div style={{ marginTop: 32, background: 'rgba(232,72,48,0.04)', border: '1px solid rgba(232,72,48,0.18)', borderRadius: 16, overflow: 'hidden' }}>
-          <div style={{ padding: '14px 20px', borderBottom: '1px solid rgba(232,72,48,0.12)', background: 'rgba(232,72,48,0.04)' }}>
-            <p style={{ fontSize: 13, fontWeight: 700, color: CORAL }}>Danger zone</p>
-          </div>
-          <div style={{ padding: 20, display: 'flex', flexDirection: 'column', gap: 14 }}>
-            {/* Sign out */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-              <div>
-                <p style={{ fontSize: 13.5, fontWeight: 700, color: '#EBF2FC', marginBottom: 3 }}>Sign out</p>
-                <p style={{ fontSize: 12.5, color: MUTED }}>Log out of Cerebre Plus on this device.</p>
-              </div>
-              <button
-                onClick={() => setShowSignOut(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(255,255,255,0.06)', border: '1px solid rgba(255,255,255,0.14)', color: '#EBF2FC', fontWeight: 700, fontSize: 13, padding: '9px 18px', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
-              >
-                <LogOut className="h-4 w-4" /> Sign out
-              </button>
-            </div>
-
-            <div style={{ height: 1, background: 'rgba(232,72,48,0.12)' }} />
-
-            {/* Delete account */}
-            <div style={{ display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 16, flexWrap: 'wrap' }}>
-              <div>
-                <p style={{ fontSize: 13.5, fontWeight: 700, color: CORAL, marginBottom: 3 }}>Delete my account</p>
-                <p style={{ fontSize: 12.5, color: MUTED, lineHeight: 1.5 }}>
-                  Removes your account and everything you have made. Any coins left are lost, and this cannot be undone.
-                </p>
-              </div>
-              <button
-                onClick={() => setShowDelete(true)}
-                style={{ display: 'flex', alignItems: 'center', gap: 7, background: 'rgba(232,72,48,0.1)', border: '1px solid rgba(232,72,48,0.28)', color: CORAL, fontWeight: 700, fontSize: 13, padding: '9px 18px', borderRadius: 10, cursor: 'pointer', fontFamily: 'inherit', whiteSpace: 'nowrap' }}
-              >
-                <Trash2 className="h-4 w-4" /> Ask us to delete it
-              </button>
-            </div>
-          </div>
-        </div>
-
+        <p className="mt-1 text-sm text-white/65">
+          Choose what we tell you about, and manage your account.
+        </p>
       </div>
 
-      {/* Dialogs */}
-      <ConfirmDialog
-        open={showSignOut}
-        title="Sign out of Cerebre Plus?"
-        body="You'll need to log in again to access your dashboard and tools. Your data is safe."
-        confirmLabel="Sign out"
-        confirmColor="#4A5568"
-        onConfirm={handleSignOut}
-        onCancel={() => setShowSignOut(false)}
-      />
+      {/* Your account */}
+      <section className="rounded-2xl border border-white/10 bg-white/[0.03] p-4 sm:p-5" aria-labelledby="account-title">
+        <h2 id="account-title" className="font-body text-sm font-bold text-white">Your account</h2>
+        <p className="mt-1 break-words text-sm text-white/65">
+          {user?.email ? <>Signed in as <span className="font-semibold text-white/85">{user.email}</span></> : 'You are signed in.'}
+        </p>
+        <button
+          type="button"
+          onClick={handleSignOut}
+          disabled={signingOut}
+          className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/[0.06] px-5 text-sm font-bold text-[#EBF2FC] transition-colors hover:bg-white/10 disabled:opacity-60 sm:w-auto"
+        >
+          {signingOut ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true" /> : <LogOut className="h-4 w-4" aria-hidden="true" />}
+          {signingOut ? 'Signing out…' : 'Sign out'}
+        </button>
+      </section>
+
+      {/* If the saved choices couldn't be loaded */}
+      {load === 'failed' && (
+        <div role="alert" className="rounded-2xl border border-amber-500/30 bg-amber-500/10 p-4">
+          <p className="text-sm font-semibold text-amber-200">We couldn't load your saved choices.</p>
+          <p className="mt-1 text-sm text-amber-100/80">The switches are locked so nothing gets changed by mistake. Check your connection and try again.</p>
+          <button
+            type="button"
+            onClick={fetchPrefs}
+            className="mt-3 min-h-[44px] rounded-xl bg-[#E09818] px-5 text-sm font-bold text-[#0B1F3A] hover:opacity-90"
+          >
+            Try again
+          </button>
+        </div>
+      )}
+
+      {/* Notification groups */}
+      {GROUPS.map(group => (
+        <section
+          key={group.group}
+          aria-label={group.group}
+          aria-busy={load === 'loading'}
+          className={`overflow-hidden rounded-2xl border border-white/10 bg-white/[0.03] ${load === 'loading' ? 'animate-pulse' : ''}`}
+        >
+          <div className="flex items-center gap-2.5 border-b border-white/[0.06] bg-white/[0.02] px-4 py-3 sm:px-5">
+            <span className="text-[#F5B830]" aria-hidden="true">{group.icon}</span>
+            <h2 className="font-body text-sm font-bold text-[#EBF2FC]">{group.group}</h2>
+          </div>
+          <div className="divide-y divide-white/5">
+            {group.items.map(item => (
+              <SwitchRow
+                key={item.key}
+                icon={item.icon}
+                title={item.title}
+                desc={item.desc}
+                on={prefs[item.key]}
+                onToggle={() => toggle(item.key)}
+                disabled={locked}
+              />
+            ))}
+          </div>
+        </section>
+      ))}
+
+      {/* Delete account */}
+      <section className="mt-6 rounded-2xl border p-4 sm:p-5" style={{ background: 'rgba(232,72,48,0.04)', borderColor: 'rgba(232,72,48,0.2)' }} aria-labelledby="danger-title">
+        <h2 id="danger-title" className="font-body text-sm font-bold" style={{ color: CORAL }}>Delete my account</h2>
+        <p className="mt-1 text-sm leading-relaxed text-white/65">
+          Removes your account and everything you have made. Any coins left are lost, and this cannot be undone.
+        </p>
+        <button
+          type="button"
+          onClick={() => setShowDelete(true)}
+          className="mt-3 flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border px-5 text-sm font-bold transition-colors hover:opacity-90 sm:w-auto"
+          style={{ background: 'rgba(232,72,48,0.1)', borderColor: 'rgba(232,72,48,0.3)', color: CORAL }}
+        >
+          <Trash2 className="h-4 w-4" aria-hidden="true" /> Ask us to delete it
+        </button>
+      </section>
+
       <ConfirmDialog
         open={showDelete}
         title="Delete your account?"

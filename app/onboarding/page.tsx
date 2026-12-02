@@ -29,16 +29,7 @@ const FAINT='rgba(255,255,255,0.04)'
 // ── Static data ─────────────────────────────────────────────────
 import { IndustrySelector } from '@/components/ui/IndustrySelector'
 import { INDUSTRY_LABEL_MAP } from '@/lib/tools/industries'
-
-const BRAND_VOICES = [
-  { value:'professional',      label:'Professional', sub:'Authoritative, clear, credible' },
-  { value:'warm_friendly',     label:'Warm & Friendly', sub:'Approachable, caring, relatable' },
-  { value:'bold_direct',       label:'Bold & Direct', sub:'Confident, no-nonsense, powerful' },
-  { value:'educational',       label:'Educational', sub:'Informative, expert, helpful' },
-  { value:'playful_energetic', label:'Playful', sub:'Fun, energetic, youthful' },
-  { value:'luxury_premium',    label:'Luxury', sub:'Exclusive, sophisticated, premium' },
-  { value:'community_local',   label:'Community', sub:'Local, grounded, people-first' },
-]
+import { BRAND_VOICES } from '@/lib/tools/profile-fields'
 
 const CHALLENGES = [
   'Not generating enough leads',
@@ -167,7 +158,7 @@ interface FormData {
 const EMPTY: FormData = {
   business_name:'', industry:'', city:'', years_in_business:'', whatsapp:'',
   description:'', target_customer:'', unique_advantage:'', social_proof:'',
-  price_range:'', call_to_action:'', brand_voice:'warm_friendly', marketing_challenges:[],
+  price_range:'', call_to_action:'', brand_voice:'friendly', marketing_challenges:[],
 }
 
 export default function OnboardingPage() {
@@ -255,7 +246,7 @@ export default function OnboardingPage() {
       const { data: { user } } = await supabase.auth.getUser()
       if (!user) throw new Error('Please sign in again to continue.')
       // Skipped the last steps? Use a friendly default voice so the AI still sounds right.
-      const form = { ...formState, brand_voice: formState.brand_voice || 'warm_friendly' }
+      const form = { ...formState, brand_voice: formState.brand_voice || 'friendly' }
 
       const { error: e } = await supabase.from('profiles').update({
         business_name: form.business_name.trim(),

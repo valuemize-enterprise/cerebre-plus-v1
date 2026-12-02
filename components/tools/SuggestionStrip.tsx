@@ -53,10 +53,12 @@ export function SuggestionStrip({
           to   { opacity: 1; transform: translateY(0); }
         }
         .suggestion-chip {
-          display: inline-block;
-          padding: 5px 12px;
+          display: inline-flex;
+          align-items: center;
+          min-height: 40px;
+          padding: 8px 14px;
           border-radius: 20px;
-          font-size: 12px;
+          font-size: 13px;
           font-weight: 500;
           cursor: pointer;
           transition: background 0.15s, border-color 0.15s, color 0.15s;
@@ -98,7 +100,7 @@ export function SuggestionStrip({
         }}>
           <Sparkles size={10} style={{ color: TEAL, flexShrink: 0 }} />
           <span style={{
-            fontSize: 10,
+            fontSize: 11,
             fontWeight: 700,
             color: TEAL,
             letterSpacing: '0.7px',
@@ -156,15 +158,16 @@ export function CitySuggestions({ currentValue, onSelect, visible = true }: City
           50%       { border-color: rgba(245,184,48,0.42); box-shadow: 0 0 0 4px rgba(245,184,48,0.04); }
         }
         .city-chip {
-          padding: 4px 11px;
-          border-radius: 16px;
-          font-size: 11.5px;
+          min-height: 40px;
+          padding: 8px 14px;
+          border-radius: 20px;
+          font-size: 13px;
           font-family: inherit;
           cursor: pointer;
           transition: all 0.14s;
           background: rgba(255,255,255,0.05);
           border: 1px solid rgba(255,255,255,0.08);
-          color: rgba(205,217,236,0.45);
+          color: rgba(205,217,236,0.7);
           font-weight: 400;
         }
         .city-chip:hover, .city-chip.selected {

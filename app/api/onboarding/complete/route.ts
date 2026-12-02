@@ -4,6 +4,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import { createServerClient } from '@/lib/supabase/server'
 import { grantSetupBonus } from '@/lib/rewards'
+import { cleanBrandVoice } from '@/lib/tools/profile-fields'
 
 export async function POST(request: NextRequest) {
   const supabase = await createServerClient()
@@ -36,7 +37,7 @@ export async function POST(request: NextRequest) {
       social_proof: social_proof?.trim(),
       price_range: price_range?.trim(),
       primary_cta: primary_cta?.trim(),
-      brand_voice,
+      brand_voice: cleanBrandVoice(brand_voice) || undefined,   // the column only accepts its own list
       marketing_challenges,
       primary_goal: null,
       primary_challenge: primary_challenge || marketing_challenges?.[0] || null,

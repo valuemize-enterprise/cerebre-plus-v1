@@ -9,7 +9,7 @@ import { Sparkles, RefreshCw, Check, Brain } from 'lucide-react'
 
 const TEAL = '#12D4B4'
 const GL   = '#F5B830'
-const MUTED= 'rgba(205,217,236,0.38)'
+const MUTED= 'rgba(205,217,236,0.6)'
 const B    = 'rgba(255,255,255,0.08)'
 const FAINT= 'rgba(255,255,255,0.04)'
 
@@ -105,7 +105,7 @@ export function AISuggestionStrip({
         style={{
           marginTop: 8, display: 'inline-flex', alignItems: 'center', gap: 6,
           background: 'rgba(18,212,180,0.06)', border: '1px solid rgba(18,212,180,0.22)',
-          color: TEAL, fontSize: 12, fontWeight: 600, padding: '6px 12px',
+          color: TEAL, fontSize: 13, fontWeight: 600, padding: '0 16px', minHeight: 44,
           borderRadius: 999, cursor: 'pointer', fontFamily: 'inherit',
         }}
       >
@@ -127,9 +127,9 @@ export function AISuggestionStrip({
         }
         @keyframes aiSpin { to { transform:rotate(360deg) } }
         .ai-chip {
-          display:inline-flex; align-items:flex-start; gap:6px;
-          padding:7px 13px; border-radius:10px;
-          font-size:12.5px; line-height:1.5;
+          display:inline-flex; align-items:center; gap:8px;
+          min-height:44px; padding:10px 14px; border-radius:12px;
+          font-size:13.5px; line-height:1.45;
           cursor:pointer; transition:all .15s;
           background:rgba(18,212,180,0.07);
           border:1px solid rgba(18,212,180,0.22);
@@ -157,7 +157,7 @@ export function AISuggestionStrip({
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:9 }}>
           <div style={{ display:'flex', alignItems:'center', gap:5 }}>
             <Brain size={11} style={{ color:TEAL, flexShrink:0 }}/>
-            <span style={{ fontSize:10, fontWeight:700, color:TEAL, letterSpacing:'0.7px', textTransform:'uppercase' }}>
+            <span style={{ fontSize:11, fontWeight:700, color:TEAL, letterSpacing:'0.7px', textTransform:'uppercase' }}>
               {loading
                 ? 'Thinking of ideas for your business…'
                 : error
@@ -173,10 +173,10 @@ export function AISuggestionStrip({
             <button
               onClick={handleRefresh}
               title="Show me different ideas"
-              style={{ background:'none', border:'none', cursor:'pointer', color:MUTED, padding:'2px 4px', lineHeight:0, display:'flex', alignItems:'center', gap:4 }}
+              style={{ background:'none', border:'none', cursor:'pointer', color:MUTED, padding:'16px 10px', margin:'-16px -10px', lineHeight:0, display:'flex', alignItems:'center', gap:5 }}
             >
-              <RefreshCw size={11} style={{ color:MUTED }}/>
-              <span style={{ fontSize:10, color:MUTED }}>Refresh</span>
+              <RefreshCw size={12} style={{ color:MUTED }}/>
+              <span style={{ fontSize:12, color:MUTED }}>Refresh</span>
             </button>
           )}
         </div>
@@ -192,7 +192,7 @@ export function AISuggestionStrip({
 
         {/* Error state */}
         {!loading && error && (
-          <p style={{ fontSize:12, color:MUTED, margin:0, fontStyle:'italic' }}>
+          <p style={{ fontSize:13, color:MUTED, margin:0, fontStyle:'italic' }}>
             Type your own above, or tap Refresh to try again.
           </p>
         )}

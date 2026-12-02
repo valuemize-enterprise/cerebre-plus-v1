@@ -2,24 +2,23 @@
 // ═══════════════════════════════════════════════════════════════
 // /app/(dashboard)/history/page.tsx  (v2 — JSON-aware)
 //
-// WHAT CHANGED:
-//   • Generation type now includes output_json, output_group, schema_version
-//   • Supabase query selects these new columns
-//   • GenerationRow: if schema_version === 2 and output_json present,
-//     renders the appropriate output component (same component as the tool page)
-//   • Legacy entries (schema_version === 1 / output_json null) still render
-//     with the existing <pre> block — no regression
+// "Your work": everything the customer has made, newest first.
+//   • Every card has one-tap "Send on WhatsApp" and "Copy" without opening it.
+//   • Tapping the card body opens the full result (new-format results render
+//     with the same component as the tool page; older ones as plain text).
+//   • Search looks at the words in the result and the tool name.
+//   • Filtering and paging happen on the server, so "Show more" always works.
 // ═══════════════════════════════════════════════════════════════
 
-import React, { useState, useEffect, useCallback } from 'react'
+import React, { useState, useEffect, useCallback, useMemo, useRef } from 'react'
 import { useRouter, useSearchParams } from 'next/navigation'
 import { motion, AnimatePresence } from 'framer-motion'
 import {
   Search, X, Copy, MessageCircle, ExternalLink,
-  ChevronDown, ChevronUp, FileDown, Coins, Check, Sparkles,
+  ChevronDown, ChevronUp, Check, Sparkles, Loader2,
 } from 'lucide-react'
 import { createBrowserClient } from '@/lib/supabase/client'
-import { getTool, CATEGORY_LABELS, type ToolCategory } from '@/lib/tools/registry'
+import { getTool, getToolsByCategory, CATEGORY_LABELS, type ToolCategory } from '@/lib/tools/registry'
 import { useUser }    from '@/lib/hooks/useUser'
 import { useToast }   from '@/components/ui/ModalToastSelect'
 
@@ -40,6 +39,7 @@ import type {
   EmailOutput, DocumentOutput, ScriptOutput, IntelligenceOutput,
 } from '@/lib/tools/output-schemas'
 import { generationToText } from '@/lib/tools/output-to-text'
+import { whenLabel, coinLabel, previewText, searchTerm } from '@/lib/tools/history-format'
 
 // ── Type ───────────────────────────────────────────────────────
 type Generation = {
@@ -51,7 +51,7 @@ type Generation = {
   output_group:     string | null
   schema_version:   number
   created_at:       string
-  coin_cost:        number
+  coin_cost:        number            // the table column is coins_deducted; the query aliases it
   initial_coin_cost: number | null
   status:           string
 }
@@ -118,8 +118,25 @@ function V2OutputRenderer({
   }
 }
 
+
 // ── Generation row ─────────────────────────────────────────────
 const PER_PAGE = 20
+
+const SELECT_COLUMNS =
+  'id, tool_id, tool_name, output:output_content, output_json, output_group, schema_version, created_at, coin_cost:coins_deducted, initial_coin_cost, status'
+
+// Short names for the filter chips (the full names are long for a phone screen).
+const SHORT_CATEGORY: Record<ToolCategory, string> = {
+  copywriting:      'Writing',
+  content_planning: 'Planning',
+  whatsapp:         'WhatsApp',
+  strategy:         'Strategy',
+  advertising:      'Ads',
+  sales:            'Sales',
+  reputation:       'Reviews',
+  seo:              'Google',
+  growth:           'Growth',
+}
 
 function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
   gen:          Generation
@@ -135,19 +152,18 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
   const tool    = getTool(gen.tool_id)
   const isV2    = gen.schema_version === 2 && gen.output_json != null
   const rawText = gen.output || ''
-  // Readable text for copying and sharing (new-format results are stored as structured data).
+  // Readable text for copying, sharing and the preview line (new-format results are stored as structured data).
   const plainText = generationToText({ output_json: gen.output_json, output_content: gen.output }, { headline: true })
-  const preview = isV2
-    ? (gen.output_json?.headline as string ?? gen.tool_name)
-    : rawText.replace(/#{1,6}\s/g, '').replace(/\*+/g, '').slice(0, 80)
-
-  const date = new Date(gen.created_at).toLocaleDateString('en-NG', { day:'numeric', month:'short', year:'numeric' })
-  const time = new Date(gen.created_at).toLocaleTimeString('en-NG', { hour:'2-digit', minute:'2-digit', timeZone:'Africa/Lagos' })
+  // New-format results carry a short headline that names the piece of work; use it to recognise the card.
+  const headline = isV2 && typeof gen.output_json?.headline === 'string' ? gen.output_json.headline : ''
+  const preview = previewText(headline || plainText)
+  const when    = whenLabel(gen.created_at)
+  const coins   = coinLabel(gen.coin_cost)
 
   const copy = async () => {
     try { await navigator.clipboard?.writeText(plainText) } catch {}
     setCopied(true)
-    toast({ type:'success', title:'Copied!', description:'Output copied to clipboard' })
+    toast({ type:'success', title:'Copied!', description:'Now paste it wherever you need it.' })
     setTimeout(() => setCopied(false), 2000)
   }
 
@@ -177,218 +193,338 @@ function GenerationRow({ gen, isExpanded, onToggle, businessName }: {
     go(`https://wa.me/?text=${encodeURIComponent(plainText.slice(0, 2000))}`)
   }
 
+  const close = () => {
+    onToggle()
+    // Keep the person's place: after it folds up, bring this card back into view.
+    setTimeout(() => document.getElementById(`gen-${gen.id}`)?.scrollIntoView({ block: 'nearest', behavior: 'smooth' }), 260)
+  }
+
   return (
-    <motion.div layout className="rounded-xl border border-white/10 bg-white/5 overflow-hidden">
-      {/* Row header */}
-      <div className="flex items-center gap-3 p-4 cursor-pointer hover:bg-white/5 transition-colors" onClick={onToggle}>
-        <span className="text-xl shrink-0">{tool?.icon || '✨'}</span>
-        <div className="min-w-0 flex-1">
-          <div className="flex flex-wrap items-center gap-2">
-            <span className="text-sm font-semibold text-white">{gen.tool_name}</span>
-            <span className="text-white/50">·</span>
-            <span className="text-xs text-white/40">{date} at {time} WAT</span>
-            <div className="flex items-center gap-0.5 rounded-full bg-[#E09818]/10 px-1.5 py-0.5 text-xs text-[#E09818]">
-              <Coins className="h-2.5 w-2.5"/>{gen.coin_cost}
-            </div>
-            {isV2 && (
-              <div className="rounded-full bg-[#12D4B4]/10 border border-[#12D4B4]/25 px-1.5 py-0.5 text-[10px] font-bold text-[#12D4B4]">
-                v2
-              </div>
-            )}
-          </div>
-          <p className="mt-0.5 text-sm text-white/50 truncate">{preview}…</p>
-        </div>
-        <div className="flex items-center gap-2 shrink-0">
-          <button onClick={e => { e.stopPropagation(); copy() }}
-            className={`rounded-lg border px-2 py-1 text-xs transition-all ${copied ? 'border-emerald-500/50 bg-emerald-500/15 text-emerald-400' : 'border-white/10 text-white/40 hover:text-white/70'}`}>
-            {copied ? <Check className="h-3 w-3"/> : <Copy className="h-3 w-3"/>}
-          </button>
-          <button onClick={e => { e.stopPropagation(); shareWA() }}
-            aria-label="Share on WhatsApp"
-            className="flex h-10 w-10 items-center justify-center rounded-lg border border-[#25D366]/20 bg-[#25D366]/10 text-[#25D366] hover:bg-[#25D366]/20 transition-all">
-            <MessageCircle className="h-4 w-4"/>
-          </button>
-          {isExpanded ? <ChevronUp className="h-4 w-4 text-white/50"/> : <ChevronDown className="h-4 w-4 text-white/50"/>}
-        </div>
+    <div id={`gen-${gen.id}`} className="scroll-mt-4 overflow-hidden rounded-2xl border border-white/10 bg-white/5">
+      {/* Tap here to read it */}
+      <button
+        type="button"
+        onClick={onToggle}
+        aria-expanded={isExpanded}
+        aria-label={`${isExpanded ? 'Close' : 'Read'} ${gen.tool_name}`}
+        className="flex w-full items-start gap-3 p-4 pb-3 text-left transition-colors hover:bg-white/5 focus-visible:outline focus-visible:outline-2 focus-visible:outline-[#12D4B4]"
+      >
+        <span className="mt-0.5 shrink-0 text-2xl leading-none" aria-hidden="true">{tool?.icon || '✨'}</span>
+        <span className="min-w-0 flex-1">
+          <span className="block break-words text-sm font-semibold text-white">{gen.tool_name}</span>
+          {preview && (
+            <span className="mt-0.5 line-clamp-2 break-words text-sm text-white/65">{preview}</span>
+          )}
+          <span className="mt-1.5 flex flex-wrap items-center gap-x-2 gap-y-1 text-xs text-white/60">
+            {when  && <span>{when}</span>}
+            {when && coins && <span aria-hidden="true">·</span>}
+            {coins && <span>{coins}</span>}
+            <span className="ml-auto inline-flex items-center gap-0.5 font-semibold text-[#12D4B4]">
+              {isExpanded ? 'Close' : 'Read'}
+              {isExpanded ? <ChevronUp className="h-4 w-4" aria-hidden="true"/> : <ChevronDown className="h-4 w-4" aria-hidden="true"/>}
+            </span>
+          </span>
+        </span>
+      </button>
+
+      {/* One-tap actions: always visible, no need to open the result first */}
+      <div className="flex gap-2 px-4 pb-4">
+        <button
+          type="button"
+          onClick={shareWA}
+          disabled={sharing}
+          className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#25D366]/30 bg-[#25D366]/15 px-3 text-sm font-semibold text-[#25D366] transition-colors hover:bg-[#25D366]/25 disabled:opacity-60"
+        >
+          {sharing ? <Loader2 className="h-4 w-4 animate-spin" aria-hidden="true"/> : <MessageCircle className="h-4 w-4" aria-hidden="true"/>}
+          <span>{sharing ? 'Opening…' : 'Send on WhatsApp'}</span>
+        </button>
+        <button
+          type="button"
+          onClick={copy}
+          className={`flex min-h-[44px] items-center justify-center gap-2 rounded-xl border px-4 text-sm font-semibold transition-colors ${copied ? 'border-emerald-500/40 bg-emerald-500/15 text-emerald-300' : 'border-white/15 bg-white/5 text-white/80 hover:bg-white/10'}`}
+        >
+          {copied ? <Check className="h-4 w-4" aria-hidden="true"/> : <Copy className="h-4 w-4" aria-hidden="true"/>}
+          <span>{copied ? 'Copied' : 'Copy'}</span>
+        </button>
       </div>
 
-      {/* Expanded content */}
-      <AnimatePresence>
+      {/* Full result */}
+      <AnimatePresence initial={false}>
         {isExpanded && (
           <motion.div initial={{ height:0, opacity:0 }} animate={{ height:'auto', opacity:1 }} exit={{ height:0, opacity:0 }} transition={{ duration:0.2 }} className="overflow-hidden">
             <div className="border-t border-white/10 px-4 pb-4 pt-4">
 
-              {/* V2: render using the correct output component */}
+              {/* New format: render with the same component the tool page uses */}
               {isV2 ? (
-                <div style={{ maxHeight: 600, overflow:'auto', borderRadius: 12 }}>
+                <div className="min-w-0 overflow-x-hidden rounded-xl">
                   <V2OutputRenderer gen={gen} businessName={businessName}/>
                 </div>
               ) : (
-                /* V1 legacy: plain text block */
-                <div className="prose prose-invert prose-sm max-w-none">
-                  <pre className="whitespace-pre-wrap rounded-xl bg-white/5 p-4 text-xs text-white/70 font-sans leading-relaxed overflow-x-auto max-h-96 overflow-y-auto">
-                    {rawText}
-                  </pre>
-                </div>
+                /* Older results: plain text */
+                <pre className="whitespace-pre-wrap break-words rounded-xl bg-white/5 p-4 font-sans text-sm leading-relaxed text-white/80">
+                  {rawText}
+                </pre>
               )}
 
-              {/* Actions */}
-              <div className="mt-3 flex flex-wrap gap-2">
-                <button onClick={copy} className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-white/5 border border-white/10 px-3.5 py-2 text-sm text-white/70 hover:text-white hover:bg-white/10">
-                  <Copy className="h-4 w-4"/> Copy all
+              <div className="mt-4 flex flex-wrap gap-2">
+                <button
+                  type="button"
+                  onClick={() => router.push(`/tools/${gen.tool_id}?again=${gen.id}`)}
+                  className="flex min-h-[44px] flex-1 items-center justify-center gap-2 rounded-xl border border-[#E09818]/30 bg-[#E09818]/15 px-4 text-sm font-semibold text-[#E09818] transition-colors hover:bg-[#E09818]/25"
+                >
+                  <ExternalLink className="h-4 w-4" aria-hidden="true"/> Make another like this
                 </button>
-                <button onClick={shareWA} className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#25D366]/10 border border-[#25D366]/20 px-3.5 py-2 text-sm text-[#25D366] hover:bg-[#25D366]/20">
-                  <MessageCircle className="h-4 w-4"/> Share on WhatsApp
-                </button>
-                <button onClick={() => router.push(`/tools/${gen.tool_id}?again=${gen.id}`)}
-                  className="flex min-h-[44px] items-center gap-1.5 rounded-lg bg-[#E09818]/10 border border-[#E09818]/20 px-3.5 py-2 text-sm font-semibold text-[#E09818] hover:bg-[#E09818]/20">
-                  <ExternalLink className="h-4 w-4"/> Make another
+                <button
+                  type="button"
+                  onClick={close}
+                  className="flex min-h-[44px] items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 px-4 text-sm font-semibold text-white/80 transition-colors hover:bg-white/10"
+                >
+                  <ChevronUp className="h-4 w-4" aria-hidden="true"/> Close
                 </button>
               </div>
             </div>
           </motion.div>
         )}
       </AnimatePresence>
-    </motion.div>
+    </div>
   )
 }
 
 // ── Main page ──────────────────────────────────────────────────
 export default function HistoryPage() {
-  const { profile } = useUser()
+  const { user, profile } = useUser()
   const { toast }   = useToast()
+  const router      = useRouter()
   const searchParams = useSearchParams()
   const focusId      = searchParams.get('id')
+  const userId       = user?.id ?? null
 
-  const [userId,        setUserId]        = useState<string | null>(null)
-  const [generations,   setGenerations]   = useState<Generation[]>([])
-  const [loading,       setLoading]       = useState(false)
-  const [query,         setQuery]         = useState('')
+  const [generations,    setGenerations]    = useState<Generation[]>([])
+  const [loading,        setLoading]        = useState(true)
+  const [loadError,      setLoadError]      = useState(false)
+  const [query,          setQuery]          = useState('')
+  const [debouncedQuery, setDebouncedQuery] = useState('')
   const [categoryFilter, setCategoryFilter] = useState<ToolCategory | 'all'>('all')
-  const [expandedId,    setExpandedId]    = useState<string | null>(focusId)
-  const [page,          setPage]          = useState(0)
-  const [hasMore,       setHasMore]       = useState(true)
+  const [expandedId,     setExpandedId]     = useState<string | null>(focusId)
+  const [page,           setPage]           = useState(0)
+  const [hasMore,        setHasMore]        = useState(false)
 
-  const supabase      = createBrowserClient()
-  const businessName  = (profile as any)?.businessName || (profile as any)?.business_name || 'Your Business'
+  const supabase     = useMemo(() => createBrowserClient(), [])
+  const businessName = (profile as any)?.businessName || (profile as any)?.business_name || 'Your Business'
+  const term         = searchTerm(debouncedQuery)
+  const requestId    = useRef(0)
+  const focusTried   = useRef(false)
+  const focusScrolled = useRef(false)
 
+  // Wait for a pause in typing before asking the server.
   useEffect(() => {
-    supabase.auth.getUser().then(({ data: { user } }) => { if (user) setUserId(user.id) })
-  }, [])
+    const t = setTimeout(() => setDebouncedQuery(query), 300)
+    return () => clearTimeout(t)
+  }, [query])
 
-  const fetchGenerations = useCallback(async (reset = false) => {
+  // Loads one page. Page 0 replaces the list; later pages are added to the end.
+  // A newer request always wins, so a slow answer to an old search can't overwrite a fresh one.
+  const load = useCallback(async (pageIndex: number) => {
     if (!userId) return
+    const id = ++requestId.current
     setLoading(true)
-    const offset = reset ? 0 : page * PER_PAGE
+    setLoadError(false)
+    const offset = pageIndex * PER_PAGE
 
-    // Now selects the new JSON columns
     let q = supabase
       .from('generations')
-      .select('id, tool_id, tool_name, output:output_content, output_json, output_group, schema_version, created_at, coins_deducted, initial_coin_cost, status')
+      .select(SELECT_COLUMNS)
       .eq('user_id', userId)
       .eq('status', 'completed')
       .order('created_at', { ascending: false })
       .range(offset, offset + PER_PAGE - 1)
 
-    if (query) q = q.ilike('output_content', `%${query}%`)
+    if (categoryFilter !== 'all') {
+      q = q.in('tool_id', getToolsByCategory(categoryFilter).map(t => t.id))
+    }
+    if (term) {
+      q = q.or(`output_content.ilike.%${term}%,tool_name.ilike.%${term}%`)
+    }
 
     const { data, error } = await q
+    if (id !== requestId.current) return
 
     if (error) {
-      toast({ type:'error', title:"We couldn't load your history", description:'Please refresh the page. If it keeps happening, message us from the Help page.' })
+      setLoadError(true)
+      toast({ type:'error', title:"We couldn't load your work", description:'Check your connection and tap Try again.' })
     } else {
-      // Guard the supabase response typing — cast via unknown to avoid SelectQueryError overlap
+      // Cast via unknown: the generated DB types predate several columns.
       const list = (Array.isArray(data) ? data : []) as unknown as Generation[]
-      setGenerations(prev => reset ? list : [...prev, ...list])
+      setGenerations(prev => {
+        if (pageIndex === 0) return list
+        const seen = new Set(prev.map(g => g.id))
+        return [...prev, ...list.filter(g => !seen.has(g.id))]
+      })
+      setPage(pageIndex)
       setHasMore(list.length === PER_PAGE)
     }
     setLoading(false)
-  }, [userId, query, page])
+  // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [userId, supabase, categoryFilter, term])
+
+  // First page, and again whenever the search or filter changes.
+  useEffect(() => { load(0) }, [load])
+
+  // Coming from "Recent work" on the dashboard (?id=…): make sure that result is
+  // here even if it's older than the first page, then scroll to it.
+  useEffect(() => {
+    if (!focusId || !userId || loading || focusTried.current) return
+    focusTried.current = true
+    if (generations.some(g => g.id === focusId)) return
+    supabase
+      .from('generations')
+      .select(SELECT_COLUMNS)
+      .eq('id', focusId)
+      .eq('user_id', userId)
+      .eq('status', 'completed')
+      .maybeSingle()
+      .then(({ data }) => {
+        const row = data as unknown as Generation | null
+        if (row) setGenerations(prev => (prev.some(g => g.id === row.id) ? prev : [row, ...prev]))
+      })
+  }, [focusId, userId, loading, generations, supabase])
 
   useEffect(() => {
-    if (userId) { fetchGenerations(true); setPage(0) }
-  }, [userId, query, categoryFilter])
+    if (!focusId || focusScrolled.current || !generations.some(g => g.id === focusId)) return
+    focusScrolled.current = true
+    const t = setTimeout(() => document.getElementById(`gen-${focusId}`)?.scrollIntoView({ block: 'start', behavior: 'smooth' }), 150)
+    return () => clearTimeout(t)
+  }, [generations, focusId])
 
-  const filtered = categoryFilter === 'all'
-    ? generations
-    : generations.filter(g => getTool(g.tool_id)?.category === categoryFilter)
-
-  const categories = Object.entries(CATEGORY_LABELS).map(([id, label]) => ({ id: id as ToolCategory, label }))
+  const filtering = term !== '' || categoryFilter !== 'all'
+  const clearFilters = () => { setQuery(''); setDebouncedQuery(''); setCategoryFilter('all') }
+  const categories = Object.keys(CATEGORY_LABELS) as ToolCategory[]
 
   return (
-    <div className="min-h-screen pb-24 md:pb-8" style={{ background: '#0B1F3A' }}>
-      <div className="mx-auto max-w-3xl px-4 py-6 space-y-5">
+    <div className="mx-auto max-w-3xl space-y-4">
 
-        {/* Header */}
-        <div className="flex items-start justify-between">
-          <div>
-            <h1 className="text-2xl font-black text-white">Generation History</h1>
-            <p className="mt-1 text-sm text-white/40">{generations.length}+ generations — tap any to view the full output</p>
-          </div>
-          <button className="flex items-center gap-1.5 rounded-xl border border-white/10 bg-white/5 px-3 py-2 text-xs text-white/60 hover:text-white hover:bg-white/10">
-            <FileDown className="h-3.5 w-3.5"/> Export
-          </button>
-        </div>
+      {/* Header */}
+      <div>
+        <h1 className="text-2xl font-black text-white">Your work</h1>
+        <p className="mt-1 text-sm text-white/65">
+          Everything you've made, newest first. Tap one to read it, or send it to WhatsApp in one tap.
+        </p>
+      </div>
 
-        {/* Search */}
-        <div className="relative">
-          <Search className="absolute left-3 top-1/2 -translate-y-1/2 h-4 w-4 text-white/50 pointer-events-none"/>
-          <input value={query} onChange={e => setQuery(e.target.value)} placeholder="Search your generations…"
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 pl-10 pr-10 text-sm text-white placeholder:text-white/45 focus:outline-none focus:ring-2 focus:ring-[#E09818]/40"/>
-          {query && (
-            <button onClick={() => setQuery('')} className="absolute right-3 top-1/2 -translate-y-1/2 text-white/50 hover:text-white/60">
-              <X className="h-4 w-4"/>
-            </button>
-          )}
-        </div>
-
-        {/* Category filter */}
-        <div className="flex gap-2 overflow-x-auto pb-1" style={{ scrollbarWidth:'none' }}>
-          <button onClick={() => setCategoryFilter('all')}
-            className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${categoryFilter==='all'?'bg-[#E09818] text-[#0B1F3A]':'border border-white/10 text-white/50'}`}>
-            All
-          </button>
-          {categories.map(cat => (
-            <button key={cat.id} onClick={() => setCategoryFilter(cat.id)}
-              className={`shrink-0 rounded-full px-3 py-1.5 text-xs font-semibold transition-all ${categoryFilter===cat.id?'bg-[#E09818] text-[#0B1F3A]':'border border-white/10 text-white/50'}`}>
-              {cat.label}
-            </button>
-          ))}
-        </div>
-
-        {/* Results */}
-        {loading && generations.length === 0 ? (
-          <div className="space-y-3">
-            {Array.from({length:5}).map((_,i) => (
-              <div key={i} className="h-20 animate-pulse rounded-xl bg-white/5"/>
-            ))}
-          </div>
-        ) : filtered.length === 0 ? (
-          <div className="rounded-xl border border-dashed border-white/10 py-16 text-center">
-            <Sparkles className="mx-auto mb-3 h-8 w-8 text-white/50"/>
-            <p className="text-white/40">{query ? `No results for "${query}"` : 'Nothing here yet. Run any tool and your results will show up here.'}</p>
-          </div>
-        ) : (
-          <div className="space-y-3">
-            {filtered.map(gen => (
-              <GenerationRow
-                key={gen.id} gen={gen}
-                isExpanded={expandedId === gen.id}
-                onToggle={() => setExpandedId(expandedId === gen.id ? null : gen.id)}
-                businessName={businessName}
-              />
-            ))}
-          </div>
-        )}
-
-        {/* Load more */}
-        {hasMore && !loading && (
-          <button onClick={() => { setPage(p => p + 1); fetchGenerations() }}
-            className="w-full rounded-xl border border-white/10 bg-white/5 py-3 text-sm text-white/50 hover:text-white hover:bg-white/8">
-            Load more generations
+      {/* Search */}
+      <div className="relative">
+        <Search className="pointer-events-none absolute left-3.5 top-1/2 h-4 w-4 -translate-y-1/2 text-white/55" aria-hidden="true"/>
+        <input
+          value={query}
+          onChange={e => setQuery(e.target.value)}
+          placeholder="Search by word or tool name"
+          aria-label="Search your work"
+          type="text"
+          inputMode="search"
+          enterKeyHint="search"
+          autoComplete="off"
+          autoCapitalize="none"
+          spellCheck={false}
+          className="h-12 w-full rounded-xl border border-white/10 bg-white/5 pl-10 pr-12 text-base text-white placeholder:text-white/50 focus:outline-none focus:ring-2 focus:ring-[#E09818]/50"
+        />
+        {query && (
+          <button
+            type="button"
+            onClick={() => { setQuery(''); setDebouncedQuery('') }}
+            aria-label="Clear search"
+            className="absolute right-1 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-white/60 hover:text-white"
+          >
+            <X className="h-4 w-4" aria-hidden="true"/>
           </button>
         )}
       </div>
+
+      {/* Filter chips: scroll sideways on a phone; the faded edge hints there's more */}
+      <div className="relative -mx-4 md:mx-0">
+        <div className="flex gap-2 overflow-x-auto px-4 pb-1 md:px-0" style={{ scrollbarWidth:'none' }} role="group" aria-label="Filter by kind of work">
+          {(['all', ...categories] as const).map(id => {
+            const active = categoryFilter === id
+            return (
+              <button
+                key={id}
+                type="button"
+                onClick={() => setCategoryFilter(id)}
+                aria-pressed={active}
+                className={`min-h-[40px] shrink-0 rounded-full px-4 text-sm font-semibold transition-colors ${active ? 'bg-[#E09818] text-[#0B1F3A]' : 'border border-white/15 text-white/70 hover:bg-white/5'}`}
+              >
+                {id === 'all' ? 'All' : SHORT_CATEGORY[id]}
+              </button>
+            )
+          })}
+        </div>
+        <div className="pointer-events-none absolute right-0 top-0 h-full w-8 bg-gradient-to-l from-[#0B1F3A] to-transparent md:hidden" aria-hidden="true"/>
+      </div>
+
+      {/* Results */}
+      {loading && generations.length === 0 ? (
+        <div className="space-y-3" aria-busy="true" aria-label="Loading your work">
+          {Array.from({length:4}).map((_,i) => (
+            <div key={i} className="h-36 animate-pulse rounded-2xl bg-white/5"/>
+          ))}
+        </div>
+      ) : loadError && generations.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/15 px-4 py-12 text-center">
+          <p className="text-base font-semibold text-white">We couldn't load your work</p>
+          <p className="mt-1 text-sm text-white/65">Check your connection and try again.</p>
+          <button type="button" onClick={() => load(0)}
+            className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#E09818] px-6 text-sm font-bold text-[#0B1F3A] hover:opacity-90">
+            Try again
+          </button>
+        </div>
+      ) : generations.length === 0 ? (
+        <div className="rounded-2xl border border-dashed border-white/15 px-4 py-12 text-center">
+          <Sparkles className="mx-auto mb-3 h-8 w-8 text-[#E09818]" aria-hidden="true"/>
+          {filtering ? (
+            <>
+              <p className="text-base font-semibold text-white">
+                {term ? <>Nothing found for “{term}”</> : 'Nothing here yet in this group'}
+              </p>
+              <p className="mt-1 text-sm text-white/65">Try a different word, or look at everything.</p>
+              <button type="button" onClick={clearFilters}
+                className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-xl border border-white/20 bg-white/5 px-6 text-sm font-semibold text-white hover:bg-white/10">
+                Show everything
+              </button>
+            </>
+          ) : (
+            <>
+              <p className="text-base font-semibold text-white">Nothing here yet</p>
+              <p className="mt-1 text-sm text-white/65">Everything you make is saved here, ready to copy or send.</p>
+              <button type="button" onClick={() => router.push('/dashboard')}
+                className="mt-4 inline-flex min-h-[48px] items-center justify-center rounded-xl bg-[#E09818] px-6 text-sm font-bold text-[#0B1F3A] hover:opacity-90">
+                Pick something to make
+              </button>
+            </>
+          )}
+        </div>
+      ) : (
+        <div className="space-y-3">
+          {generations.map(gen => (
+            <GenerationRow
+              key={gen.id} gen={gen}
+              isExpanded={expandedId === gen.id}
+              onToggle={() => setExpandedId(expandedId === gen.id ? null : gen.id)}
+              businessName={businessName}
+            />
+          ))}
+        </div>
+      )}
+
+      {/* Show more */}
+      {hasMore && generations.length > 0 && (
+        <button
+          type="button"
+          onClick={() => load(page + 1)}
+          disabled={loading}
+          className="flex min-h-[48px] w-full items-center justify-center gap-2 rounded-xl border border-white/15 bg-white/5 text-sm font-semibold text-white/80 hover:bg-white/10 disabled:opacity-60"
+        >
+          {loading ? <><Loader2 className="h-4 w-4 animate-spin" aria-hidden="true"/> Loading…</> : 'Show more'}
+        </button>
+      )}
     </div>
   )
 }
