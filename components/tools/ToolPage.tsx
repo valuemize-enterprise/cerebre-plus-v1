@@ -378,8 +378,13 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           && !isProfileFillableKey(f.key)
           && String(parsed[f.key] ?? '').trim().length > 0)
         if (typedSomething) {
-          setSavedForm(parsed)
-          setShowRestore(true)
+          if (searchParams.get('resumed') === '1') {
+            // Back from paying for coins: put their details straight back, no question asked.
+            setForm((prev) => ({ ...prev, ...parsed }))
+          } else {
+            setSavedForm(parsed)
+            setShowRestore(true)
+          }
         }
       }
     } catch { /* ignore */ }
@@ -395,7 +400,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       const savedGenId = localStorage.getItem(genIdKey)
       if (savedGenId) setGenerationId(savedGenId)
     } catch { /* ignore */ }
-  }, [storageKey, cacheKey, genIdKey, tool.formBlocks])
+  }, [storageKey, cacheKey, genIdKey, tool.formBlocks, searchParams])
 
   // ── Auto-save form to localStorage on every change ───────
   const handleFormChange = useCallback((key: string, val: string | string[] | boolean) => {

@@ -348,7 +348,11 @@ export default function LoginPage() {
                 <input
                   id="email"
                   type="email"
+                  inputMode="email"
                   autoComplete="email"
+                  autoCapitalize="none"
+                  autoCorrect="off"
+                  spellCheck={false}
                   placeholder="you@business.com"
                   className={[
                     inputBase,
@@ -370,7 +374,7 @@ export default function LoginPage() {
                 </label>
                 <Link
                   href="/forgot-password"
-                  className="text-xs text-cerebre-gold hover:text-cerebre-gold-light transition-colors"
+                  className="-my-3 inline-flex min-h-[44px] items-center px-1 text-xs text-cerebre-gold hover:text-cerebre-gold-light transition-colors"
                 >
                   Forgot password?
                 </Link>
@@ -392,7 +396,7 @@ export default function LoginPage() {
                 <button
                   type="button"
                   onClick={() => setShowPassword((s) => !s)}
-                  className="absolute right-3 top-1/2 -translate-y-1/2 text-cerebre-muted hover:text-cerebre-text transition-colors"
+                  className="absolute right-0 top-1/2 flex h-11 w-11 -translate-y-1/2 items-center justify-center text-cerebre-muted hover:text-cerebre-text transition-colors"
                   aria-label={showPassword ? 'Hide password' : 'Show password'}
                 >
                   {showPassword ? <EyeOff className="h-4 w-4" /> : <Eye className="h-4 w-4" />}
@@ -404,14 +408,14 @@ export default function LoginPage() {
             </div>
 
             {/* Remember me */}
-            <div className="flex items-center gap-2">
+            <div className="flex min-h-[44px] items-center gap-2.5">
               <input
                 id="remember"
                 type="checkbox"
-                className="w-4 h-4 rounded border-cerebre-border bg-cerebre-navy accent-cerebre-gold cursor-pointer"
+                className="h-5 w-5 rounded border-cerebre-border bg-cerebre-navy accent-cerebre-gold cursor-pointer"
                 {...register('remember')}
               />
-              <label htmlFor="remember" className="text-sm text-cerebre-muted cursor-pointer select-none">
+              <label htmlFor="remember" className="flex min-h-[44px] flex-1 items-center text-sm text-cerebre-muted cursor-pointer select-none">
                 Keep me signed in
               </label>
             </div>
@@ -467,8 +471,8 @@ export default function LoginPage() {
           {/* Sign up link */}
           <p className="mt-6 text-center text-sm text-cerebre-muted">
             Don't have an account?{' '}
-            <Link href="/signup" className="text-cerebre-gold hover:text-cerebre-gold-light flex  font-medium transition-colors">
-              Create one <ChevronRight />
+            <Link href="/signup" className="inline-flex min-h-[44px] items-center gap-0.5 text-cerebre-gold hover:text-cerebre-gold-light font-medium transition-colors">
+              Create one <ChevronRight className="h-4 w-4" />
             </Link>
           </p>
 

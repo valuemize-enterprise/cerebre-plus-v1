@@ -33,6 +33,11 @@ function safeNext(raw: string | null): string | null {
   return raw
 }
 
+// Coming back from paying: tell the tool page so it can restore what was typed without asking.
+function withResumed(url: string): string {
+  return url + (url.includes('?') ? '&' : '?') + 'resumed=1'
+}
+
 function friendlyTx(tx: any): { label: string; sub?: string } {
   const type = String(tx.type ?? '')
   const desc = String(tx.description ?? '')
@@ -65,7 +70,7 @@ function CoinCalculator({ onBuy, paying, defaultQty, disabled }: {
   const calc    = num >= COIN_MIN_CUSTOM ? calcCustomTopUp(num) : null
 
   return (
-    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.09)', borderRadius: 14, padding: 22 }}>
+    <div style={{ background: 'rgba(255,255,255,0.03)', border: '1px solid rgba(255,255,255,0.09)', borderRadius: 14, padding: 'clamp(16px,4vw,22px)' }}>
       <p style={{ fontSize: 12, fontWeight: 700, color: MUTED, textTransform: 'uppercase' as const, letterSpacing: '1px', marginBottom: 6 }}>
         Need a different amount?
       </p>
@@ -73,18 +78,18 @@ function CoinCalculator({ onBuy, paying, defaultQty, disabled }: {
         Type how many coins you want. The smallest top-up is {COIN_MIN_CUSTOM} coins (₦{(COIN_MIN_CUSTOM * COIN_BASE_RATE).toLocaleString()}).
       </p>
       <div style={{ display: 'flex', alignItems: 'flex-start', gap: 10, flexWrap: 'wrap' }}>
-        <div style={{ flex: 1, minWidth: 140 }}>
-          <div style={{ display: 'flex', alignItems: 'center', gap: 8, background: 'rgba(255,255,255,0.07)', border: `1.5px solid ${invalid ? CORAL + '60' : 'rgba(255,255,255,0.14)'}`, borderRadius: 10, padding: '10px 14px' }}>
+        <div style={{ flex: '1 1 170px', minWidth: 170 }}>
+          <label style={{ display: 'flex', alignItems: 'center', gap: 8, minHeight: 48, cursor: 'text', background: 'rgba(255,255,255,0.07)', border: `1.5px solid ${invalid ? CORAL + '60' : 'rgba(255,255,255,0.14)'}`, borderRadius: 10, padding: '6px 14px' }}>
             <Coins className="h-4 w-4 shrink-0" style={{ color: GOLD }} />
             <input
               type="number" inputMode="numeric" min={COIN_MIN_CUSTOM} step={1} value={qty}
               onChange={e => setQty(e.target.value)}
               placeholder={`e.g. ${COIN_MIN_CUSTOM}`}
               aria-label="Number of coins"
-              style={{ background: 'none', border: 'none', outline: 'none', color: '#EBF2FC', fontSize: 16, fontWeight: 700, width: '100%', fontFamily: 'inherit' }}
+              style={{ background: 'none', border: 'none', outline: 'none', color: '#EBF2FC', fontSize: 16, fontWeight: 700, width: '100%', minWidth: 0, fontFamily: 'inherit' }}
             />
             <span style={{ fontSize: 12, color: MUTED, whiteSpace: 'nowrap' as const }}>coins</span>
-          </div>
+          </label>
           {invalid && (
             <p style={{ fontSize: 11.5, color: CORAL, marginTop: 4 }}>
               Please enter at least {COIN_MIN_CUSTOM} coins.
@@ -105,7 +110,7 @@ function CoinCalculator({ onBuy, paying, defaultQty, disabled }: {
           style={{
             background: calc && !disabled ? `linear-gradient(135deg,${GOLD},${GL})` : 'rgba(255,255,255,0.04)',
             color: calc && !disabled ? VOID : MUTED,
-            fontWeight: 800, fontSize: 13, padding: '11px 20px',
+            fontWeight: 800, fontSize: 14, padding: '11px 20px', minHeight: 48, flex: '1 1 140px',
             borderRadius: 10, border: 'none',
             cursor: !calc || paying || disabled ? 'not-allowed' : 'pointer',
             fontFamily: 'inherit', whiteSpace: 'nowrap' as const,
@@ -148,6 +153,7 @@ export default function BillingPage() {
   const [success,      setSuccess]      = useState<{ added: number; balance: number } | null>(null)
   const [pending,      setPending]      = useState<PendingCheck | null>(null)
   const [checking,     setChecking]     = useState(false)
+  const [stay,         setStay]         = useState(false)
   const scriptState = useRef<'idle' | 'loading' | 'ready' | 'failed'>('idle')
 
   const paystackKey = process.env.NEXT_PUBLIC_PAYSTACK_PUBLIC_KEY
@@ -293,6 +299,13 @@ export default function BillingPage() {
     setChecking(false)
   }
 
+  // Sent here from a tool and the payment went through: take them straight back.
+  useEffect(() => {
+    if (!success || !nextUrl || stay) return
+    const t = setTimeout(() => router.push(withResumed(nextUrl)), 2500)
+    return () => clearTimeout(t)
+  }, [success, nextUrl, stay, router])
+
   // ── What the person is short by (when sent here from a tool) ──
   const shortfall = needed > 0 ? Math.max(0, needed - coins) : 0
   const suggestedPack = shortfall > 0 ? BULK_PACKS.find(p => p.coins >= shortfall) ?? null : null
@@ -323,22 +336,33 @@ export default function BillingPage() {
 
       {/* Payment success */}
       {success && (
-        <div role="status" style={{ background: 'rgba(18,212,180,0.08)', border: '1px solid rgba(18,212,180,0.3)', borderRadius: 14, padding: '18px 20px', marginBottom: 20, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
+        <div role="status" style={{ background: 'rgba(18,212,180,0.08)', border: '1px solid rgba(18,212,180,0.3)', borderRadius: 14, padding: '16px clamp(14px,4vw,20px)', marginBottom: 16, display: 'flex', alignItems: 'center', gap: 14, flexWrap: 'wrap' }}>
           <CheckCircle2 className="h-6 w-6 shrink-0" style={{ color: TEAL }} />
-          <div style={{ flex: 1, minWidth: 200 }}>
+          <div style={{ flex: 1, minWidth: 180 }}>
             <p style={{ fontSize: 15, fontWeight: 800, color: '#EBF2FC' }}>
               {success.added} coins added. Thank you!
             </p>
             <p style={{ fontSize: 13, color: DIM, marginTop: 2 }}>
               You now have {success.balance.toLocaleString()} coins.
+              {nextUrl && !stay ? ' Taking you back…' : ''}
             </p>
           </div>
-          <button
-            onClick={() => router.push(nextUrl ?? '/tools')}
-            style={{ display: 'flex', alignItems: 'center', gap: 6, background: `linear-gradient(135deg,${GOLD},${GL})`, color: VOID, fontWeight: 800, fontSize: 13, padding: '10px 18px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
-          >
-            {nextUrl ? 'Back to what you were doing' : 'Start creating'} <ArrowRight className="h-4 w-4" />
-          </button>
+          <div style={{ display: 'flex', gap: 8, flexWrap: 'wrap', width: '100%' }}>
+            <button
+              onClick={() => router.push(nextUrl ? withResumed(nextUrl) : '/tools')}
+              style={{ flex: '1 1 180px', minHeight: 48, display: 'flex', alignItems: 'center', justifyContent: 'center', gap: 6, background: `linear-gradient(135deg,${GOLD},${GL})`, color: VOID, fontWeight: 800, fontSize: 14, padding: '10px 18px', borderRadius: 10, border: 'none', cursor: 'pointer', fontFamily: 'inherit' }}
+            >
+              {nextUrl ? 'Back to what you were doing' : 'Start creating'} <ArrowRight className="h-4 w-4" />
+            </button>
+            {nextUrl && !stay && (
+              <button
+                onClick={() => setStay(true)}
+                style={{ minHeight: 48, padding: '10px 16px', borderRadius: 10, border: '1px solid rgba(255,255,255,0.14)', background: 'transparent', color: DIM, fontSize: 13, fontWeight: 600, cursor: 'pointer', fontFamily: 'inherit' }}
+              >
+                Stay here
+              </button>
+            )}
+          </div>
         </div>
       )}
 
@@ -370,28 +394,42 @@ export default function BillingPage() {
         </div>
       )}
 
-      {/* Sent here from a tool that needs more coins */}
+      {/* Sent here from a tool that needs more coins: one tap to pay */}
       {shortfall > 0 && !success && (
-        <div style={{ background: 'rgba(18,212,180,0.06)', border: '1px solid rgba(18,212,180,0.22)', borderRadius: 14, padding: '14px 18px', marginBottom: 20 }}>
-          <p style={{ fontSize: 14, fontWeight: 700, color: '#EBF2FC' }}>
+        <div style={{ background: 'rgba(18,212,180,0.07)', border: '1px solid rgba(18,212,180,0.3)', borderRadius: 16, padding: 'clamp(14px,4vw,18px)', marginBottom: 16 }}>
+          <p style={{ fontSize: 15, fontWeight: 800, color: '#EBF2FC' }}>
             You need {shortfall} more {shortfall === 1 ? 'coin' : 'coins'} to run that tool.
           </p>
-          <p style={{ fontSize: 13, color: DIM, marginTop: 3 }}>
+          <p style={{ fontSize: 13, color: DIM, marginTop: 4, lineHeight: 1.5 }}>
             {suggestedPack
-              ? `The ${suggestedPack.coins}-coin pack covers it. After you pay, we take you straight back.`
+              ? `The ${suggestedPack.coins}-coin pack covers it, about ${runsFor(suggestedPack.coins)} tool ${runsFor(suggestedPack.coins) === 1 ? 'run' : 'runs'}. After you pay, we take you straight back.`
               : 'Pick an amount below. After you pay, we take you straight back.'}
           </p>
+          {suggestedPack && (
+            <button
+              onClick={() => handleBulk(suggestedPack)}
+              disabled={anyPaying || !paystackKey}
+              style={{
+                marginTop: 12, width: '100%', minHeight: 52, borderRadius: 12, border: 'none',
+                background: `linear-gradient(135deg,${GOLD},${GL})`, color: VOID, fontWeight: 800, fontSize: 15,
+                cursor: anyPaying || !paystackKey ? 'not-allowed' : 'pointer', fontFamily: 'inherit',
+                opacity: anyPaying || !paystackKey ? 0.6 : 1,
+              }}
+            >
+              {paying === `topup_bulk_${suggestedPack.id}` ? 'Opening…' : `Pay ${suggestedPack.priceLabel} for ${suggestedPack.coins} coins`}
+            </button>
+          )}
         </div>
       )}
 
       {/* Coin balance */}
-      <div style={{ background: 'linear-gradient(135deg,rgba(224,152,24,0.1),rgba(18,212,180,0.05))', border: `1px solid ${GOLD}25`, borderRadius: 18, padding: '22px 26px', marginBottom: 32, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 20, flexWrap: 'wrap' }}>
+      <div style={{ background: 'linear-gradient(135deg,rgba(224,152,24,0.1),rgba(18,212,180,0.05))', border: `1px solid ${GOLD}25`, borderRadius: 18, padding: 'clamp(16px,4vw,22px) clamp(16px,4vw,26px)', marginBottom: 24, display: 'flex', alignItems: 'center', justifyContent: 'space-between', gap: 14, flexWrap: 'wrap' }}>
         <div>
           <p style={{ fontSize: 11.5, fontWeight: 700, color: MUTED, letterSpacing: '1.5px', textTransform: 'uppercase' as const, marginBottom: 8 }}>
             You have
           </p>
           <div style={{ display: 'flex', alignItems: 'baseline', gap: 10 }}>
-            <span style={{ fontFamily: "'Georgia',serif", fontSize: 48, fontWeight: 900, color: GL, lineHeight: 1 }}>
+            <span style={{ fontFamily: "'Georgia',serif", fontSize: 'clamp(38px,11vw,48px)', fontWeight: 900, color: GL, lineHeight: 1 }}>
               {coins.toLocaleString()}
             </span>
             <span style={{ fontSize: 16, color: MUTED }}>coins</span>
@@ -402,7 +440,7 @@ export default function BillingPage() {
               : 'Not quite enough for a full tool run yet. Top up below. Your coins never expire.'}
           </p>
         </div>
-        <div style={{ maxWidth: 270 }}>
+        <div style={{ maxWidth: 270, minWidth: 0 }}>
           <p style={{ fontSize: 12.5, color: DIM, lineHeight: 1.5 }}>
             Most tools use <strong style={{ color: '#EBF2FC' }}>15 to 30 coins</strong> per run. Bigger jobs, like a full strategy or a design, use a bit more. You always see the cost before you start.
           </p>
@@ -422,7 +460,7 @@ export default function BillingPage() {
           </div>
         )}
 
-        <div style={{ display: 'grid', gridTemplateColumns: 'repeat(auto-fit,minmax(185px,1fr))', gap: 14, marginBottom: 20 }}>
+        <div className="grid grid-cols-2 gap-3 md:grid-cols-4 md:gap-3.5" style={{ marginBottom: 20 }}>
           {BULK_PACKS.map(pack => {
             const highlighted = suggestedPack?.id === pack.id
             const runs = runsFor(pack.coins)
@@ -430,7 +468,8 @@ export default function BillingPage() {
               <div key={pack.id} style={{
                 background: pack.badge ? 'linear-gradient(160deg,#130E00,#1C1600,#090F1E)' : 'rgba(255,255,255,0.03)',
                 border: `${highlighted ? 2 : 1}px solid ${highlighted ? TEAL : pack.badge ? GOLD + '55' : 'rgba(255,255,255,0.09)'}`,
-                borderRadius: 16, padding: '20px 16px', textAlign: 'center', position: 'relative', overflow: 'hidden',
+                borderRadius: 16, padding: '16px clamp(8px,2.5vw,16px)', textAlign: 'center', position: 'relative', overflow: 'hidden',
+                display: 'flex', flexDirection: 'column',
               }}>
                 {pack.badge && (
                   <>
@@ -447,26 +486,22 @@ export default function BillingPage() {
                     {pack.coins}
                   </span>
                 </div>
-                <p style={{ fontSize: 12, color: MUTED, marginBottom: 4 }}>coins</p>
-                <p style={{ fontSize: 12, color: DIM, marginBottom: 12 }}>
-                  About {runs} tool {runs === 1 ? 'run' : 'runs'}
+                <p style={{ fontSize: 12, color: DIM, marginBottom: 10 }}>
+                  coins · about {runs} tool {runs === 1 ? 'run' : 'runs'}
                 </p>
 
-                <p style={{ fontFamily: "'Georgia',serif", fontSize: 24, fontWeight: 700, color: '#EBF2FC', marginBottom: 2 }}>
+                <p style={{ fontFamily: "'Georgia',serif", fontSize: 'clamp(19px,5.5vw,24px)', fontWeight: 700, color: '#EBF2FC', marginBottom: 2 }}>
                   {pack.priceLabel}
                 </p>
-                <p style={{ fontSize: 11.5, color: MUTED, marginBottom: 3 }}>
-                  ₦{pack.perCoin} per coin
-                </p>
-                <p style={{ fontSize: 12, fontWeight: 700, color: TEAL, marginBottom: 16 }}>
-                  You save {pack.savingPct}%
+                <p style={{ fontSize: 11.5, color: MUTED, marginBottom: 14 }}>
+                  ₦{pack.perCoin} a coin · <span style={{ fontWeight: 700, color: TEAL }}>save {pack.savingPct}%</span>
                 </p>
 
                 <button
                   onClick={() => handleBulk(pack)}
                   disabled={anyPaying || !paystackKey}
                   style={{
-                    width: '100%', padding: '11px', borderRadius: 8,
+                    width: '100%', minHeight: 46, padding: '10px', borderRadius: 10, marginTop: 'auto',
                     background: `linear-gradient(135deg,${GOLD},${GL})`,
                     color: VOID, fontWeight: 800, fontSize: 13,
                     border: 'none', cursor: anyPaying || !paystackKey ? 'not-allowed' : 'pointer',
