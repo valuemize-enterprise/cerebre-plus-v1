@@ -1012,7 +1012,7 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
             toolName={tool.name}
             toolCategory={tool.category as any}
             outputSections={tool.outputSections}
-            coinsSpent={tool.coinCost}
+            coinsSpent={isFreeRun ? 0 : tool.coinCost}
             generationId={generationId}
             whatsappEnabled={tool.whatsappEnabled}
             outputJson={parsedV2Json ?? undefined}
@@ -1025,25 +1025,24 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
       {/* "What to do next" recommendations */}
       {hasOutput && !isLoading && nextTools.length > 0 && (
         <div className="border-t border-white/10 px-5 py-6 mb-9 md:mb-0">
-          <h3 className="mb-3 text-sm font-semibold text-white/60 uppercase tracking-wider">
-            Good next steps
+          <h3 className="mb-3 text-[15px] font-semibold text-white/80">
+            What to do next
           </h3>
           <div className="space-y-2">
             {nextTools.map((nextTool) => (
               <button
                 key={nextTool.id}
                 onClick={() => router.push(`/tools/${nextTool.id}`)}
-                className="flex w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left transition-all hover:border-white/20 hover:bg-white/8 active:scale-[0.98]"
+                className="flex min-h-[60px] w-full items-center gap-3 rounded-xl border border-white/10 bg-white/5 px-4 py-3 text-left transition-all hover:border-white/20 hover:bg-white/8 active:scale-[0.98]"
               >
-                <span className="text-xl">{nextTool.icon}</span>
+                <span className="text-2xl" aria-hidden>{nextTool.icon}</span>
                 <div className="min-w-0 flex-1">
-                  <p className="text-sm font-medium text-white">{nextTool.name}</p>
-                  <p className="text-xs text-white/40 truncate">{nextTool.tagline}</p>
+                  <p className="text-[15px] font-semibold leading-snug text-white">{nextTool.name}</p>
+                  <p className="text-[13px] leading-snug text-white/65 line-clamp-2">{nextTool.tagline}</p>
                 </div>
-                <div className="flex items-center gap-1 shrink-0">
-                  <Coins className="h-3 w-3 text-[#E09818]" />
-                  <span className="text-xs text-[#E09818]">{nextTool.coinCost}</span>
-                  <ArrowRight className="ml-1 h-3.5 w-3.5 text-white/50" />
+                <div className="flex shrink-0 items-center gap-1.5">
+                  <span className="text-[13px] font-semibold text-[#F5B830]">{nextTool.coinCost} coins</span>
+                  <ArrowRight className="h-4 w-4 text-white/60" aria-hidden />
                 </div>
               </button>
             ))}
@@ -1057,13 +1056,13 @@ export default function ToolPage({ tool, coinBalance, prefill, onCoinDeducted }:
           <div className="flex items-start gap-3">
             <AlertTriangle className="h-5 w-5 text-red-400 shrink-0 mt-0.5" />
             <div>
-              <p className="text-sm font-semibold text-red-300">That didn't work</p>
-              <p className="mt-1 text-xs text-red-300/80">
+              <p className="text-[15px] font-semibold text-red-200">That didn't work</p>
+              <p className="mt-1 text-[14px] leading-snug text-red-200/90">
                 {friendlyError(completionError.message)}
               </p>
               <button
                 onClick={canAfford ? handleGenerate : goTopUp}
-                className="mt-2 text-xs font-semibold text-red-200 underline hover:text-white"
+                className="mt-2 inline-flex min-h-[44px] items-center rounded-lg border border-red-300/40 px-4 text-[14px] font-semibold text-red-100 hover:bg-red-500/10"
               >
                 {canAfford ? 'Try again' : 'Get coins'}
               </button>

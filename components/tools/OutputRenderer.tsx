@@ -36,6 +36,7 @@ import { IntelligenceGroupOutput } from '@/components/tools/outputs/Intelligence
 import type { CaptionOutput, WhatsAppOutput, StrategyOutput, CalendarOutput, EmailOutput, DocumentOutput, ScriptOutput, IntelligenceOutput } from '@/lib/tools/output-schemas'
 import CalendarOutputView from './CalendarOutputView'
 import { CopywritingOutput } from './outputs/CopywritingOutput'
+import { useCopyText, CopyBtn as KitCopyBtn, CopyPill, WhatsAppBtn } from './outputs/result-kit'
 
 // ─── Design tokens ──────────────────────────────────────────
 const N1    = '#0B1F3A'   // navy
@@ -47,8 +48,8 @@ const WA_G  = '#25D366'
 const WA_D  = '#075E54'
 const CORAL = '#E84830'
 const W     = '#EBF2FC'
-const DIM   = 'rgba(205,217,236,.72)'
-const MUTED = 'rgba(205,217,236,.38)'
+const DIM   = 'rgba(205,217,236,.78)'
+const MUTED = 'rgba(205,217,236,.62)'
 const FAINT = 'rgba(255,255,255,.055)'
 const BDR   = 'rgba(255,255,255,.09)'
 
@@ -61,12 +62,8 @@ const PLAT_COLOR: Record<string,string> = {
 // ─── Primitives ─────────────────────────────────────────────
 
 function useCopy(text: string) {
-  const [copied, setCopied] = useState(false)
-  const run = useCallback(() => {
-    navigator.clipboard?.writeText(text).catch(() => {})
-    setCopied(true); setTimeout(() => setCopied(false), 2200)
-  }, [text])
-  return { copied, run }
+  const { done, failed, copy } = useCopyText(text)
+  return { copied: done, failed, run: copy }
 }
 
 /** Clean text for display — strips markdown */
@@ -108,9 +105,10 @@ function UseCopyBlock({
 }: {
   text: string; badge?: string; hint?: string; isWA?: boolean; isSubject?: boolean; isHeadline?: boolean
 }) {
-  const { copied, run } = useCopy(text)
+  const { copied, failed, run } = useCopy(text)
   if (!text.trim()) return null
   const isBig = !isSubject && !isHeadline
+  const showWhatsApp = isWA   // only for messages that are meant to be sent; the bar below shares everything
 
   return (
     <div style={{
@@ -121,35 +119,26 @@ function UseCopyBlock({
       transition:'all .25s',
       marginBottom: 0,
     }}>
-      {/* Header row */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'8px 14px', borderBottom:`1px solid rgba(224,152,24,.14)` }}>
-        <span style={{ fontSize:9.5, fontWeight:800, letterSpacing:'1.8px', textTransform:'uppercase' as const, color: copied ? TEAL : GOLD }}>
-          {copied ? '✓ Copied to clipboard' : badge}
+      {/* Label row */}
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, flexWrap:'wrap', padding:'9px 14px', borderBottom:`1px solid rgba(224,152,24,.14)` }}>
+        <span style={{ fontSize:12, fontWeight:800, letterSpacing:'1.2px', textTransform:'uppercase' as const, color: copied ? TEAL : GOLD }}>
+          {copied ? '✓ Copied' : badge}
         </span>
-        {hint && <span style={{ fontSize:10.5, color:MUTED, marginLeft:'auto', marginRight:10 }}>{hint}</span>}
-        <button
-          onClick={run}
-          style={{
-            display:'flex', alignItems:'center', gap:5,
-            background: copied ? 'rgba(18,212,180,.2)' : 'rgba(224,152,24,.18)',
-            border:`1px solid ${copied ? 'rgba(18,212,180,.45)' : 'rgba(224,152,24,.40)'}`,
-            color: copied ? TEAL : GL,
-            fontSize:11.5, fontWeight:700, padding:'5px 14px',
-            borderRadius:20, cursor:'pointer', fontFamily:'inherit', transition:'all .2s',
-          }}
-        >
-          {copied ? <Check size={12}/> : <Copy size={12}/>}
-          {copied ? 'Done' : 'Copy'}
-        </button>
+        {hint && <span style={{ fontSize:12.5, color:MUTED }}>{hint}</span>}
       </div>
       {/* Content */}
-      <div style={{ padding: isBig ? '15px 16px 16px' : '10px 14px' }}>
+      <div style={{ padding: isBig ? '15px 16px 12px' : '10px 14px 4px' }}>
         {isSubject || isHeadline
-          ? <p style={{ fontSize: isSubject ? 15 : 18, fontWeight: isSubject ? 600 : 800, color:W, margin:0, lineHeight:1.4 }}>{text}</p>
+          ? <p style={{ fontSize: isSubject ? 15.5 : 18, fontWeight: isSubject ? 600 : 800, color:W, margin:0, lineHeight:1.4 }}>{text}</p>
           : isWA
-            ? <p style={{ fontSize:14, fontFamily:'-apple-system,sans-serif', color:'#111', lineHeight:1.72, margin:0, whiteSpace:'pre-wrap' as const }}>{text}</p>
+            ? <p style={{ fontSize:14.5, color:W, lineHeight:1.72, margin:0, whiteSpace:'pre-wrap' as const }}>{text}</p>
             : <Text t={text} />
         }
+      </div>
+      {/* Actions */}
+      <div style={{ display:'flex', flexWrap:'wrap', gap:8, padding:'6px 14px 14px' }}>
+        <CopyPill done={copied} failed={failed} onClick={run} label="Copy" />
+        {showWhatsApp && <WhatsAppBtn text={text} small label="WhatsApp" />}
       </div>
     </div>
   )
@@ -174,13 +163,13 @@ function StrategyPanel({ text, label = 'STRATEGY NOTE', open: defaultOpen = fals
     }}>
       <button onClick={() => setOpen(v=>!v)} style={{
         width:'100%', display:'flex', alignItems:'center', justifyContent:'space-between',
-        padding:'9px 14px', background:'none', border:'none', cursor:'pointer', fontFamily:'inherit',
+        padding:'0 14px', minHeight:46, background:'none', border:'none', cursor:'pointer', fontFamily:'inherit',
       }}>
         <div style={{ display:'flex', alignItems:'center', gap:7 }}>
-          <Lightbulb size={12} style={{ color:TEAL }}/>
-          <span style={{ fontSize:9.5, fontWeight:800, letterSpacing:'1.8px', textTransform:'uppercase' as const, color:TEAL }}>{label}</span>
+          <Lightbulb size={14} style={{ color:TEAL }}/>
+          <span style={{ fontSize:12, fontWeight:800, letterSpacing:'1.2px', textTransform:'uppercase' as const, color:TEAL }}>{label}</span>
         </div>
-        {open ? <ChevronUp size={13} style={{color:MUTED}}/> : <ChevronDown size={13} style={{color:MUTED}}/>}
+        {open ? <ChevronUp size={16} style={{color:DIM}}/> : <ChevronDown size={16} style={{color:DIM}}/>}
       </button>
       <div style={{ maxHeight: open ? 2400 : 0, overflow:'hidden', transition:'max-height .32s ease' }}>
         <div style={{ padding:'4px 16px 14px' }}>
@@ -199,7 +188,7 @@ function Chips({ items }: { items: Array<{icon:React.ReactNode; text:string; col
       {items.map((c,i) => (
         <span key={i} style={{
           display:'inline-flex', alignItems:'center', gap:5,
-          fontSize:11, fontWeight:700, padding:'4px 11px', borderRadius:20,
+          fontSize:12.5, fontWeight:700, padding:'4px 12px', borderRadius:20,
           background:`${c.color ?? TEAL}14`,
           border:`1px solid ${c.color ?? TEAL}28`,
           color: c.color ?? TEAL,
@@ -213,22 +202,20 @@ function Chips({ items }: { items: Array<{icon:React.ReactNode; text:string; col
 
 // ─── Hashtag pills ───────────────────────────────────────────
 function HashtagRow({ tags }: { tags: string[] }) {
-  const { copied, run } = useCopy(tags.join(' '))
+  const { copied, failed, run } = useCopy(tags.join(' '))
   if (!tags.length) return null
   return (
-    <div style={{ marginTop:10, padding:'10px 14px', background:FAINT, borderRadius:10, border:`1px solid ${BDR}` }}>
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:8 }}>
+    <div style={{ marginTop:10, padding:'10px 14px 12px', background:FAINT, borderRadius:10, border:`1px solid ${BDR}` }}>
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:8, marginBottom:8 }}>
         <div style={{ display:'flex', alignItems:'center', gap:5 }}>
-          <Hash size={11} style={{color:MUTED}}/>
-          <span style={{ fontSize:9.5, fontWeight:700, color:MUTED, letterSpacing:'1.5px', textTransform:'uppercase' as const }}>Hashtags</span>
+          <Hash size={13} style={{color:MUTED}}/>
+          <span style={{ fontSize:12, fontWeight:700, color:MUTED, letterSpacing:'1.2px', textTransform:'uppercase' as const }}>Hashtags</span>
         </div>
-        <button onClick={run} style={{ display:'flex', alignItems:'center', gap:4, background:'none', border:'none', cursor:'pointer', color: copied ? TEAL : MUTED, fontFamily:'inherit', fontSize:11, fontWeight:700 }}>
-          {copied ? <Check size={11}/> : <Copy size={11}/>} {copied ? 'Copied!' : 'Copy all'}
-        </button>
+        <CopyPill done={copied} failed={failed} onClick={run} label="Copy all" />
       </div>
-      <div style={{ display:'flex', flexWrap:'wrap', gap:5 }}>
+      <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
         {tags.slice(0,20).map((t,i) => (
-          <span key={i} style={{ fontSize:11.5, padding:'3px 10px', borderRadius:20, background:'rgba(139,168,200,.08)', color:'#8BA8C8' }}>{t}</span>
+          <span key={i} style={{ fontSize:13, padding:'4px 11px', borderRadius:20, background:'rgba(139,168,200,.1)', color:'#A9C0DA' }}>{t}</span>
         ))}
       </div>
     </div>
@@ -243,20 +230,20 @@ function Checklist({ items }: { items: string[] }) {
   return (
     <div style={{ background:FAINT, border:`1px solid ${BDR}`, borderRadius:12, padding:'12px 14px', marginBottom:10 }}>
       <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:10 }}>
-        <span style={{ fontSize:9.5, fontWeight:800, color:GL, letterSpacing:'1.5px', textTransform:'uppercase' as const }}>Action Plan</span>
-        <span style={{ marginLeft:'auto', fontSize:10, color:MUTED }}>{done.size}/{items.length} done</span>
+        <span style={{ fontSize:12, fontWeight:800, color:GL, letterSpacing:'1.2px', textTransform:'uppercase' as const }}>Your steps</span>
+        <span style={{ marginLeft:'auto', fontSize:12.5, color:MUTED }}>{done.size} of {items.length} done</span>
       </div>
       {items.map((item,i)=>(
-        <button key={i} onClick={()=>toggle(i)} style={{ display:'flex', alignItems:'flex-start', gap:10, width:'100%', background:'none', border:'none', cursor:'pointer', padding:'5px 0', fontFamily:'inherit', textAlign:'left' }}>
+        <button key={i} type="button" onClick={()=>toggle(i)} aria-pressed={done.has(i)} style={{ display:'flex', alignItems:'center', gap:12, width:'100%', background:'none', border:'none', cursor:'pointer', padding:'6px 0', minHeight:44, fontFamily:'inherit', textAlign:'left' }}>
           <div style={{
-            width:18, height:18, borderRadius:4, flexShrink:0, marginTop:2,
+            width:24, height:24, borderRadius:6, flexShrink:0,
             background:  done.has(i) ? TEAL : FAINT,
             border:`1.5px solid ${done.has(i) ? TEAL : BDR}`,
             display:'flex', alignItems:'center', justifyContent:'center', transition:'all .18s',
           }}>
-            {done.has(i) && <Check size={11} style={{color:'#fff'}}/>}
+            {done.has(i) && <Check size={14} style={{color:'#fff'}}/>}
           </div>
-          <span style={{ fontSize:13, color: done.has(i) ? MUTED : DIM, textDecoration: done.has(i) ? 'line-through':'none', lineHeight:1.5 }}>{item}</span>
+          <span style={{ fontSize:14, color: done.has(i) ? MUTED : DIM, textDecoration: done.has(i) ? 'line-through':'none', lineHeight:1.5 }}>{item}</span>
         </button>
       ))}
     </div>
@@ -265,20 +252,20 @@ function Checklist({ items }: { items: string[] }) {
 
 // ─── Full-width copy button ───────────────────────────────────
 function BigCopyBtn({ text, label = 'Copy', secondary = false }: { text:string; label?:string; secondary?:boolean }) {
-  const { copied, run } = useCopy(text)
+  const { copied, failed, run } = useCopy(text)
   return (
-    <button onClick={run} style={{
-      width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:7,
+    <button type="button" onClick={run} style={{
+      width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:7, minHeight:48,
       background: copied
         ? 'rgba(18,212,180,.2)'
-        : secondary ? FAINT : `linear-gradient(135deg,${GOLD}33,${GL}22)`,
-      border:`1px solid ${copied ? 'rgba(18,212,180,.5)' : secondary ? BDR : 'rgba(224,152,24,.42)'}`,
-      color: copied ? TEAL : secondary ? DIM : GL,
-      fontWeight:800, fontSize:13.5, padding:'13px',
+        : failed ? 'rgba(229,82,82,.12)' : secondary ? FAINT : `linear-gradient(135deg,${GOLD}33,${GL}22)`,
+      border:`1px solid ${copied ? 'rgba(18,212,180,.5)' : failed ? 'rgba(229,82,82,.5)' : secondary ? BDR : 'rgba(224,152,24,.42)'}`,
+      color: copied ? TEAL : failed ? '#FF8A8A' : secondary ? DIM : GL,
+      fontWeight:800, fontSize:14.5, padding:'0 14px',
       borderRadius:12, cursor:'pointer', fontFamily:'inherit', transition:'all .2s',
     }}>
-      {copied ? <Check size={15}/> : <Copy size={15}/>}
-      {copied ? 'Copied to clipboard!' : label}
+      {copied ? <Check size={16}/> : <Copy size={16}/>}
+      {copied ? 'Copied' : failed ? 'Could not copy. Press and hold the text.' : label}
     </button>
   )
 }
@@ -297,45 +284,23 @@ export type ActProps = {
   variantCount?:  number
 }
 
-function ActionBar({ allText, isStreaming, onRegenerate, isSaved, onSave }: { allText:string } & ActProps) {
-  const { copied, run } = useCopy(allText)
-  const waShare = () => {
-    const msg = `Here's what Cerebre Plus created for me:\n\n${allText.slice(0,1000)}`
-    window.open(`https://wa.me/?text=${encodeURIComponent(msg)}`,'_blank')
-  }
+function ActionBar({ allText, isStreaming, isSaved, onSave }: { allText:string } & ActProps) {
   return (
     <div style={{
       position:'sticky', bottom:0,
-      background:'rgba(9,12,22,.96)',
+      background:'rgba(6,12,26,.97)',
       backdropFilter:'blur(14px)', WebkitBackdropFilter:'blur(14px)',
       borderTop:`1px solid ${BDR}`,
       padding:'10px 14px',
-      display:'flex', gap:8, flexWrap:'wrap',
+      display:'flex', gap:10, flexWrap:'wrap',
       zIndex:20,
+      opacity: isStreaming ? .5 : 1, pointerEvents: isStreaming ? 'none' : 'auto',
     }}>
-      <button onClick={run} disabled={!!isStreaming} style={{
-        flex:'1 0 auto', display:'flex', alignItems:'center', justifyContent:'center', gap:6,
-        background: copied ? 'rgba(18,212,180,.2)' : 'rgba(224,152,24,.18)',
-        border:`1px solid ${copied ? 'rgba(18,212,180,.45)':'rgba(224,152,24,.40)'}`,
-        color: copied ? TEAL : GL,
-        fontWeight:800, fontSize:13, padding:'12px 0', borderRadius:10,
-        cursor: isStreaming?'not-allowed':'pointer', fontFamily:'inherit', transition:'all .2s',
-        opacity: isStreaming ? .5 : 1,
-      }}>
-        {copied ? <Check size={14}/> : <Copy size={14}/>}{copied?'Copied!':'Copy All'}
-      </button>
-      <button onClick={waShare} style={{ display:'flex', alignItems:'center', gap:5, background:'rgba(37,211,102,.14)', border:'1px solid rgba(37,211,102,.32)', color:WA_G, fontWeight:700, fontSize:13, padding:'12px 14px', borderRadius:10, cursor:'pointer', fontFamily:'inherit' }}>
-        <svg width={14} height={14} viewBox="0 0 24 24" fill={WA_G}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 0C5.373 0 0 5.373 0 12c0 2.125.558 4.12 1.533 5.851L.057 23.526a.5.5 0 0 0 .617.608l5.87-1.539A11.934 11.934 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
-        Share
-      </button>
+      <KitCopyBtn text={allText} label="Copy" primary grow />
+      <WhatsAppBtn text={allText} grow />
       {onSave && (
-        <button onClick={onSave} style={{ display:'flex', alignItems:'center', gap:5, background:isSaved?'rgba(224,152,24,.18)':FAINT, border:`1px solid ${isSaved?'rgba(224,152,24,.40)':BDR}`, color:isSaved?GL:MUTED, padding:'12px', borderRadius:10, cursor:'pointer', fontFamily:'inherit' }}>
-          {isSaved?<BookmarkCheck size={14}/>:<Bookmark size={14}/>}
-        </button>
-      )}
-      {onRegenerate && (
-        <button onClick={onRegenerate} disabled={!!isStreaming} style={{ display:'flex', alignItems:'center', gap:5, background:FAINT, border:`1px solid ${BDR}`, color:MUTED, padding:'12px', borderRadius:10, cursor:isStreaming?'not-allowed':'pointer', fontFamily:'inherit', opacity:isStreaming?.5:1 }}>
-          <RefreshCw size={14} style={{animation:isStreaming?'or-spin 1s linear infinite':'none'}}/>
+        <button type="button" onClick={onSave} aria-label={isSaved ? 'Saved' : 'Save this'} style={{ width:44, minHeight:44, display:'flex', alignItems:'center', justifyContent:'center', background:isSaved?'rgba(224,152,24,.18)':FAINT, border:`1px solid ${isSaved?'rgba(224,152,24,.40)':BDR}`, color:isSaved?GL:DIM, borderRadius:10, cursor:'pointer', fontFamily:'inherit' }}>
+          {isSaved?<BookmarkCheck size={17}/>:<Bookmark size={17}/>}
         </button>
       )}
     </div>
@@ -354,6 +319,13 @@ function OutputFooter({
 
   return (
     <div>
+      {onRegenerate && allText && !isStreaming && (
+        <div style={{ display:'flex', justifyContent:'center', padding:'8px 14px 0' }}>
+          <button type="button" onClick={onRegenerate} style={{ display:'inline-flex', alignItems:'center', gap:7, minHeight:44, padding:'0 14px', background:'none', border:'none', color:DIM, fontFamily:'inherit', fontSize:14, fontWeight:700, cursor:'pointer' }}>
+            <RefreshCw size={15}/> Try another version
+          </button>
+        </div>
+      )}
       {/* Rating widget — appears above the sticky action bar, only when output exists */}
       {allText && !isStreaming && !rated && toolId && (
         <div style={{ padding:'10px 14px 0' }}>
@@ -373,7 +345,7 @@ function OutputFooter({
       )}
       <ActionBar
         allText={allText} isStreaming={isStreaming}
-        onRegenerate={onRegenerate} isSaved={isSaved} onSave={onSave}
+        isSaved={isSaved} onSave={onSave}
       />
     </div>
   )
@@ -469,18 +441,15 @@ function CarouselLayout({ copy, guidance, allText, isStreaming, toolName, ...ap 
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
-      {/* Dot nav */}
-      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'11px 16px 9px', borderBottom:`1px solid ${BDR}` }}>
-        <div style={{ display:'flex', gap:4 }}>
-          {copy.map((_,i)=>(
-            <button key={i} onClick={()=>setIdx(i)} style={{ width:i===idx?20:7, height:7, borderRadius:4, background:i===idx?GL:BDR, border:'none', cursor:'pointer', padding:0, transition:'all .2s' }}/>
-          ))}
-        </div>
-        <span style={{ fontSize:11.5, color:MUTED }}>{idx+1} / {total}</span>
-        <div style={{ display:'flex', gap:5 }}>
-          <button onClick={prev} disabled={total===1} style={{ background:FAINT, border:`1px solid ${BDR}`, color:MUTED, width:30, height:30, borderRadius:8, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', opacity:total===1?.35:1 }}><ChevronLeft size={13}/></button>
-          <button onClick={next} disabled={total===1} style={{ background:FAINT, border:`1px solid ${BDR}`, color:MUTED, width:30, height:30, borderRadius:8, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center', opacity:total===1?.35:1 }}><ChevronRight size={13}/></button>
-        </div>
+      {/* Which version, and a way to move between them */}
+      <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', gap:8, padding:'6px 14px', borderBottom:`1px solid ${BDR}` }}>
+        <span style={{ fontSize:14, fontWeight:700, color:DIM }}>{total > 1 ? `Version ${idx+1} of ${total}` : 'Your result'}</span>
+        {total > 1 && (
+          <div style={{ display:'flex', gap:8 }}>
+            <button type="button" onClick={prev} aria-label="Previous version" style={{ background:FAINT, border:`1px solid ${BDR}`, color:DIM, width:44, height:44, borderRadius:10, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}><ChevronLeft size={18}/></button>
+            <button type="button" onClick={next} aria-label="Next version" style={{ background:FAINT, border:`1px solid ${BDR}`, color:DIM, width:44, height:44, borderRadius:10, cursor:'pointer', display:'flex', alignItems:'center', justifyContent:'center' }}><ChevronRight size={18}/></button>
+          </div>
+        )}
       </div>
 
       <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ flex:1, overflowY:'auto', padding:'14px 14px 6px' }}>
@@ -488,7 +457,7 @@ function CarouselLayout({ copy, guidance, allText, isStreaming, toolName, ...ap 
         <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:12 }}>
           <span style={{ fontSize:16 }}>{section.icon}</span>
           {section.platform && (
-            <span style={{ fontSize:11, fontWeight:700, padding:'3px 10px', borderRadius:20, background:`${pc}18`, color:pc }}>
+            <span style={{ fontSize:12.5, fontWeight:700, padding:'3px 10px', borderRadius:20, background:`${pc}18`, color:pc }}>
               {section.platform}
             </span>
           )}
@@ -519,7 +488,6 @@ function WhatsAppLayout({ copy, guidance, allText, isStreaming, ...ap }: {
   const [idx, setIdx] = useState(0)
   const msg = copy[idx]
   if (!msg) return null
-  const waOpen = () => window.open(`https://wa.me/?text=${encodeURIComponent(msg.text)}`,'_blank')
 
   return (
     <div style={{ display:'flex', flexDirection:'column', height:'100%' }}>
@@ -528,11 +496,11 @@ function WhatsAppLayout({ copy, guidance, allText, isStreaming, ...ap }: {
         <div style={{ display:'flex', gap:5, overflowX:'auto', padding:'10px 14px', borderBottom:`1px solid ${BDR}`, scrollbarWidth:'none' }}>
           {copy.map((m,i)=>(
             <button key={i} onClick={()=>setIdx(i)} style={{
-              flexShrink:0, padding:'5px 14px', borderRadius:20, fontFamily:'inherit',
+              flexShrink:0, padding:'0 16px', minHeight:44, borderRadius:22, fontFamily:'inherit',
               background: idx===i?'rgba(37,211,102,.18)':FAINT,
               border:`1px solid ${idx===i?'rgba(37,211,102,.38)':BDR}`,
               color: idx===i?WA_G:MUTED,
-              fontWeight:idx===i?700:500, fontSize:12.5, cursor:'pointer', whiteSpace:'nowrap' as const,
+              fontWeight:idx===i?700:500, fontSize:13.5, cursor:'pointer', whiteSpace:'nowrap' as const,
             }}>{m.label}</button>
           ))}
         </div>
@@ -545,16 +513,12 @@ function WhatsAppLayout({ copy, guidance, allText, isStreaming, ...ap }: {
             <div style={{ width:36, height:36, borderRadius:'50%', background:'rgba(37,211,102,.3)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:16 }}>👤</div>
             <div style={{ flex:1 }}>
               <p style={{ fontSize:13, fontWeight:700, color:'#fff', margin:0 }}>Your Customers</p>
-              <p style={{ fontSize:10.5, color:'rgba(255,255,255,.65)', margin:0 }}>WhatsApp Broadcast</p>
+              <p style={{ fontSize:12, color:'rgba(255,255,255,.75)', margin:0 }}>WhatsApp message</p>
             </div>
-            {/* Quick copy in WA header */}
-            <button onClick={()=>navigator.clipboard?.writeText(msg.text)} style={{ display:'flex', alignItems:'center', gap:4, background:'rgba(255,255,255,.12)', border:'1px solid rgba(255,255,255,.2)', color:'#fff', fontSize:11, fontWeight:600, padding:'4px 10px', borderRadius:8, cursor:'pointer', fontFamily:'inherit' }}>
-              <Copy size={11}/> Copy
-            </button>
           </div>
           <div style={{ padding:'14px 12px' }}>
             <div style={{ textAlign:'center', marginBottom:10 }}>
-              <span style={{ fontSize:11, background:'rgba(0,0,0,.1)', color:'#555', padding:'2px 10px', borderRadius:10 }}>Today</span>
+              <span style={{ fontSize:12, background:'rgba(0,0,0,.1)', color:'#555', padding:'2px 10px', borderRadius:10 }}>Today</span>
             </div>
             <div style={{ display:'flex', justifyContent:'flex-end' }}>
               <div style={{ background:'#DCF8C6', borderRadius:'12px 2px 12px 12px', padding:'10px 14px', maxWidth:'90%' }}>
@@ -562,15 +526,14 @@ function WhatsAppLayout({ copy, guidance, allText, isStreaming, ...ap }: {
                   {msg.text}
                   {isStreaming && <span style={{ display:'inline-block', width:2, height:'1em', background:WA_D, verticalAlign:'middle', marginLeft:2, animation:'or-blink .7s ease infinite' }}/>}
                 </p>
-                <p style={{ fontSize:10.5, color:'#888', margin:'4px 0 0', textAlign:'right' }}>Now ✓✓</p>
+                <p style={{ fontSize:12, color:'#666', margin:'4px 0 0', textAlign:'right' }}>Now ✓✓</p>
               </div>
             </div>
           </div>
         </div>
 
-        {/* "USE THIS" explainer label */}
-        <p style={{ fontSize:10.5, color:GOLD, fontWeight:700, textAlign:'center', letterSpacing:'1.5px', textTransform:'uppercase' as const, marginBottom:10 }}>
-          The above is your exact message — copy and send
+        <p style={{ fontSize:13, color:GL, fontWeight:700, textAlign:'center', margin:'0 0 12px' }}>
+          This is the exact message. Copy it, or send it on WhatsApp.
         </p>
 
         {/* Metadata chips */}
@@ -581,14 +544,10 @@ function WhatsAppLayout({ copy, guidance, allText, isStreaming, ...ap }: {
           ].filter(Boolean) as any}/>
         )}
 
-        {/* Inline copy block (for easy copy on mobile) */}
-        <BigCopyBtn text={msg.text} label="Copy Message"/>
-
-        {/* Test on WA */}
-        <button onClick={waOpen} style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:8, background:'rgba(37,211,102,.12)', border:'1px solid rgba(37,211,102,.28)', color:WA_G, fontWeight:700, fontSize:13, padding:'11px', borderRadius:10, cursor:'pointer', fontFamily:'inherit', marginTop:8 }}>
-          <svg width={15} height={15} viewBox="0 0 24 24" fill={WA_G}><path d="M17.472 14.382c-.297-.149-1.758-.867-2.03-.967-.273-.099-.471-.148-.67.15-.197.297-.767.966-.94 1.164-.173.199-.347.223-.644.075-.297-.15-1.255-.463-2.39-1.475-.883-.788-1.48-1.761-1.653-2.059-.173-.297-.018-.458.13-.606.134-.133.298-.347.446-.52.149-.174.198-.298.298-.497.099-.198.05-.371-.025-.52-.075-.149-.669-1.612-.916-2.207-.242-.579-.487-.5-.669-.51-.173-.008-.371-.01-.57-.01-.198 0-.52.074-.792.372-.272.297-1.04 1.016-1.04 2.479 0 1.462 1.065 2.875 1.213 3.074.149.198 2.096 3.2 5.077 4.487.709.306 1.262.489 1.694.625.712.227 1.36.195 1.871.118.571-.085 1.758-.719 2.006-1.413.248-.694.248-1.289.173-1.413-.074-.124-.272-.198-.57-.347zM12 0C5.373 0 0 5.373 0 12c0 2.125.558 4.12 1.533 5.851L.057 23.526a.5.5 0 0 0 .617.608l5.87-1.539A11.934 11.934 0 0 0 12 24c6.627 0 12-5.373 12-12S18.627 0 12 0z"/></svg>
-          Send test to your WhatsApp
-        </button>
+        <div style={{ display:'flex', flexWrap:'wrap', gap:10 }}>
+          <KitCopyBtn text={msg.text} label="Copy message" primary grow />
+          <WhatsAppBtn text={msg.text} grow />
+        </div>
 
         {/* Guidance */}
         {guidance.map(g=><StrategyPanel key={g.id} text={g.text} label={g.label}/>)}
@@ -619,12 +578,12 @@ function StrategyLayout({ copy, guidance, allText, isStreaming, ...ap }: {
         {copy.map((p,i)=>(
           <button key={i} onClick={()=>{setActive(i);scrollTab(i)}} style={{
             flexShrink:0, display:'flex', alignItems:'center', gap:5,
-            padding:'8px 14px', borderRadius:'8px 8px 0 0',
+            padding:'0 16px', minHeight:44, borderRadius:'8px 8px 0 0',
             background:   active===i ? N2 : 'transparent',
             border:       `1px solid ${active===i ? BDR : 'transparent'}`,
             borderBottom: active===i ? `2px solid ${GL}` : '2px solid transparent',
             color:        active===i ? GL : MUTED,
-            fontWeight:   active===i ? 700 : 500, fontSize:12.5,
+            fontWeight:   active===i ? 700 : 500, fontSize:13.5,
             cursor:'pointer', fontFamily:'inherit', whiteSpace:'nowrap' as const, transition:'all .18s',
           }}>
             <span style={{fontSize:13}}>{p.icon}</span>{p.label}
@@ -669,9 +628,9 @@ function SequenceLayout({ copy, guidance, allText, isStreaming, ...ap }: {
         <div style={{ display:'flex', alignItems:'center', gap:0, minWidth:'max-content' }}>
           {copy.map((s,i)=>(
             <React.Fragment key={i}>
-              <button onClick={()=>setActive(i)} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, padding:'0 4px', background:'transparent', border:'none', cursor:'pointer' }}>
-                <div style={{ width:30, height:30, borderRadius:'50%', background:active===i?`linear-gradient(135deg,${GOLD},${GL})`:FAINT, border:`2px solid ${active===i?GL:BDR}`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:12, fontWeight:900, color:active===i?'#071528':MUTED, transition:'all .2s' }}>{i+1}</div>
-                <span style={{ fontSize:9, color:active===i?GL:MUTED, fontWeight:active===i?700:400, maxWidth:54, textAlign:'center', lineHeight:1.2 }}>{s.label.length>10?s.label.slice(0,10)+'…':s.label}</span>
+              <button type="button" onClick={()=>setActive(i)} style={{ display:'flex', flexDirection:'column', alignItems:'center', gap:4, padding:'2px 6px', minHeight:44, minWidth:44, background:'transparent', border:'none', cursor:'pointer' }}>
+                <div style={{ width:34, height:34, borderRadius:'50%', background:active===i?`linear-gradient(135deg,${GOLD},${GL})`:FAINT, border:`2px solid ${active===i?GL:BDR}`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, fontWeight:900, color:active===i?'#071528':MUTED, transition:'all .2s' }}>{i+1}</div>
+                <span style={{ fontSize:12, color:active===i?GL:MUTED, fontWeight:active===i?700:500, maxWidth:76, textAlign:'center', lineHeight:1.2 }}>{s.label.length>12?s.label.slice(0,12)+'…':s.label}</span>
               </button>
               {i<copy.length-1&&<div style={{ width:22, height:1.5, background:i<active?GL+'60':BDR, flexShrink:0, marginBottom:14 }}/>}
             </React.Fragment>
@@ -682,7 +641,7 @@ function SequenceLayout({ copy, guidance, allText, isStreaming, ...ap }: {
       <div onTouchStart={onTouchStart} onTouchEnd={onTouchEnd} style={{ flex:1, overflowY:'auto', padding:'14px 14px 6px' }}>
         <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:12 }}>
           <h3 style={{ fontFamily:"'Georgia',serif", fontSize:15, fontWeight:700, color:W, margin:0 }}>{step.label}</h3>
-          {step.timing && <span style={{ fontSize:10.5, fontWeight:700, padding:'3px 10px', borderRadius:20, background:`${TEAL}18`, color:TEAL }}>{step.timing}</span>}
+          {step.timing && <span style={{ fontSize:12.5, fontWeight:700, padding:'3px 10px', borderRadius:20, background:`${TEAL}18`, color:TEAL }}>{step.timing}</span>}
         </div>
         <SectionContent s={step}/>
         {guidance.map(g=><StrategyPanel key={g.id} text={g.text} label={g.label}/>)}
@@ -690,11 +649,11 @@ function SequenceLayout({ copy, guidance, allText, isStreaming, ...ap }: {
 
       {/* Step prev/next */}
       <div style={{ display:'flex', gap:8, padding:'8px 14px 0' }}>
-        <button onClick={prev} disabled={active===0} style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:5, padding:'10px', borderRadius:10, background:FAINT, border:`1px solid ${BDR}`, color:active===0?'rgba(205,217,236,.15)':MUTED, cursor:active===0?'default':'pointer', fontFamily:'inherit', fontSize:13 }}>
-          <ChevronLeft size={13}/>{active>0?copy[active-1].label:'Previous'}
+        <button type="button" onClick={prev} disabled={active===0} style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:5, padding:'0 10px', minHeight:46, borderRadius:10, background:FAINT, border:`1px solid ${BDR}`, color:active===0?'rgba(205,217,236,.3)':DIM, cursor:active===0?'default':'pointer', fontFamily:'inherit', fontSize:14 }}>
+          <ChevronLeft size={15}/>{active>0?copy[active-1].label:'Previous'}
         </button>
-        <button onClick={next} disabled={active===copy.length-1} style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:5, padding:'10px', borderRadius:10, background:active<copy.length-1?`${GL}18`:FAINT, border:`1px solid ${active<copy.length-1?GL+'35':BDR}`, color:active===copy.length-1?'rgba(205,217,236,.15)':GL, cursor:active===copy.length-1?'default':'pointer', fontFamily:'inherit', fontSize:13, fontWeight:active<copy.length-1?700:400 }}>
-          {active<copy.length-1?copy[active+1].label:'Finished'}{active<copy.length-1&&<ChevronRight size={13}/>}
+        <button type="button" onClick={next} disabled={active===copy.length-1} style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:5, padding:'0 10px', minHeight:46, borderRadius:10, background:active<copy.length-1?`${GL}18`:FAINT, border:`1px solid ${active<copy.length-1?GL+'35':BDR}`, color:active===copy.length-1?'rgba(205,217,236,.3)':GL, cursor:active===copy.length-1?'default':'pointer', fontFamily:'inherit', fontSize:14, fontWeight:active<copy.length-1?700:400 }}>
+          {active<copy.length-1?copy[active+1].label:'Finished'}{active<copy.length-1&&<ChevronRight size={15}/>}
         </button>
       </div>
 
@@ -747,12 +706,12 @@ function DocumentLayout({ copy, guidance, allText, isStreaming, ...ap }: {
       <div style={{ flex:1, overflowY:'auto', padding:'12px' }}>
         {copy.map((s,i)=>(
           <div key={s.id} style={{ marginBottom:8, border:`1px solid ${open[s.id]?GOLD+'30':BDR}`, borderRadius:12, overflow:'hidden', transition:'border-color .2s' }}>
-            <button onClick={()=>toggle(s.id)} style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, padding:'12px 14px', background:open[s.id]?`${GOLD}07`:'transparent', border:'none', cursor:'pointer', fontFamily:'inherit', textAlign:'left', transition:'background .18s' }}>
+            <button onClick={()=>toggle(s.id)} style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'space-between', gap:10, padding:'0 14px', minHeight:50, background:open[s.id]?`${GOLD}07`:'transparent', border:'none', cursor:'pointer', fontFamily:'inherit', textAlign:'left', transition:'background .18s' }}>
               <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
                 <span style={{ fontSize:14 }}>{s.icon}</span>
-                <span style={{ fontSize:13.5, fontWeight:700, color:open[s.id]?W:DIM, lineHeight:1.3 }}>{s.label}</span>
+                <span style={{ fontSize:14.5, fontWeight:700, color:open[s.id]?W:DIM, lineHeight:1.3 }}>{s.label}</span>
               </div>
-              <ChevronDown size={13} style={{ color:MUTED, transform:open[s.id]?'rotate(180deg)':'none', transition:'transform .25s', flexShrink:0 }}/>
+              <ChevronDown size={16} style={{ color:MUTED, transform:open[s.id]?'rotate(180deg)':'none', transition:'transform .25s', flexShrink:0 }}/>
             </button>
             <div style={{ maxHeight:open[s.id]?3000:0, overflow:'hidden', transition:'max-height .35s ease' }}>
               <div style={{ padding:'4px 12px 14px' }}>
@@ -763,7 +722,7 @@ function DocumentLayout({ copy, guidance, allText, isStreaming, ...ap }: {
           </div>
         ))}
         {guidance.map(g=><StrategyPanel key={g.id} text={g.text} label={g.label}/>)}
-        {copy.length > 2 && <div style={{ marginTop:8 }}><BigCopyBtn text={allText} label="Copy full document" secondary/></div>}
+        {copy.length > 2 && <div style={{ marginTop:8 }}><BigCopyBtn text={allText} label="Copy the whole document" secondary/></div>}
       </div>
       <OutputFooter allText={allText} isStreaming={isStreaming} {...ap}/>
     </div>
@@ -1028,6 +987,7 @@ export function OutputRenderer({
                   isStreaming={ap.isStreaming} toolName={toolName} coinsSpent={ap.coinsSpent}
                   onRegenerate={ap.onRegenerate} isSaved={ap.isSaved} onSave={ap.onSave}
                   toolId={ap.toolId} toolCategory={ap.toolCategory} generationId={ap.generationId}
+                  layout={layout}
                 />
               )
             case 'whatsapp':
