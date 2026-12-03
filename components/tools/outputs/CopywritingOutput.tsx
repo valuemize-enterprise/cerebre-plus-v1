@@ -5,18 +5,20 @@
  * Tools: CaptionCraft, CopyBrain AI, AdScribe, PromoBlast, BioBuilder,
  *        VideoScriptForge, EmailScribe, BlogBrain, PressRelease AI, etc.
  *
- * UX: Platform tabs → variant cards with inline copy → hashtag pills → posting time
+ * UX: Platform tabs → pick a version → Copy or Send on WhatsApp (bar stays in view)
  */
 
-import React, { useState, useCallback } from 'react'
-import { Copy, Check, RefreshCw, Clock, Hash, Bookmark, BookmarkCheck, Share2 } from 'lucide-react'
+import React, { useState } from 'react'
+import { Clock, Hash } from 'lucide-react'
 import type { ParsedSection } from '@/lib/tools/output-parsers'
 import type { ActProps }       from '@/components/tools/OutputRenderer'
+import { useCopyText, CopyBtn, ResultHeader, ResultFooter } from './result-kit'
+import { captionWithTags, coinsText } from '@/lib/tools/share'
 
 // ── Tokens ─────────────────────────────────────────────────────
 const GOLD  = '#E09818', GL = '#F5B830', TEAL = '#12D4B4'
 const WA_G  = '#25D366', W  = '#EBF2FC'
-const DIM   = 'rgba(205,217,236,.72)', MUTED = 'rgba(205,217,236,.38)'
+const DIM   = 'rgba(205,217,236,.78)', MUTED = 'rgba(205,217,236,.62)'
 const FAINT = 'rgba(255,255,255,.05)', BDR = 'rgba(255,255,255,.09)'
 const N2    = '#0D2040'
 
@@ -25,54 +27,25 @@ const PLAT: Record<string, string> = {
   TikTok:'#69C9D0', Twitter:'#1DA1F2', WhatsApp:WA_G, YouTube:'#FF0000',
 }
 
-// ── Hook ───────────────────────────────────────────────────────
-function useCopy(text: string) {
-  const [done, setDone] = useState(false)
-  const run = useCallback(() => {
-    navigator.clipboard?.writeText(text).catch(() => {})
-    setDone(true); setTimeout(() => setDone(false), 2000)
-  }, [text])
-  return { done, run }
-}
-
-// ── Inline CopyButton ──────────────────────────────────────────
-function CopyBtn({ text, label = 'Copy' }: { text: string; label?: string }) {
-  const { done, run } = useCopy(text)
-  return (
-    <button onClick={run} style={{
-      display:'flex', alignItems:'center', gap:5,
-      padding:'6px 13px', borderRadius:7, cursor:'pointer',
-      fontFamily:'inherit', fontSize:12.5, fontWeight:700,
-      border:`1px solid ${done ? 'rgba(18,212,180,.45)' : BDR}`,
-      background: done ? 'rgba(18,212,180,.12)' : FAINT,
-      color: done ? TEAL : MUTED, transition:'all .18s',
-    }}>
-      {done ? <Check size={12}/> : <Copy size={12}/>}
-      {done ? 'Copied!' : label}
-    </button>
-  )
-}
-
-// ── Hashtag pill ───────────────────────────────────────────────
+// ── Hashtag pill (tap to copy that one) ────────────────────────
 function HashPill({ tag }: { tag: string }) {
-  const { done, run } = useCopy(tag)
+  const { done, copy } = useCopyText(`#${tag.replace(/^#/, '')}`)
   return (
-    <button onClick={run} style={{
-      padding:'4px 11px', borderRadius:20, cursor:'pointer', fontFamily:'inherit',
-      fontSize:12, fontWeight:600, border:`1px solid ${done ? 'rgba(18,212,180,.4)' : 'rgba(18,212,180,.22)'}`,
+    <button type="button" onClick={copy} style={{
+      padding:'0 13px', minHeight:40, borderRadius:20, cursor:'pointer', fontFamily:'inherit',
+      fontSize:13, fontWeight:600, border:`1px solid ${done ? 'rgba(18,212,180,.4)' : 'rgba(18,212,180,.22)'}`,
       background: done ? 'rgba(18,212,180,.14)' : 'rgba(18,212,180,.07)',
-      color: done ? TEAL : 'rgba(18,212,180,.85)', transition:'all .18s',
+      color: done ? TEAL : 'rgba(18,212,180,.95)', transition:'all .18s',
     }}>
-      {done ? '✓' : '#'}{tag.replace(/^#/, '')}
+      {done ? '✓ ' : '#'}{tag.replace(/^#/, '')}
     </button>
   )
 }
 
 // ── Variant card ───────────────────────────────────────────────
-function VariantCard({ section, index, isActive, onClick }: {
-  section: ParsedSection; index: number; isActive: boolean; onClick: () => void
+function VariantCard({ section, index, isActive, onClick, isSequence = false }: {
+  section: ParsedSection; index: number; isActive: boolean; onClick: () => void; isSequence?: boolean
 }) {
-  const [expanded, setExpanded] = useState(isActive)
   const platformColor = section.platform ? (PLAT[section.platform] ?? GOLD) : GOLD
 
   // Clean text — strip markdown
@@ -80,7 +53,13 @@ function VariantCard({ section, index, isActive, onClick }: {
     .replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1')
     .replace(/^#{1,6}\s+/gm, '').trim()
 
+  const body = section.subject ? `Subject: ${section.subject}\n\n${text}` : text
+  const full = captionWithTags(body, section.hashtags ?? [])
   const charCount = text.length
+  const showLabel = !!section.label && !/variant|option|version/i.test(section.label)
+  const title = isSequence
+    ? (section.label || `Step ${index + 1}`)
+    : `Version ${index + 1}${showLabel ? ` · ${section.label}` : ''}`
 
   return (
     <div style={{
@@ -89,49 +68,38 @@ function VariantCard({ section, index, isActive, onClick }: {
       borderRadius:12, marginBottom:10, overflow:'hidden',
       transition:'all .2s',
     }}>
-      {/* Card header */}
-      <div
-        onClick={() => { onClick(); setExpanded(true) }}
-        style={{ padding:'12px 14px', cursor:'pointer', display:'flex', alignItems:'flex-start', justifyContent:'space-between', gap:10 }}
-      >
-        <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-          <span style={{
-            fontSize:10.5, fontWeight:700, padding:'2px 9px', borderRadius:20,
-            background: isActive ? `${platformColor}20` : FAINT,
-            border:`1px solid ${isActive ? platformColor + '40' : BDR}`,
-            color: isActive ? platformColor : MUTED, letterSpacing:'.3px',
-          }}>
-            Variant {index + 1}{section.label ? ` · ${section.label}` : ''}
+      {/* Tap the header to open this version */}
+      <button type="button" onClick={onClick} aria-expanded={isActive} style={{
+        display:'block', width:'100%', textAlign:'left', background:'none', border:'none',
+        padding:'12px 14px', minHeight:48, cursor:'pointer', fontFamily:'inherit',
+      }}>
+        <span style={{
+          display:'inline-block', fontSize:12.5, fontWeight:700, padding:'3px 11px', borderRadius:20,
+          background: isActive ? `${platformColor}20` : FAINT,
+          border:`1px solid ${isActive ? platformColor + '40' : BDR}`,
+          color: isActive ? platformColor : DIM, letterSpacing:'.2px',
+        }}>
+          {title}
+        </span>
+        {!isActive && (
+          <span style={{ display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical', overflow:'hidden', fontSize:14, color:DIM, lineHeight:1.55, marginTop:8 }}>
+            {section.subject ? section.subject : text}
           </span>
-        </div>
-        <CopyBtn text={text}/>
-      </div>
+        )}
+      </button>
 
-      {/* Expanded content */}
-      {(isActive || expanded) && (
+      {isActive && (
         <div style={{ padding:'0 14px 14px' }}>
-          <p style={{ fontSize:14, color: isActive ? W : DIM, lineHeight:1.75, margin:'0 0 10px', whiteSpace:'pre-wrap' }}>
+          {section.subject && (
+            <p style={{ fontSize:15.5, fontWeight:700, color:W, lineHeight:1.4, margin:'0 0 8px' }}>{section.subject}</p>
+          )}
+          <p style={{ fontSize:15, color:W, lineHeight:1.7, margin:'0 0 10px', whiteSpace:'pre-wrap' }}>
             {text}
           </p>
-          <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:8 }}>
-            <span style={{ fontSize:11, color:MUTED, display:'flex', alignItems:'center', gap:4 }}>
-              <span style={{ width:6, height:6, borderRadius:'50%', background:charCount < 150 ? TEAL : charCount < 220 ? GL : MUTED, display:'inline-block' }}/>
-              {charCount} chars · {charCount < 150 ? 'Short — ideal' : charCount < 280 ? 'Good length' : 'Consider trimming'}
-            </span>
-            <CopyBtn text={text} label="Copy caption"/>
-          </div>
-        </div>
-      )}
-
-      {/* Collapsed preview */}
-      {!isActive && !expanded && (
-        <div style={{ padding:'0 14px 12px' }}>
-          <p style={{ fontSize:12.5, color:MUTED, margin:0, overflow:'hidden', display:'-webkit-box', WebkitLineClamp:2, WebkitBoxOrient:'vertical' }}>
-            {text}
+          <p style={{ fontSize:12.5, color:MUTED, display:'flex', alignItems:'center', gap:6, margin:0 }}>
+            <span style={{ width:7, height:7, borderRadius:'50%', background:charCount < 150 ? TEAL : charCount < 220 ? GL : MUTED, display:'inline-block' }}/>
+            {charCount} characters · {charCount < 150 ? 'Short, easy to read' : charCount < 280 ? 'Good length' : 'A little long, trim if you can'}
           </p>
-          <button onClick={() => setExpanded(!expanded)} style={{ fontSize:11.5, color:TEAL, background:'none', border:'none', cursor:'pointer', padding:'4px 0 0', fontFamily:'inherit' }}>
-            {expanded ? 'Collapse' : 'Tap to expand'}
-          </button>
         </div>
       )}
     </div>
@@ -142,16 +110,16 @@ function VariantCard({ section, index, isActive, onClick }: {
 function PlatformTab({ platform, active, onClick }: { platform: string; active: boolean; onClick: () => void }) {
   const color = PLAT[platform] ?? GOLD
   return (
-    <button onClick={onClick} style={{
+    <button type="button" onClick={onClick} style={{
       display:'flex', alignItems:'center', gap:6,
-      padding:'9px 14px', cursor:'pointer', fontFamily:'inherit',
-      fontSize:13, fontWeight: active ? 700 : 500,
-      color: active ? color : MUTED,
+      padding:'0 16px', minHeight:46, cursor:'pointer', fontFamily:'inherit',
+      fontSize:14, fontWeight: active ? 700 : 500,
+      color: active ? color : DIM,
       background:'none', border:'none',
       borderBottom: `2px solid ${active ? color : 'transparent'}`,
       transition:'all .15s', whiteSpace:'nowrap', flexShrink:0,
     }}>
-      <span style={{ width:7, height:7, borderRadius:'50%', background: active ? color : MUTED }}/>
+      <span style={{ width:8, height:8, borderRadius:'50%', background: active ? color : MUTED }}/>
       {platform}
     </button>
   )
@@ -171,14 +139,14 @@ interface Props {
   toolId?:     string
   toolCategory?: ActProps['toolCategory']
   generationId?: string
+  layout?:     string   // 'sequence' = steps in order (emails, scripts); anything else = versions to pick from
 }
 
 export function CopywritingOutput({
   copy, guidance, allText, isStreaming, toolName, coinsSpent,
-  onRegenerate, isSaved, onSave,
+  onRegenerate, isSaved, onSave, layout,
 }: Props) {
-  const { done: allCopied, run: copyAll } = useCopy(allText)
-
+  const isSeq = layout === 'sequence'
   // Detect platforms from sections
   const platforms = [...new Set(copy.map(s => s.platform).filter(Boolean))] as string[]
   const hasMultiplePlatforms = platforms.length > 1
@@ -199,51 +167,28 @@ export function CopywritingOutput({
   const timingHint = copy.find(s => s.timing)?.timing
     ?? guidance.find(s => s.text.toLowerCase().includes('time') || s.text.toLowerCase().includes('when'))?.text.split('\n')[0]
 
-  // Copy all copy text
-  const { done: copiedAll, run: runCopyAll } = useCopy(copy.map(s => s.text.replace(/\*\*(.+?)\*\*/g,'$1')).join('\n\n---\n\n'))
+  const strip = (t: string) => t.replace(/\*\*(.+?)\*\*/g, '$1').replace(/\*(.+?)\*/g, '$1').replace(/^#{1,6}\s+/gm, '').trim()
+  const activeSection = visibleSections[Math.min(activeVariant, Math.max(0, visibleSections.length - 1))]
+  const sectionText = (s: ParsedSection) => captionWithTags(s.subject ? `Subject: ${s.subject}\n\n${strip(s.text)}` : strip(s.text), s.hashtags ?? [])
+  const allVariantsText = visibleSections.map(sectionText).join('\n\n---\n\n')
+  // A set of steps is copied whole; a set of versions copies the one you are looking at
+  const activeText = isSeq ? allVariantsText : activeSection ? sectionText(activeSection) : allText
 
   return (
     <>
-      <style>{`
-        @keyframes co-spin{to{transform:rotate(360deg)}}
-        @media(max-width:600px){
-          .co-platform-tabs{flex-wrap:nowrap!important;overflow-x:auto!important;-webkit-overflow-scrolling:touch!important}
-          .co-actions{flex-direction:column!important}
-          .co-actions button{width:100%!important}
-        }
-      `}</style>
-
       <div style={{ display:'flex', flexDirection:'column', height:'100%', minHeight:0 }}>
-        {/* Top bar */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 14px', borderBottom:`1px solid ${BDR}`, flexWrap:'wrap', gap:8 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:8 }}>
-            <span style={{ fontSize:13, fontWeight:700, color:W }}>{toolName || 'Output'}</span>
-            {coinsSpent && (
-              <span style={{ fontSize:11, color:MUTED, background:FAINT, border:`1px solid ${BDR}`, borderRadius:20, padding:'2px 9px' }}>
-                {coinsSpent} coins used
-              </span>
-            )}
-          </div>
-          <div style={{ display:'flex', gap:6 }}>
-            {onSave && (
-              <button onClick={onSave} style={{ padding:'6px 10px', borderRadius:7, border:`1px solid ${isSaved ? 'rgba(224,152,24,.4)' : BDR}`, background:isSaved ? 'rgba(224,152,24,.12)' : FAINT, color:isSaved ? GL : MUTED, cursor:'pointer', lineHeight:0 }}>
-                {isSaved ? <BookmarkCheck size={14}/> : <Bookmark size={14}/>}
-              </button>
-            )}
-            {onRegenerate && (
-              <button onClick={onRegenerate} disabled={isStreaming} style={{ display:'flex', alignItems:'center', gap:5, padding:'6px 12px', borderRadius:7, border:`1px solid ${BDR}`, background:FAINT, color:MUTED, cursor:isStreaming ? 'not-allowed' : 'pointer', fontSize:12, fontFamily:'inherit', fontWeight:600 }}>
-                <RefreshCw size={12} style={{ animation: isStreaming ? 'co-spin 1s linear infinite' : 'none' }}/>
-                Regenerate
-              </button>
-            )}
-          </div>
-        </div>
+        <ResultHeader
+          icon="✍️" accent={GOLD} headline={toolName || 'Your result'}
+          meta={coinsSpent ? `${visibleSections.length} ${isSeq ? 'step' : 'version'}${visibleSections.length === 1 ? '' : 's'} · ${coinsText(coinsSpent)}` : undefined}
+          onSave={onSave} isSaved={isSaved}
+          onRegenerate={isStreaming ? undefined : onRegenerate}
+        />
 
         {/* Platform tabs (if multiple platforms) */}
         {hasMultiplePlatforms && (
           <div className="co-platform-tabs" style={{ display:'flex', borderBottom:`1px solid ${BDR}`, overflowX:'auto', scrollbarWidth:'none' }}>
             {platforms.map(p => (
-              <PlatformTab key={p} platform={p} active={activePlatform === p} onClick={() => setActivePlatform(p)}/>
+              <PlatformTab key={p} platform={p} active={activePlatform === p} onClick={() => { setActivePlatform(p); setActiveVariant(0) }}/>
             ))}
           </div>
         )}
@@ -260,20 +205,13 @@ export function CopywritingOutput({
             </div>
           )}
 
-          {/* Variant count label */}
+          {/* Version count + copy them all */}
           {visibleSections.length > 1 && !isStreaming && (
-            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', marginBottom:10 }}>
-              <span style={{ fontSize:11, fontWeight:700, color:MUTED, letterSpacing:'1px', textTransform:'uppercase' }}>
-                {visibleSections.length} variants
+            <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:8, marginBottom:10 }}>
+              <span style={{ fontSize:14, fontWeight:700, color:DIM }}>
+                {isSeq ? `${visibleSections.length} steps, in order` : `${visibleSections.length} versions to pick from`}
               </span>
-              <div style={{ display:'flex', gap:5 }}>
-                {visibleSections.map((_, i) => (
-                  <button key={i} onClick={() => setActiveVariant(i)} style={{
-                    width:8, height:8, borderRadius:'50%', border:'none', cursor:'pointer', padding:0,
-                    background: activeVariant === i ? GL : BDR, transition:'background .15s',
-                  }}/>
-                ))}
-              </div>
+              {!isSeq && <CopyBtn text={allVariantsText} label={`Copy all ${visibleSections.length}`} small />}
             </div>
           )}
 
@@ -285,18 +223,19 @@ export function CopywritingOutput({
               index={i}
               isActive={i === activeVariant}
               onClick={() => setActiveVariant(i)}
+              isSequence={isSeq}
             />
           ))}
 
           {/* Hashtags */}
           {allHashtags.length > 0 && (
             <div style={{ marginTop:4 }}>
-              <div style={{ display:'flex', alignItems:'center', gap:6, marginBottom:9 }}>
-                <Hash size={13} style={{ color:TEAL }}/>
-                <span style={{ fontSize:11, fontWeight:700, color:MUTED, letterSpacing:'1px', textTransform:'uppercase' }}>Hashtags</span>
-                <CopyBtn text={allHashtags.join(' ')} label="Copy all"/>
+              <div style={{ display:'flex', alignItems:'center', flexWrap:'wrap', gap:8, marginBottom:9 }}>
+                <Hash size={14} style={{ color:TEAL }}/>
+                <span style={{ fontSize:12, fontWeight:700, color:DIM, letterSpacing:'1px', textTransform:'uppercase' }}>All hashtags</span>
+                <CopyBtn text={allHashtags.map(t => `#${t.replace(/^#/, '')}`).join(' ')} label="Copy all" small />
               </div>
-              <div style={{ display:'flex', flexWrap:'wrap', gap:6 }}>
+              <div style={{ display:'flex', flexWrap:'wrap', gap:8 }}>
                 {allHashtags.map(tag => <HashPill key={tag} tag={tag}/>)}
               </div>
             </div>
@@ -305,10 +244,10 @@ export function CopywritingOutput({
           {/* Posting time */}
           {timingHint && (
             <div style={{ marginTop:14, padding:'10px 14px', borderRadius:10, background:'rgba(224,152,24,.07)', border:'1px solid rgba(224,152,24,.22)', display:'flex', alignItems:'flex-start', gap:10 }}>
-              <Clock size={14} style={{ color:GL, marginTop:2, flexShrink:0 }}/>
+              <Clock size={16} style={{ color:GL, marginTop:2, flexShrink:0 }}/>
               <div>
-                <p style={{ fontSize:12.5, fontWeight:700, color:GL, margin:'0 0 2px' }}>Best posting time</p>
-                <p style={{ fontSize:12.5, color:DIM, margin:0, lineHeight:1.55 }}>{timingHint}</p>
+                <p style={{ fontSize:13.5, fontWeight:700, color:GL, margin:'0 0 2px' }}>Best time to post</p>
+                <p style={{ fontSize:13.5, color:DIM, margin:0, lineHeight:1.55 }}>{timingHint}</p>
               </div>
             </div>
           )}
@@ -319,23 +258,10 @@ export function CopywritingOutput({
           ))}
         </div>
 
-        {/* Sticky action bar */}
-        <div className="co-actions" style={{ padding:'10px 14px', borderTop:`1px solid ${BDR}`, display:'flex', gap:8, background:'rgba(9,12,22,.96)', backdropFilter:'blur(14px)' }}>
-          <button onClick={runCopyAll} style={{
-            flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:6,
-            padding:'11px', borderRadius:9, cursor:'pointer', fontFamily:'inherit',
-            fontSize:13.5, fontWeight:800,
-            background: copiedAll ? 'rgba(18,212,180,.18)' : 'rgba(224,152,24,.18)',
-            border:`1px solid ${copiedAll ? 'rgba(18,212,180,.4)' : 'rgba(224,152,24,.35)'}`,
-            color: copiedAll ? TEAL : GL, transition:'all .18s',
-          }}>
-            {copiedAll ? <Check size={14}/> : <Copy size={14}/>}
-            {copiedAll ? 'All copied!' : `Copy all ${copy.length} variants`}
-          </button>
-          <button onClick={() => window.open(`https://wa.me/?text=${encodeURIComponent(copy[activeVariant]?.text || allText)}`, '_blank')} style={{ display:'flex', alignItems:'center', gap:5, padding:'11px 14px', borderRadius:9, cursor:'pointer', fontFamily:'inherit', background:'rgba(37,211,102,.12)', border:'1px solid rgba(37,211,102,.3)', color:WA_G, fontSize:13.5, fontWeight:700 }}>
-            <Share2 size={14}/> Share
-          </button>
-        </div>
+        {/* Bottom bar: copy or send the version you are looking at */}
+        {!isStreaming && activeText && (
+          <ResultFooter copyText={activeText} copyLabel={isSeq ? 'Copy all' : 'Copy'} copiedLabel="Copied" shareText={activeText} shareLabel={isSeq ? 'WhatsApp' : undefined} />
+        )}
       </div>
     </>
   )
@@ -346,15 +272,15 @@ function GuidanceBlock({ section }: { section: ParsedSection }) {
   const [open, setOpen] = useState(false)
   return (
     <div style={{ marginTop:12, border:`1px solid rgba(18,212,180,.18)`, borderRadius:10, overflow:'hidden' }}>
-      <button onClick={() => setOpen(!open)} style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 14px', background:'rgba(18,212,180,.05)', border:'none', cursor:'pointer', fontFamily:'inherit' }}>
-        <span style={{ fontSize:12, fontWeight:700, color:TEAL, letterSpacing:'1px', textTransform:'uppercase' }}>
-          {section.label || 'Strategy Notes'}
+      <button type="button" onClick={() => setOpen(!open)} style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'space-between', padding:'0 14px', minHeight:48, background:'rgba(18,212,180,.05)', border:'none', cursor:'pointer', fontFamily:'inherit' }}>
+        <span style={{ fontSize:12.5, fontWeight:700, color:TEAL, letterSpacing:'1px', textTransform:'uppercase' }}>
+          {section.label || 'Tips for using this'}
         </span>
-        <span style={{ fontSize:14, color:TEAL, transform: open ? 'rotate(180deg)' : 'none', transition:'transform .2s' }}>▾</span>
+        <span style={{ fontSize:16, color:TEAL, transform: open ? 'rotate(180deg)' : 'none', transition:'transform .2s' }}>▾</span>
       </button>
       {open && (
         <div style={{ padding:'10px 14px', borderTop:`1px solid rgba(18,212,180,.14)` }}>
-          <p style={{ fontSize:13, color:DIM, lineHeight:1.75, margin:0, whiteSpace:'pre-wrap' }}>
+          <p style={{ fontSize:14, color:DIM, lineHeight:1.7, margin:0, whiteSpace:'pre-wrap' }}>
             {section.text.replace(/\*\*(.+?)\*\*/g,'$1')}
           </p>
         </div>

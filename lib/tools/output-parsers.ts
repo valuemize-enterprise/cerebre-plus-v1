@@ -256,7 +256,7 @@ function splitTextBySections(
     'gim'
   )
 
-  const matches: Array<{ name: string; index: number }> = []
+  const matches: Array<{ name: string; index: number; start: number }> = []
   let m: RegExpExecArray | null
   while ((m = headerRe.exec(text)) !== null) {
     const raw = m[0].replace(/^[#*\s]+/, '').replace(/\*\*$/, '').trim()
@@ -266,7 +266,7 @@ function splitTextBySections(
       const rCore = raw.replace(/\s+/g, ' ').toLowerCase()
       return rCore.includes(nCore) || nCore.includes(rCore) || nCore === rCore
     }) || raw
-    matches.push({ name: matched, index: m.index + m[0].length })
+    matches.push({ name: matched, index: m.index + m[0].length, start: m.index })
   }
 
   if (matches.length === 0) {
@@ -276,7 +276,8 @@ function splitTextBySections(
   }
 
   matches.forEach((match, i) => {
-    const end  = i + 1 < matches.length ? matches[i + 1].index - matches[i + 1].name.length - 6 : text.length
+    // A section runs up to where the next header begins (the old arithmetic cut the last characters off)
+    const end  = i + 1 < matches.length ? matches[i + 1].start : text.length
     const body = text.slice(match.index, Math.max(match.index, end)).trim()
     result.set(match.name, body)
   })

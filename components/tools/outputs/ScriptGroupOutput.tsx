@@ -13,12 +13,12 @@
 //   story-planner           → StoryboardView     (9:16 vertical frames in sequence)
 // ═══════════════════════════════════════════════════════════════
 
-import React, { useState, useCallback } from 'react'
-import {
-  Copy, Check, RefreshCw, Bookmark, BookmarkCheck, FileText, Play, ChevronDown, ChevronUp,
-} from 'lucide-react'
+import React, { useState } from 'react'
+import { Copy, FileText, Play, ChevronDown, ChevronUp } from 'lucide-react'
 import type { ScriptOutput, ScriptScene } from '@/lib/tools/output-schemas'
 import { DeepDiveProvider, DeepDiveTrigger, DeepDiveDrawer } from './DeepDiveDrawer'
+import { useCopyText as useCopy, CopyPill, ResultHeader, ResultFooter } from './result-kit'
+import { coinsText } from '@/lib/tools/share'
 
 // ── Tokens ─────────────────────────────────────────────────────
 const D = {
@@ -26,7 +26,7 @@ const D = {
   gold:'#E09818', gl:'#F5B830',   teal:'#12D4B4',
   red:'#E55252',  green:'#22C55E', purple:'#8B7FFF', amber:'#F97316',
   blue:'#3B82F6', w:'#EBF2FC',
-  dim:'rgba(205,217,236,.72)', muted:'rgba(205,217,236,.38)',
+  dim:'rgba(205,217,236,.78)', muted:'rgba(205,217,236,.62)',
   faint:'rgba(255,255,255,.04)', bdr:'rgba(255,255,255,.08)',
 }
 
@@ -44,22 +44,12 @@ function sceneColor(label: string) {
   return SCENE_COLOR.default
 }
 
-function useCopy(text: string) {
-  const [done, setDone] = useState(false)
-  const copy = useCallback(() => {
-    navigator.clipboard?.writeText(text).catch(() => {})
-    setDone(true); setTimeout(() => setDone(false), 2000)
-  }, [text])
-  return { done, copy }
-}
 
 // ── Shared CopyBtn ─────────────────────────────────────────────
 function CopyBtn({ text, label='Copy', color=D.muted }: { text:string; label?:string; color?:string }) {
-  const { done, copy } = useCopy(text)
+  const { done, failed, copy } = useCopy(text)
   return (
-    <button onClick={copy} style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 11px', borderRadius:6, cursor:'pointer', fontFamily:'inherit', fontSize:12, fontWeight:700, border:`1px solid ${done?'rgba(18,212,180,.4)':D.bdr}`, background:done?'rgba(18,212,180,.1)':D.faint, color:done?D.teal:color, transition:'all .18s', minHeight:30 }}>
-      {done?<Check size={11}/>:<Copy size={11}/>} {done?'Copied!':label}
-    </button>
+    <CopyPill done={done} failed={failed} onClick={copy} label="Copy" doneLabel="Copied"/>
   )
 }
 
@@ -89,7 +79,7 @@ function TeleprompterView({ output }: { output: ScriptOutput }) {
       {/* Hook — large teleprompter text */}
       {hook && (
         <div style={{ marginBottom:14, padding:'16px 18px', borderRadius:12, background:`linear-gradient(135deg,rgba(245,184,48,.06),${D.card})`, border:`1.5px solid rgba(245,184,48,.3)` }}>
-          <p style={{ fontSize:10, fontWeight:700, color:D.gl, letterSpacing:'1.5px', textTransform:'uppercase', margin:'0 0 8px' }}>Opening hook</p>
+          <p style={{ fontSize:12, fontWeight:700, color:D.gl, letterSpacing:'1.5px', textTransform:'uppercase', margin:'0 0 8px' }}>Opening hook</p>
           <p style={{ fontSize:17, fontWeight:700, color:D.w, lineHeight:1.6, margin:'0 0 10px', fontFamily:"'Georgia',serif" }}>{hook}</p>
           <CopyBtn text={hook} label="Copy hook" color={D.gl}/>
         </div>
@@ -98,7 +88,7 @@ function TeleprompterView({ output }: { output: ScriptOutput }) {
       {/* Scene structure */}
       {(structure ?? []).length > 0 && (
         <div>
-          <p style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', marginBottom:10 }}>Scene breakdown</p>
+          <p style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', marginBottom:10 }}>Scene breakdown</p>
           {(structure ?? []).map((scene, i) => {
             const color  = sceneColor(scene.label)
             const isOpen = activeScene === i
@@ -106,7 +96,7 @@ function TeleprompterView({ output }: { output: ScriptOutput }) {
               <div key={i} style={{ marginBottom:8, borderRadius:10, border:`1.5px solid ${isOpen?color+'45':D.bdr}`, overflow:'hidden', transition:'all .18s' }}>
                 <button onClick={() => setActiveScene(isOpen?null:i)} style={{ width:'100%', display:'flex', alignItems:'center', gap:10, padding:'10px 14px', background:isOpen?`${color}08`:D.faint, border:'none', cursor:'pointer', fontFamily:'inherit' }}>
                   <div style={{ minWidth:42, padding:'2px 8px', borderRadius:6, background:`${color}18`, border:`1px solid ${color}30`, textAlign:'center', flexShrink:0 }}>
-                    <span style={{ fontSize:10, fontWeight:800, color, display:'block', letterSpacing:'.5px' }}>{scene.duration ?? ''}</span>
+                    <span style={{ fontSize:12, fontWeight:800, color, display:'block', letterSpacing:'.5px' }}>{scene.duration ?? ''}</span>
                   </div>
                   <span style={{ fontSize:12, fontWeight:700, padding:'2px 8px', borderRadius:20, background:`${color}18`, color, flexShrink:0 }}>{scene.label}</span>
                   <p style={{ flex:1, fontSize:13, color:isOpen?D.dim:D.muted, margin:0, lineHeight:1.4, textAlign:'left', overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis' }}>{scene.direction}</p>
@@ -133,14 +123,14 @@ function TeleprompterView({ output }: { output: ScriptOutput }) {
 // ═══════════════════════════════════════════════════════════════
 function DialogueView({ output }: { output: ScriptOutput }) {
   const { hook, structure } = output.essentials ?? {}
-  const { done, copy } = useCopy(hook ?? '')
+  const { done, failed, copy } = useCopy(hook ?? '')
 
   return (
     <div>
       {/* Opening line */}
       {hook && (
         <div style={{ marginBottom:14, padding:'14px 16px', borderRadius:12, background:D.faint, border:`1px solid ${D.bdr}` }}>
-          <p style={{ fontSize:10, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 6px' }}>Opening line</p>
+          <p style={{ fontSize:12, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 6px' }}>Opening line</p>
           <p style={{ fontSize:15, fontWeight:700, color:D.w, lineHeight:1.55, margin:'0 0 10px', fontStyle:'italic' }}>"{hook}"</p>
           <CopyBtn text={hook} label="Copy opener" color={D.gl}/>
         </div>
@@ -149,10 +139,10 @@ function DialogueView({ output }: { output: ScriptOutput }) {
       {/* Column headers */}
       <div style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8 }}>
         <div style={{ padding:'6px 12px', borderRadius:7, background:'rgba(18,212,180,.08)', border:'1px solid rgba(18,212,180,.22)', textAlign:'center' }}>
-          <span style={{ fontSize:10, fontWeight:800, color:D.teal, letterSpacing:'1px', textTransform:'uppercase' }}>What you say</span>
+          <span style={{ fontSize:12, fontWeight:800, color:D.teal, letterSpacing:'1px', textTransform:'uppercase' }}>What you say</span>
         </div>
         <div style={{ padding:'6px 12px', borderRadius:7, background:'rgba(229,82,82,.06)', border:'1px solid rgba(229,82,82,.18)', textAlign:'center' }}>
-          <span style={{ fontSize:10, fontWeight:800, color:D.red, letterSpacing:'1px', textTransform:'uppercase' }}>Prospect response</span>
+          <span style={{ fontSize:12, fontWeight:800, color:D.red, letterSpacing:'1px', textTransform:'uppercase' }}>Prospect response</span>
         </div>
       </div>
 
@@ -167,17 +157,17 @@ function DialogueView({ output }: { output: ScriptOutput }) {
           <div key={i} style={{ display:'grid', gridTemplateColumns:'1fr 1fr', gap:8, marginBottom:8 }}>
             {/* Rep side */}
             <div style={{ padding:'12px 13px', borderRadius:10, background:'rgba(18,212,180,.05)', border:`1px solid rgba(18,212,180,.2)`, position:'relative' }}>
-              <span style={{ fontSize:10, fontWeight:700, color:color, display:'block', marginBottom:5, letterSpacing:'.5px' }}>{scene.label}</span>
+              <span style={{ fontSize:12, fontWeight:700, color:color, display:'block', marginBottom:5, letterSpacing:'.5px' }}>{scene.label}</span>
               <p style={{ fontSize:13, color:D.dim, lineHeight:1.65, margin:'0 0 8px' }}>{repLine}</p>
               <CopyBtn text={repLine}/>
             </div>
             {/* Prospect / objection side */}
             <div style={{ padding:'12px 13px', borderRadius:10, background:'rgba(229,82,82,.04)', border:`1px solid rgba(229,82,82,.15)` }}>
-              <span style={{ fontSize:10, fontWeight:700, color:D.red, display:'block', marginBottom:5, letterSpacing:'.5px' }}>Likely response</span>
+              <span style={{ fontSize:12, fontWeight:700, color:D.red, display:'block', marginBottom:5, letterSpacing:'.5px' }}>Likely response</span>
               {prospect
                 ? <p style={{ fontSize:13, color:D.dim, lineHeight:1.65, margin:'0 0 8px', fontStyle:'italic' }}>"{prospect}"</p>
                 : <p style={{ fontSize:12, color:D.muted, lineHeight:1.65, margin:'0 0 8px' }}>See Deep Dive for objection handling</p>}
-              {scene.duration && <span style={{ fontSize:10.5, color:D.muted }}>{scene.duration}</span>}
+              {scene.duration && <span style={{ fontSize:12, color:D.muted }}>{scene.duration}</span>}
             </div>
           </div>
         )
@@ -196,7 +186,7 @@ function CarouselSlideView({ output }: { output: ScriptOutput }) {
 
   const activeScene = scenes[activeSlide]
   const color = activeScene ? sceneColor(activeScene.label) : D.teal
-  const { done, copy } = useCopy(activeScene?.direction ?? '')
+  const { done, failed, copy } = useCopy(activeScene?.direction ?? '')
 
   return (
     <div>
@@ -205,7 +195,7 @@ function CarouselSlideView({ output }: { output: ScriptOutput }) {
         <div style={{ marginBottom:14, padding:'11px 14px', borderRadius:10, background:'rgba(18,212,180,.06)', border:'1px solid rgba(18,212,180,.2)', display:'flex', gap:9, alignItems:'flex-start' }}>
           <span style={{ fontSize:14, flexShrink:0 }}>🎠</span>
           <div>
-            <p style={{ fontSize:10, fontWeight:700, color:D.teal, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 3px' }}>Hook slide</p>
+            <p style={{ fontSize:12, fontWeight:700, color:D.teal, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 3px' }}>Hook slide</p>
             <p style={{ fontSize:13.5, fontWeight:700, color:D.w, margin:0, lineHeight:1.4 }}>{hook}</p>
           </div>
         </div>
@@ -217,7 +207,7 @@ function CarouselSlideView({ output }: { output: ScriptOutput }) {
           {scenes.map((s, i) => (
             <button key={i} onClick={() => setActiveSlide(i)} style={{
               padding:'4px 10px', borderRadius:20, cursor:'pointer', fontFamily:'inherit',
-              fontSize:11, fontWeight:700, border:`1px solid ${i===activeSlide?sceneColor(s.label)+'55':D.bdr}`,
+              fontSize:12.5, fontWeight:700, border:`1px solid ${i===activeSlide?sceneColor(s.label)+'55':D.bdr}`,
               background: i===activeSlide?`${sceneColor(s.label)}14`:D.faint,
               color: i===activeSlide?sceneColor(s.label):D.muted, transition:'all .15s',
             }}>
@@ -232,11 +222,11 @@ function CarouselSlideView({ output }: { output: ScriptOutput }) {
         <div style={{ borderRadius:14, border:`2px solid ${color}40`, overflow:'hidden', marginBottom:12, background:`linear-gradient(135deg,${color}08,${D.card})` }}>
           {/* Slide number */}
           <div style={{ padding:'8px 14px', borderBottom:`1px solid ${color}20`, display:'flex', alignItems:'center', gap:8 }}>
-            <span style={{ fontSize:10, fontWeight:800, color:color, letterSpacing:'1.5px', textTransform:'uppercase' }}>Slide {activeSlide+1} of {scenes.length}</span>
-            <span style={{ fontSize:10, fontWeight:700, padding:'2px 8px', borderRadius:20, background:`${color}18`, color }}>
+            <span style={{ fontSize:12, fontWeight:800, color:color, letterSpacing:'1.5px', textTransform:'uppercase' }}>Slide {activeSlide+1} of {scenes.length}</span>
+            <span style={{ fontSize:12, fontWeight:700, padding:'2px 8px', borderRadius:20, background:`${color}18`, color }}>
               {activeScene.label}
             </span>
-            {activeScene.duration && <span style={{ fontSize:10.5, color:D.muted, marginLeft:'auto' }}>{activeScene.duration}</span>}
+            {activeScene.duration && <span style={{ fontSize:12, color:D.muted, marginLeft:'auto' }}>{activeScene.duration}</span>}
           </div>
           {/* Slide content area */}
           <div style={{ padding:'20px 18px', minHeight:140, display:'flex', flexDirection:'column', justifyContent:'center', alignItems:'center', textAlign:'center' }}>
@@ -253,20 +243,18 @@ function CarouselSlideView({ output }: { output: ScriptOutput }) {
               <button onClick={() => setActiveSlide(Math.max(0,activeSlide-1))} disabled={activeSlide===0} style={{ padding:'5px 10px', borderRadius:6, cursor:activeSlide===0?'not-allowed':'pointer', fontFamily:'inherit', fontSize:12, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:activeSlide===0?D.bdr:D.muted, opacity:activeSlide===0?.4:1 }}>← Prev</button>
               <button onClick={() => setActiveSlide(Math.min(scenes.length-1,activeSlide+1))} disabled={activeSlide===scenes.length-1} style={{ padding:'5px 10px', borderRadius:6, cursor:activeSlide===scenes.length-1?'not-allowed':'pointer', fontFamily:'inherit', fontSize:12, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:activeSlide===scenes.length-1?D.bdr:D.muted, opacity:activeSlide===scenes.length-1?.4:1 }}>Next →</button>
             </div>
-            <button onClick={copy} style={{ display:'flex', alignItems:'center', gap:4, padding:'5px 11px', borderRadius:6, cursor:'pointer', fontFamily:'inherit', fontSize:12, fontWeight:700, border:`1px solid ${done?'rgba(18,212,180,.4)':D.bdr}`, background:done?'rgba(18,212,180,.1)':D.faint, color:done?D.teal:D.muted }}>
-              {done?<><Check size={11}/>Copied</>:<><Copy size={11}/>Copy slide</>}
-            </button>
+            <CopyPill done={done} failed={failed} onClick={copy} label="Copy slide" doneLabel="Copied"/>
           </div>
         </div>
       )}
 
       {/* All slides mini list */}
       <div style={{ background:D.faint, borderRadius:10, border:`1px solid ${D.bdr}`, overflow:'hidden' }}>
-        <p style={{ fontSize:10.5, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', padding:'8px 14px', borderBottom:`1px solid ${D.bdr}`, margin:0 }}>All {scenes.length} slides</p>
+        <p style={{ fontSize:12, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', padding:'8px 14px', borderBottom:`1px solid ${D.bdr}`, margin:0 }}>All {scenes.length} slides</p>
         {scenes.map((s, i) => (
           <div key={i} onClick={() => setActiveSlide(i)} style={{ display:'flex', alignItems:'center', gap:9, padding:'8px 14px', borderTop:i>0?`1px solid ${D.bdr}`:'none', cursor:'pointer', background:i===activeSlide?`${sceneColor(s.label)}08`:'transparent', transition:'background .15s' }}>
-            <span style={{ minWidth:18, fontSize:11, fontWeight:800, color:sceneColor(s.label) }}>{i+1}</span>
-            <span style={{ fontSize:11, padding:'1px 7px', borderRadius:20, background:`${sceneColor(s.label)}14`, color:sceneColor(s.label), fontWeight:700, flexShrink:0 }}>{s.label}</span>
+            <span style={{ minWidth:18, fontSize:12.5, fontWeight:800, color:sceneColor(s.label) }}>{i+1}</span>
+            <span style={{ fontSize:12.5, padding:'1px 7px', borderRadius:20, background:`${sceneColor(s.label)}14`, color:sceneColor(s.label), fontWeight:700, flexShrink:0 }}>{s.label}</span>
             <p style={{ fontSize:12.5, color:D.muted, margin:0, flex:1, overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis' }}>{s.direction}</p>
           </div>
         ))}
@@ -299,7 +287,7 @@ function StoryboardView({ output }: { output: ScriptOutput }) {
         <div style={{ marginBottom:14, padding:'11px 14px', borderRadius:10, background:'rgba(245,184,48,.06)', border:'1px solid rgba(245,184,48,.22)', display:'flex', gap:9 }}>
           <span style={{ fontSize:16, flexShrink:0 }}>📖</span>
           <div>
-            <p style={{ fontSize:10, fontWeight:700, color:D.gl, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 3px' }}>Story concept</p>
+            <p style={{ fontSize:12, fontWeight:700, color:D.gl, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 3px' }}>Story concept</p>
             <p style={{ fontSize:13.5, color:D.w, lineHeight:1.5, margin:0 }}>{hook}</p>
           </div>
         </div>
@@ -321,10 +309,10 @@ function StoryboardView({ output }: { output: ScriptOutput }) {
                 transition:'all .18s', overflow:'hidden',
               }}>
                 <span style={{ fontSize:20, marginBottom:4 }}>{storyIcon(scene.label)}</span>
-                <span style={{ fontSize:9, fontWeight:800, color, textTransform:'uppercase', letterSpacing:'.5px', lineHeight:1.2 }}>{scene.label}</span>
+                <span style={{ fontSize:11.5, fontWeight:800, color, textTransform:'uppercase', letterSpacing:'.5px', lineHeight:1.2 }}>{scene.label}</span>
                 {scene.duration && <span style={{ fontSize:8, color:D.muted, marginTop:3 }}>{scene.duration}</span>}
               </div>
-              <p style={{ fontSize:10.5, fontWeight:700, color:isOpen?color:D.muted, textAlign:'center', margin:'4px 0 0' }}>Frame {i+1}</p>
+              <p style={{ fontSize:12, fontWeight:700, color:isOpen?color:D.muted, textAlign:'center', margin:'4px 0 0' }}>Frame {i+1}</p>
             </div>
           )
         })}
@@ -340,12 +328,12 @@ function StoryboardView({ output }: { output: ScriptOutput }) {
 
 function FrameDetail({ scene, index }: { scene: ScriptScene; index: number }) {
   const color = sceneColor(scene.label)
-  const { done, copy } = useCopy(scene.direction)
+  const { done, failed, copy } = useCopy(scene.direction)
   return (
     <div style={{ padding:'14px', borderRadius:12, background:`${color}07`, border:`1.5px solid ${color}35` }}>
       <div style={{ display:'flex', alignItems:'center', gap:8, marginBottom:10 }}>
-        <span style={{ fontSize:11, fontWeight:800, color, padding:'2px 9px', borderRadius:20, background:`${color}18`, border:`1px solid ${color}30` }}>Frame {index+1} · {scene.label}</span>
-        {scene.duration && <span style={{ fontSize:11, color:D.muted }}>{scene.duration}</span>}
+        <span style={{ fontSize:12.5, fontWeight:800, color, padding:'2px 9px', borderRadius:20, background:`${color}18`, border:`1px solid ${color}30` }}>Frame {index+1} · {scene.label}</span>
+        {scene.duration && <span style={{ fontSize:12.5, color:D.muted }}>{scene.duration}</span>}
       </div>
       <p style={{ fontSize:14, color:D.dim, lineHeight:1.75, margin:'0 0 10px' }}>{scene.direction}</p>
       {scene.spoken && <p style={{ fontSize:13.5, color:D.w, fontStyle:'italic', lineHeight:1.65, margin:'0 0 10px', padding:'10px 12px', background:'rgba(255,255,255,.05)', borderRadius:8, border:`1px solid ${D.bdr}` }}>"{scene.spoken}"</p>}
@@ -400,7 +388,6 @@ export function ScriptGroupOutput({
     ...scenes.map((s,i) => `[${s.label}] ${s.duration??''}\n${s.direction}${s.spoken?'\n"'+s.spoken+'"':''}`),
   ].filter(Boolean).join('\n\n')
 
-  const { done: allDone, copy: copyAll } = useCopy(allText)
 
   const exportScript = () => {
     const blob = new Blob([allText], { type:'text/plain' })
@@ -414,8 +401,6 @@ export function ScriptGroupOutput({
     <DeepDiveProvider generationId={generationId} toolId={toolId} deepDiveCost={deepDiveCost} initialDeepDive={outputJson.deep_dive as any}>
       <style>{`
         @media(max-width:600px){
-          .sg-actions{flex-direction:column!important}
-          .sg-actions>button{width:100%!important}
           .sg-carousel-grid{grid-template-columns:repeat(3,1fr)!important}
           .sg-story-grid{grid-template-columns:repeat(3,1fr)!important}
           .sg-dialogue{grid-template-columns:1fr!important}
@@ -424,28 +409,11 @@ export function ScriptGroupOutput({
 
       <div style={{ display:'flex', flexDirection:'column', height:'100%', minHeight:0 }}>
 
-        {/* Top bar */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 14px', borderBottom:`1px solid ${D.bdr}`, flexWrap:'wrap', gap:8, flexShrink:0 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
-            <div style={{ width:28, height:28, borderRadius:8, background:'rgba(139,127,255,.1)', border:'1px solid rgba(139,127,255,.28)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:13, flexShrink:0 }}>🎬</div>
-            <div style={{ minWidth:0 }}>
-              <p style={{ fontSize:13, fontWeight:700, color:D.w, margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:220 }}>{headline}</p>
-              <p style={{ fontSize:11, color:D.muted, margin:0 }}>{TOOL_LABELS[toolId]||toolId} · {scenes.length} scenes{duration?' · '+duration:''} · {coinsSpent}⊙</p>
-            </div>
-          </div>
-          <div style={{ display:'flex', gap:6, flexShrink:0 }}>
-            {onSave && (
-              <button onClick={onSave} style={{ width:34, height:34, borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', border:`1px solid ${isSaved?'rgba(224,152,24,.4)':D.bdr}`, background:isSaved?'rgba(224,152,24,.1)':D.faint, color:isSaved?D.gl:D.muted, cursor:'pointer' }}>
-                {isSaved?<BookmarkCheck size={14}/>:<Bookmark size={14}/>}
-              </button>
-            )}
-            {onRegenerate && (
-              <button onClick={onRegenerate} style={{ display:'flex', alignItems:'center', gap:5, padding:'6px 12px', borderRadius:8, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, cursor:'pointer', fontSize:12, fontFamily:'inherit', fontWeight:600, minHeight:34 }}>
-                <RefreshCw size={12}/>Regenerate
-              </button>
-            )}
-          </div>
-        </div>
+        <ResultHeader
+          icon={(TOOL_LABELS[toolId] || '').split(' ')[0] || '🎬'} accent={D.purple} headline={headline}
+          meta={`${(TOOL_LABELS[toolId] || '').replace(/^\S+\s*/, '')} · ${scenes.length} scene${scenes.length !== 1 ? 's' : ''}${duration ? ' · ' + duration : ''} · ${coinsText(coinsSpent)}`}
+          onSave={onSave} isSaved={isSaved} onRegenerate={onRegenerate}
+        />
 
         {/* Body */}
         <div style={{ flex:1, overflowY:'auto', padding:'14px' }}>
@@ -453,17 +421,15 @@ export function ScriptGroupOutput({
           <div style={{ marginTop:18 }}>
             <DeepDiveTrigger/>
           </div>
+          <div style={{ marginTop:10 }}>
+            <button type="button" onClick={exportScript} style={{ display:'inline-flex', alignItems:'center', gap:7, minHeight:44, padding:'0 14px', borderRadius:10, cursor:'pointer', fontFamily:'inherit', fontSize:13.5, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.dim }}>
+              <FileText size={15}/> Download as a text file
+            </button>
+          </div>
         </div>
 
-        {/* Footer */}
-        <div className="sg-actions" style={{ padding:'10px 14px', borderTop:`1px solid ${D.bdr}`, display:'flex', gap:8, flexShrink:0, background:'rgba(6,12,26,.97)', backdropFilter:'blur(14px)' }}>
-          <button onClick={exportScript} style={{ display:'flex', alignItems:'center', gap:5, padding:'10px 14px', borderRadius:9, cursor:'pointer', fontFamily:'inherit', fontSize:12.5, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, minHeight:44 }}>
-            <FileText size={14}/> Export
-          </button>
-          <button onClick={copyAll} style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:6, padding:'12px', borderRadius:10, cursor:'pointer', fontFamily:'inherit', fontSize:13.5, fontWeight:800, border:`1px solid ${allDone?'rgba(18,212,180,.4)':'rgba(139,127,255,.35)'}`, background:allDone?'rgba(18,212,180,.14)':'rgba(139,127,255,.1)', color:allDone?D.teal:D.purple, transition:'all .18s', minHeight:44 }}>
-            {allDone?<><Check size={14}/>Script copied!</>:<><Copy size={14}/>Copy full script</>}
-          </button>
-        </div>
+        {/* Bottom bar: copy the script, or send it on WhatsApp (to your presenter or editor) */}
+        <ResultFooter copyText={allText} copyLabel="Copy" copiedLabel="Copied" shareText={allText}/>
 
         <DeepDiveDrawer headline={headline}/>
       </div>

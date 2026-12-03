@@ -17,12 +17,12 @@
 //   ad-pilot                 → AdPilotView           (per-ad-set campaign cards)
 // ═══════════════════════════════════════════════════════════════
 
-import React, { useState, useCallback, useMemo } from 'react'
-import {
-  Copy, Check, RefreshCw, Bookmark, BookmarkCheck, FileText, Zap,
-} from 'lucide-react'
+import React, { useState, useMemo } from 'react'
+import { FileText, Zap } from 'lucide-react'
 import type { StrategyOutput, StrategyAction } from '@/lib/tools/output-schemas'
 import { DeepDiveProvider, DeepDiveTrigger, DeepDiveDrawer } from './DeepDiveDrawer'
+import { useCopyText as useCopy, CopyBtn, CopyIconBtn, ResultHeader, ResultFooter } from './result-kit'
+import { coinsText } from '@/lib/tools/share'
 
 // ── Tokens ─────────────────────────────────────────────────────
 const D = {
@@ -30,7 +30,7 @@ const D = {
   gold:'#E09818', gl:'#F5B830',   teal:'#12D4B4',
   red:'#E55252',  green:'#22C55E', purple:'#8B7FFF',
   amber:'#F97316', blue:'#3B82F6', w:'#EBF2FC',
-  dim:'rgba(205,217,236,.72)', muted:'rgba(205,217,236,.38)',
+  dim:'rgba(205,217,236,.78)', muted:'rgba(205,217,236,.62)',
   faint:'rgba(255,255,255,.04)', bdr:'rgba(255,255,255,.08)',
 }
 
@@ -40,19 +40,8 @@ const EFFORT_STYLE: Record<string, { bg: string; color: string }> = {
   High:   { bg:'rgba(229,82,82,.12)',   color:'#E55252' },
 }
 
-// ── useCopy ────────────────────────────────────────────────────
-function useCopy(text: string) {
-  const [done, setDone] = useState(false)
-  const copy = useCallback(() => {
-    navigator.clipboard?.writeText(text).catch(() => {})
-    setDone(true); setTimeout(() => setDone(false), 2000)
-  }, [text])
-  return { done, copy }
-}
-
 // ── Shared: Quick Win card ─────────────────────────────────────
 function QuickWinCard({ text }: { text: string }) {
-  const { done, copy } = useCopy(text)
   return (
     <div style={{
       padding:'12px 14px', borderRadius:10, marginBottom:14,
@@ -62,21 +51,18 @@ function QuickWinCard({ text }: { text: string }) {
     }}>
       <Zap size={16} style={{ color:D.gl, flexShrink:0, marginTop:2 }}/>
       <div style={{ flex:1, minWidth:0 }}>
-        <p style={{ fontSize:10.5, fontWeight:700, color:D.gl, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 4px' }}>
+        <p style={{ fontSize:12, fontWeight:700, color:D.gl, letterSpacing:'1px', textTransform:'uppercase', margin:'0 0 4px' }}>
           Do this first — highest leverage action
         </p>
         <p style={{ fontSize:13.5, color:D.w, lineHeight:1.65, margin:0, fontWeight:600 }}>{text}</p>
       </div>
-      <button onClick={copy} style={{ padding:'4px 9px', borderRadius:6, cursor:'pointer', fontFamily:'inherit', fontSize:11, fontWeight:700, border:`1px solid ${done?'rgba(18,212,180,.4)':'rgba(224,152,24,.3)'}`, background:done?'rgba(18,212,180,.1)':'rgba(224,152,24,.08)', color:done?D.teal:D.gl, flexShrink:0, display:'flex', alignItems:'center', gap:3 }}>
-        {done?<><Check size={10}/>Copied</>:<><Copy size={10}/>Copy</>}
-      </button>
+      <CopyIconBtn text={text} label="Copy this"/>
     </div>
   )
 }
 
 // ── Shared: Action card ────────────────────────────────────────
 function ActionCard({ action, index }: { action: StrategyAction; index: number }) {
-  const { done, copy } = useCopy(action.action)
   const effort = EFFORT_STYLE[action.effort] ?? EFFORT_STYLE.Medium
   return (
     <div style={{
@@ -87,29 +73,27 @@ function ActionCard({ action, index }: { action: StrategyAction; index: number }
         minWidth:24, height:24, borderRadius:'50%', flexShrink:0, marginTop:1,
         background:`rgba(18,212,180,.12)`, border:`1.5px solid rgba(18,212,180,.3)`,
         display:'flex', alignItems:'center', justifyContent:'center',
-        fontSize:11, fontWeight:800, color:D.teal,
+        fontSize:12.5, fontWeight:800, color:D.teal,
       }}>{action.priority ?? index + 1}</div>
       <div style={{ flex:1, minWidth:0 }}>
         <p style={{ fontSize:13.5, color:D.dim, lineHeight:1.65, margin:'0 0 6px', fontWeight:600 }}>{action.action}</p>
         <div style={{ display:'flex', alignItems:'center', gap:6, flexWrap:'wrap' }}>
           {action.timeframe && (
-            <span style={{ fontSize:10.5, fontWeight:700, padding:'2px 8px', borderRadius:20, background:'rgba(255,255,255,.06)', border:`1px solid ${D.bdr}`, color:D.muted }}>
+            <span style={{ fontSize:12, fontWeight:700, padding:'2px 8px', borderRadius:20, background:'rgba(255,255,255,.06)', border:`1px solid ${D.bdr}`, color:D.muted }}>
               {action.timeframe}
             </span>
           )}
           {action.effort && (
-            <span style={{ fontSize:10.5, fontWeight:700, padding:'2px 8px', borderRadius:20, background:effort.bg, color:effort.color }}>
+            <span style={{ fontSize:12, fontWeight:700, padding:'2px 8px', borderRadius:20, background:effort.bg, color:effort.color }}>
               {action.effort} effort
             </span>
           )}
           {action.expected_result && (
-            <span style={{ fontSize:11, color:D.muted }}>→ {action.expected_result}</span>
+            <span style={{ fontSize:12.5, color:D.muted }}>→ {action.expected_result}</span>
           )}
         </div>
       </div>
-      <button onClick={copy} style={{ padding:'4px 8px', borderRadius:5, cursor:'pointer', fontFamily:'inherit', fontSize:11, fontWeight:700, border:`1px solid ${done?'rgba(18,212,180,.4)':D.bdr}`, background:done?'rgba(18,212,180,.1)':D.faint, color:done?D.teal:D.muted, flexShrink:0, display:'flex', alignItems:'center', gap:3, minHeight:28 }}>
-        {done?<Check size={10}/>:<Copy size={10}/>}
-      </button>
+      <CopyIconBtn text={action.action} label="Copy this step"/>
     </div>
   )
 }
@@ -117,9 +101,9 @@ function ActionCard({ action, index }: { action: StrategyAction; index: number }
 // ── Shared: Metric chip ────────────────────────────────────────
 function MetricChip({ value, label, color }: { value: string; label: string; color: string }) {
   return (
-    <div style={{ textAlign:'center', padding:'10px 16px', background:D.faint, borderRadius:10, border:`1px solid ${D.bdr}`, flex:'1 1 0', minWidth:80 }}>
-      <p style={{ fontFamily:"'Georgia',serif", fontSize:22, fontWeight:900, color, margin:'0 0 2px', lineHeight:1 }}>{value}</p>
-      <p style={{ fontSize:10.5, color:D.muted, margin:0, lineHeight:1.3 }}>{label}</p>
+    <div style={{ textAlign:'center', padding:'10px 8px', background:D.faint, borderRadius:10, border:`1px solid ${D.bdr}`, flex:'1 1 0', minWidth:90 }}>
+      <p style={{ fontFamily:"'Georgia',serif", fontSize: value.length > 9 ? 16 : value.length > 6 ? 18 : 22, fontWeight:900, color, margin:'0 0 4px', lineHeight:1.1, overflowWrap:'anywhere' }}>{value}</p>
+      <p style={{ fontSize:12, color:D.muted, margin:0, lineHeight:1.3 }}>{label}</p>
     </div>
   )
 }
@@ -161,7 +145,7 @@ function SprintBlueprintView({ output }: { output: StrategyOutput }) {
       {/* Priority actions */}
       <div style={{ background:D.faint, borderRadius:12, border:`1px solid ${D.bdr}`, overflow:'hidden' }}>
         <div style={{ padding:'10px 14px', borderBottom:`1px solid ${D.bdr}`, display:'flex', alignItems:'center', gap:7 }}>
-          <span style={{ fontSize:10.5, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase' }}>
+          <span style={{ fontSize:12, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase' }}>
             {actions.length} priority action{actions.length !== 1 ? 's' : ''}
           </span>
         </div>
@@ -202,9 +186,9 @@ function LaunchPadView({ output }: { output: StrategyOutput }) {
               <span style={{ fontSize:16, flexShrink:0 }}>{phase.emoji}</span>
               <div style={{ flex:1 }}>
                 <p style={{ fontSize:13, fontWeight:800, color:phase.color, margin:'0 0 1px', letterSpacing:phase.highlight?'.5px':'normal', textTransform:phase.highlight?'uppercase':'none' }}>{phase.label}</p>
-                <p style={{ fontSize:11, color:D.muted, margin:0 }}>{phase.desc}</p>
+                <p style={{ fontSize:12.5, color:D.muted, margin:0 }}>{phase.desc}</p>
               </div>
-              {phaseActions.length > 0 && <span style={{ fontSize:11, color:D.muted, background:D.faint, border:`1px solid ${D.bdr}`, borderRadius:20, padding:'2px 9px', flexShrink:0 }}>{phaseActions.length} tasks</span>}
+              {phaseActions.length > 0 && <span style={{ fontSize:12.5, color:D.muted, background:D.faint, border:`1px solid ${D.bdr}`, borderRadius:20, padding:'2px 9px', flexShrink:0 }}>{phaseActions.length} tasks</span>}
               <span style={{ fontSize:13, color:D.muted, transform:isOpen?'rotate(180deg)':'none', transition:'transform .2s', flexShrink:0 }}>▾</span>
             </button>
             {isOpen && (
@@ -270,7 +254,7 @@ function BudgetOptimizerView({ output }: { output: StrategyOutput }) {
       {/* Total budget */}
       {totalBudget && (
         <div style={{ textAlign:'center', padding:'14px', marginBottom:14, background:D.faint, borderRadius:12, border:`1px solid ${D.bdr}` }}>
-          <p style={{ fontSize:10.5, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 4px' }}>Total budget to allocate</p>
+          <p style={{ fontSize:12, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 4px' }}>Total budget to allocate</p>
           <p style={{ fontFamily:"'Georgia',serif", fontSize:32, fontWeight:900, color:D.gl, margin:0 }}>{totalBudget}</p>
         </div>
       )}
@@ -278,7 +262,7 @@ function BudgetOptimizerView({ output }: { output: StrategyOutput }) {
       {quick_win && <QuickWinCard text={quick_win}/>}
 
       {/* Channel bars */}
-      <p style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:10 }}>Channel allocation</p>
+      <p style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:10 }}>Channel allocation</p>
       {actions.map((a, i) => {
         const barPct = Math.max(15, Math.round((totalActions - i) / totalActions * 85) + 15)
         const color  = barColors[i % barColors.length]
@@ -325,7 +309,7 @@ function RetargetEngineView({ output }: { output: StrategyOutput }) {
             <button onClick={() => setOpenIdx(isOpen ? -1 : ti)} style={{ width:'100%', display:'flex', alignItems:'center', gap:10, padding:'11px 14px', background:`${color}06`, border:'none', cursor:'pointer', fontFamily:'inherit' }}>
               <div style={{ flex:1, textAlign:'left' }}>
                 <p style={{ fontSize:13, fontWeight:700, color, margin:'0 0 2px' }}>{temp.label}</p>
-                <p style={{ fontSize:11.5, color:D.muted, margin:0 }}>{temp.desc}</p>
+                <p style={{ fontSize:12.5, color:D.muted, margin:0 }}>{temp.desc}</p>
               </div>
               <span style={{ fontSize:13, color:D.muted, transform:isOpen?'rotate(180deg)':'none', transition:'transform .2s' }}>▾</span>
             </button>
@@ -335,10 +319,8 @@ function RetargetEngineView({ output }: { output: StrategyOutput }) {
                   <>
                     <p style={{ fontSize:13.5, color:D.dim, lineHeight:1.7, margin:'0 0 10px' }}>{a.action}</p>
                     <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between' }}>
-                      <span style={{ fontSize:11, color:D.muted }}>{a.timeframe} · {a.expected_result}</span>
-                      <button onClick={() => navigator.clipboard?.writeText(a.action)} style={{ padding:'5px 11px', borderRadius:6, cursor:'pointer', fontFamily:'inherit', fontSize:11.5, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, display:'flex', alignItems:'center', gap:3 }}>
-                        <Copy size={11}/> Copy
-                      </button>
+                      <span style={{ fontSize:12.5, color:D.muted }}>{a.timeframe} · {a.expected_result}</span>
+                      <CopyBtn small text={a.action} label="Copy" doneLabel="Copied"/>
                     </div>
                   </>
                 ) : (
@@ -370,7 +352,7 @@ function FunnelBuilderView({ output }: { output: StrategyOutput }) {
   return (
     <div>
       {quick_win && <QuickWinCard text={quick_win}/>}
-      <p style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', marginBottom:12 }}>Your marketing funnel</p>
+      <p style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', marginBottom:12 }}>Your marketing funnel</p>
 
       {FUNNEL_STAGES.map((stage, si) => {
         const action = actions[si]
@@ -392,11 +374,11 @@ function FunnelBuilderView({ output }: { output: StrategyOutput }) {
                 <span style={{ fontSize:16, flexShrink:0 }}>{stage.icon}</span>
                 <div style={{ flex:1, minWidth:0 }}>
                   <p style={{ fontSize:13, fontWeight:700, color:stage.color, margin:'0 0 1px' }}>{stage.name}</p>
-                  <p style={{ fontSize:10.5, color:D.muted, margin:0 }}>
+                  <p style={{ fontSize:12, color:D.muted, margin:0 }}>
                     {action ? action.action.slice(0,60) + (action.action.length > 60 ? '…' : '') : 'Tap to see strategy'}
                   </p>
                 </div>
-                <span style={{ fontSize:11, fontWeight:700, color:`${stage.color}`, opacity:.65, flexShrink:0 }}>{stage.pct}</span>
+                <span style={{ fontSize:12.5, fontWeight:700, color:`${stage.color}`, opacity:.65, flexShrink:0 }}>{stage.pct}</span>
                 <span style={{ fontSize:12, color:D.muted, transform:isOpen?'rotate(180deg)':'none', transition:'transform .2s' }}>▾</span>
               </div>
             </div>
@@ -407,12 +389,10 @@ function FunnelBuilderView({ output }: { output: StrategyOutput }) {
                 <p style={{ fontSize:13.5, color:D.dim, lineHeight:1.7, margin:'0 0 10px' }}>{action.action}</p>
                 <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:6 }}>
                   <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
-                    {action.timeframe && <span style={{ fontSize:10.5, padding:'2px 8px', borderRadius:20, background:`${stage.color}15`, color:stage.color, fontWeight:700 }}>{action.timeframe}</span>}
-                    {action.expected_result && <span style={{ fontSize:11, color:D.muted }}>{action.expected_result}</span>}
+                    {action.timeframe && <span style={{ fontSize:12, padding:'2px 8px', borderRadius:20, background:`${stage.color}15`, color:stage.color, fontWeight:700 }}>{action.timeframe}</span>}
+                    {action.expected_result && <span style={{ fontSize:12.5, color:D.muted }}>{action.expected_result}</span>}
                   </div>
-                  <button onClick={() => navigator.clipboard?.writeText(action.action)} style={{ padding:'5px 11px', borderRadius:6, cursor:'pointer', fontFamily:'inherit', fontSize:11.5, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, display:'flex', alignItems:'center', gap:3 }}>
-                    <Copy size={11}/> Copy
-                  </button>
+                  <CopyBtn small text={action.action} label="Copy" doneLabel="Copied"/>
                 </div>
               </div>
             )}
@@ -441,19 +421,19 @@ function InfluencerBriefView({ output }: { output: StrategyOutput }) {
     <div>
       {/* Brief header card */}
       <div style={{ padding:'14px', borderRadius:12, background:D.faint, border:`1px solid ${D.bdr}`, marginBottom:14 }}>
-        <p style={{ fontSize:10.5, fontWeight:700, color:D.purple, letterSpacing:'1.5px', textTransform:'uppercase', margin:'0 0 6px' }}>Influencer campaign brief</p>
+        <p style={{ fontSize:12, fontWeight:700, color:D.purple, letterSpacing:'1.5px', textTransform:'uppercase', margin:'0 0 6px' }}>Influencer campaign brief</p>
         {quick_win && <p style={{ fontSize:14, fontWeight:700, color:D.w, lineHeight:1.5, margin:0 }}>{quick_win}</p>}
       </div>
 
       {/* Deliverables */}
       {deliverables.length > 0 && (
         <div style={{ marginBottom:14 }}>
-          <p style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:8 }}>Expected deliverables</p>
+          <p style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:8 }}>Expected deliverables</p>
           {deliverables.map((a, i) => (
             <div key={i} style={{ display:'flex', gap:8, alignItems:'flex-start', padding:'7px 0', borderTop:i>0?`1px solid ${D.bdr}`:'none' }}>
               <span style={{ fontSize:13, flexShrink:0, marginTop:1 }}>📌</span>
               <p style={{ fontSize:13, color:D.dim, lineHeight:1.6, margin:0 }}>{a.action}</p>
-              {a.timeframe && <span style={{ fontSize:10.5, color:D.purple, background:'rgba(139,127,255,.12)', borderRadius:20, padding:'2px 8px', flexShrink:0, whiteSpace:'nowrap' }}>{a.timeframe}</span>}
+              {a.timeframe && <span style={{ fontSize:12, color:D.purple, background:'rgba(139,127,255,.12)', borderRadius:20, padding:'2px 8px', flexShrink:0, whiteSpace:'nowrap' }}>{a.timeframe}</span>}
             </div>
           ))}
         </div>
@@ -462,7 +442,7 @@ function InfluencerBriefView({ output }: { output: StrategyOutput }) {
       {/* Requirements */}
       {requirements.length > 0 && (
         <div style={{ marginBottom:14 }}>
-          <p style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:8 }}>Requirements & guidelines</p>
+          <p style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:8 }}>Requirements & guidelines</p>
           {requirements.map((a, i) => (
             <div key={i} style={{ display:'flex', gap:8, alignItems:'flex-start', padding:'7px 0', borderTop:i>0?`1px solid ${D.bdr}`:'none' }}>
               <span style={{ fontSize:13, flexShrink:0, marginTop:1 }}>✓</span>
@@ -472,8 +452,8 @@ function InfluencerBriefView({ output }: { output: StrategyOutput }) {
         </div>
       )}
 
-      <button onClick={copy} style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:6, padding:'10px', borderRadius:9, cursor:'pointer', fontFamily:'inherit', fontSize:13, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, minHeight:40 }}>
-        <FileText size={14}/> Export brief as text
+      <button onClick={copy} style={{ width:'100%', display:'flex', alignItems:'center', justifyContent:'center', gap:6, padding:'10px', borderRadius:9, cursor:'pointer', fontFamily:'inherit', fontSize:14, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.dim, minHeight:44 }}>
+        <FileText size={16}/> Download as a text file
       </button>
     </div>
   )
@@ -496,8 +476,8 @@ function ReferralProgramView({ output }: { output: StrategyOutput }) {
         {/* Referrer side */}
         <div style={{ borderRadius:12, border:`1.5px solid rgba(245,184,48,.3)`, overflow:'hidden' }}>
           <div style={{ padding:'9px 12px', background:'rgba(245,184,48,.08)', borderBottom:`1px solid rgba(245,184,48,.18)` }}>
-            <p style={{ fontSize:10, fontWeight:800, color:D.gl, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 2px' }}>For the referrer</p>
-            <p style={{ fontSize:11, color:D.muted, margin:0 }}>Who sends the referral</p>
+            <p style={{ fontSize:12, fontWeight:800, color:D.gl, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 2px' }}>For the referrer</p>
+            <p style={{ fontSize:12.5, color:D.muted, margin:0 }}>Who sends the referral</p>
           </div>
           <div style={{ padding:'10px 12px' }}>
             {referrerActions.length > 0
@@ -510,8 +490,8 @@ function ReferralProgramView({ output }: { output: StrategyOutput }) {
         {/* Referee side */}
         <div style={{ borderRadius:12, border:`1.5px solid rgba(18,212,180,.3)`, overflow:'hidden' }}>
           <div style={{ padding:'9px 12px', background:'rgba(18,212,180,.06)', borderBottom:`1px solid rgba(18,212,180,.14)` }}>
-            <p style={{ fontSize:10, fontWeight:800, color:D.teal, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 2px' }}>For the new customer</p>
-            <p style={{ fontSize:11, color:D.muted, margin:0 }}>Who gets referred</p>
+            <p style={{ fontSize:12, fontWeight:800, color:D.teal, letterSpacing:'1.2px', textTransform:'uppercase', margin:'0 0 2px' }}>For the new customer</p>
+            <p style={{ fontSize:12.5, color:D.muted, margin:0 }}>Who gets referred</p>
           </div>
           <div style={{ padding:'10px 12px' }}>
             {refereeActions.length > 0
@@ -526,7 +506,7 @@ function ReferralProgramView({ output }: { output: StrategyOutput }) {
       {/* How to share row */}
       {actions.some(a => /share|send|WhatsApp|instagram|link/i.test(a.action)) && (
         <div style={{ padding:'12px 14px', borderRadius:10, background:D.faint, border:`1px solid ${D.bdr}` }}>
-          <p style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:8 }}>How to share</p>
+          <p style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', marginBottom:8 }}>How to share</p>
           {actions.filter(a => /share|send|WhatsApp|instagram|link/i.test(a.action)).map((a, i) => (
             <p key={i} style={{ fontSize:13, color:D.dim, lineHeight:1.65, margin:'0 0 6px' }}>{i+1}. {a.action}</p>
           ))}
@@ -550,7 +530,7 @@ function AdPilotView({ output }: { output: StrategyOutput }) {
   return (
     <div>
       {quick_win && <QuickWinCard text={quick_win}/>}
-      <p style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', marginBottom:10 }}>Campaign ad sets</p>
+      <p style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1.2px', textTransform:'uppercase', marginBottom:10 }}>Campaign ad sets</p>
 
       {actions.map((a, i) => {
         const isOpen = openAd === i
@@ -560,17 +540,17 @@ function AdPilotView({ output }: { output: StrategyOutput }) {
         return (
           <div key={i} style={{ marginBottom:9, borderRadius:11, border:`1.5px solid ${platColor}30`, overflow:'hidden' }}>
             <button onClick={() => setOpenAd(isOpen ? null : i)} style={{ width:'100%', display:'flex', alignItems:'center', gap:10, padding:'11px 14px', background:`${platColor}06`, border:'none', cursor:'pointer', fontFamily:'inherit' }}>
-              <div style={{ width:22, height:22, borderRadius:6, background:`${platColor}18`, border:`1px solid ${platColor}35`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:11, fontWeight:800, color:platColor, flexShrink:0 }}>{i+1}</div>
+              <div style={{ width:22, height:22, borderRadius:6, background:`${platColor}18`, border:`1px solid ${platColor}35`, display:'flex', alignItems:'center', justifyContent:'center', fontSize:12.5, fontWeight:800, color:platColor, flexShrink:0 }}>{i+1}</div>
               <div style={{ flex:1, minWidth:0, textAlign:'left' }}>
                 <p style={{ fontSize:13, fontWeight:700, color:platColor, margin:'0 0 2px' }}>
                   Ad Set {i+1}{platM ? ` · ${platM[0].charAt(0).toUpperCase() + platM[0].slice(1)}` : ''}
                 </p>
-                <p style={{ fontSize:11.5, color:D.muted, margin:0, overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis' }}>
+                <p style={{ fontSize:12.5, color:D.muted, margin:0, overflow:'hidden', whiteSpace:'nowrap', textOverflow:'ellipsis' }}>
                   {a.action.slice(0,60)}{a.action.length > 60 ? '…' : ''}
                 </p>
               </div>
-              {budgetM && <span style={{ fontSize:11, fontWeight:700, color:platColor, flexShrink:0 }}>{budgetM[0]}</span>}
-              {a.effort && <span style={{ fontSize:10.5, padding:'2px 7px', borderRadius:20, background:`${platColor}12`, color:platColor, fontWeight:700, flexShrink:0 }}>{a.effort}</span>}
+              {budgetM && <span style={{ fontSize:12.5, fontWeight:700, color:platColor, flexShrink:0 }}>{budgetM[0]}</span>}
+              {a.effort && <span style={{ fontSize:12, padding:'2px 7px', borderRadius:20, background:`${platColor}12`, color:platColor, fontWeight:700, flexShrink:0 }}>{a.effort}</span>}
               <span style={{ fontSize:13, color:D.muted, transform:isOpen?'rotate(180deg)':'none', transition:'transform .2s', flexShrink:0 }}>▾</span>
             </button>
             {isOpen && (
@@ -578,12 +558,10 @@ function AdPilotView({ output }: { output: StrategyOutput }) {
                 <p style={{ fontSize:13.5, color:D.dim, lineHeight:1.75, margin:'0 0 10px', whiteSpace:'pre-wrap' }}>{a.action}</p>
                 <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', flexWrap:'wrap', gap:6 }}>
                   <div style={{ display:'flex', gap:6, flexWrap:'wrap' }}>
-                    {a.timeframe && <span style={{ fontSize:10.5, padding:'2px 8px', borderRadius:20, background:`${platColor}15`, color:platColor, fontWeight:700 }}>{a.timeframe}</span>}
-                    {a.expected_result && <span style={{ fontSize:11, color:D.muted }}>{a.expected_result}</span>}
+                    {a.timeframe && <span style={{ fontSize:12, padding:'2px 8px', borderRadius:20, background:`${platColor}15`, color:platColor, fontWeight:700 }}>{a.timeframe}</span>}
+                    {a.expected_result && <span style={{ fontSize:12.5, color:D.muted }}>{a.expected_result}</span>}
                   </div>
-                  <button onClick={() => navigator.clipboard?.writeText(a.action)} style={{ padding:'5px 11px', borderRadius:6, cursor:'pointer', fontFamily:'inherit', fontSize:11.5, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, display:'flex', alignItems:'center', gap:3 }}>
-                    <Copy size={11}/> Copy
-                  </button>
+                  <CopyBtn small text={a.action} label="Copy" doneLabel="Copied"/>
                 </div>
               </div>
             )}
@@ -640,7 +618,6 @@ export function StrategyGroupOutput({
     ),
   ].filter(Boolean).join('\n\n')
 
-  const { done: allDone, copy: copyAll } = useCopy(allText)
 
   const toolLabels: Record<string, string> = {
     'strategy-brain':           '🧠 Sprint Blueprint',
@@ -666,42 +643,24 @@ export function StrategyGroupOutput({
     <DeepDiveProvider generationId={generationId} toolId={toolId} deepDiveCost={deepDiveCost} initialDeepDive={outputJson.deep_dive as any}>
       <style>{`
         @media(max-width:600px){
-          .sgo-actions{flex-direction:column!important}
-          .sgo-actions>button{width:100%!important}
           .sgo-grid{grid-template-columns:1fr!important}
         }
       `}</style>
 
       <div style={{ display:'flex', flexDirection:'column', height:'100%', minHeight:0 }}>
 
-        {/* Top bar */}
-        <div style={{ display:'flex', alignItems:'center', justifyContent:'space-between', padding:'10px 14px', borderBottom:`1px solid ${D.bdr}`, flexWrap:'wrap', gap:8, flexShrink:0 }}>
-          <div style={{ display:'flex', alignItems:'center', gap:8, minWidth:0 }}>
-            <div style={{ width:28, height:28, borderRadius:8, background:'rgba(224,152,24,.1)', border:'1px solid rgba(224,152,24,.28)', display:'flex', alignItems:'center', justifyContent:'center', fontSize:14, flexShrink:0 }}>🧠</div>
-            <div style={{ minWidth:0 }}>
-              <p style={{ fontSize:13, fontWeight:700, color:D.w, margin:0, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap', maxWidth:220 }}>{headline}</p>
-              <p style={{ fontSize:11, color:D.muted, margin:0 }}>{toolLabels[toolId] || toolId} · {coinsSpent}⊙{timeframe ? ' · ' + timeframe : ''}</p>
-            </div>
-          </div>
-          <div style={{ display:'flex', gap:6, flexShrink:0 }}>
-            {onSave && (
-              <button onClick={onSave} style={{ width:34, height:34, borderRadius:8, display:'flex', alignItems:'center', justifyContent:'center', border:`1px solid ${isSaved?'rgba(224,152,24,.4)':D.bdr}`, background:isSaved?'rgba(224,152,24,.1)':D.faint, color:isSaved?D.gl:D.muted, cursor:'pointer' }}>
-                {isSaved ? <BookmarkCheck size={14}/> : <Bookmark size={14}/>}
-              </button>
-            )}
-            {onRegenerate && (
-              <button onClick={onRegenerate} style={{ display:'flex', alignItems:'center', gap:5, padding:'6px 12px', borderRadius:8, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, cursor:'pointer', fontSize:12, fontFamily:'inherit', fontWeight:600, minHeight:34 }}>
-                <RefreshCw size={12}/>Regenerate
-              </button>
-            )}
-          </div>
-        </div>
+        <ResultHeader
+          icon={(toolLabels[toolId] || '').split(' ')[0] || '🧠'} accent={D.gold}
+          headline={headline}
+          meta={`${(toolLabels[toolId] || '').replace(/^\S+\s*/, '')}${timeframe ? ' · ' + timeframe : ''} · ${coinsText(coinsSpent)}`}
+          onSave={onSave} isSaved={isSaved} onRegenerate={onRegenerate}
+        />
 
         {/* Key metric strip (when present) */}
         {keyMetric && (
-          <div style={{ padding:'9px 14px', borderBottom:`1px solid ${D.bdr}`, flexShrink:0, display:'flex', alignItems:'center', gap:10 }}>
-            <span style={{ fontSize:11, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', flexShrink:0 }}>Target</span>
-            <p style={{ fontSize:13, fontWeight:700, color:D.gl, margin:0, flex:1, overflow:'hidden', textOverflow:'ellipsis', whiteSpace:'nowrap' }}>{keyMetric}</p>
+          <div style={{ padding:'10px 14px', borderBottom:`1px solid ${D.bdr}`, flexShrink:0, display:'flex', alignItems:'flex-start', gap:10 }}>
+            <span style={{ fontSize:12.5, fontWeight:700, color:D.muted, letterSpacing:'1px', textTransform:'uppercase', flexShrink:0, paddingTop:1 }}>Goal</span>
+            <p style={{ fontSize:14, fontWeight:700, color:D.gl, margin:0, flex:1, minWidth:0, lineHeight:1.4, overflowWrap:'anywhere' }}>{keyMetric}</p>
           </div>
         )}
 
@@ -711,17 +670,15 @@ export function StrategyGroupOutput({
           <div style={{ marginTop:18 }}>
             <DeepDiveTrigger/>
           </div>
+          <div style={{ marginTop:10 }}>
+            <button type="button" onClick={exportAsText} style={{ display:'inline-flex', alignItems:'center', gap:7, minHeight:44, padding:'0 14px', borderRadius:10, cursor:'pointer', fontFamily:'inherit', fontSize:13.5, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.dim }}>
+              <FileText size={15}/> Download as a text file
+            </button>
+          </div>
         </div>
 
-        {/* Sticky footer */}
-        <div className="sgo-actions" style={{ padding:'10px 14px', borderTop:`1px solid ${D.bdr}`, display:'flex', gap:8, flexShrink:0, background:'rgba(6,12,26,.97)', backdropFilter:'blur(14px)' }}>
-          <button onClick={exportAsText} style={{ display:'flex', alignItems:'center', gap:5, padding:'10px 14px', borderRadius:9, cursor:'pointer', fontFamily:'inherit', fontSize:13, fontWeight:700, border:`1px solid ${D.bdr}`, background:D.faint, color:D.muted, minHeight:44 }}>
-            <FileText size={14}/> Export
-          </button>
-          <button onClick={copyAll} style={{ flex:1, display:'flex', alignItems:'center', justifyContent:'center', gap:6, padding:'12px', borderRadius:10, cursor:'pointer', fontFamily:'inherit', fontSize:13.5, fontWeight:800, border:`1px solid ${allDone?'rgba(18,212,180,.4)':'rgba(224,152,24,.35)'}`, background:allDone?'rgba(18,212,180,.14)':'rgba(224,152,24,.14)', color:allDone?D.teal:D.gl, transition:'all .18s', minHeight:44 }}>
-            {allDone ? <><Check size={14}/>Copied!</> : <><Copy size={14}/>Copy full strategy</>}
-          </button>
-        </div>
+        {/* Bottom bar: copy the plan, or send it on WhatsApp (to yourself, your team or a partner) */}
+        <ResultFooter copyText={allText} copyLabel="Copy" copiedLabel="Copied" shareText={allText}/>
 
         <DeepDiveDrawer headline={headline}/>
       </div>
