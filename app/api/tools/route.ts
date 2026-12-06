@@ -10,6 +10,7 @@ import { getDesignCoinCost }         from '@/lib/tools/design-registry'
 import { svgToPngSizes }             from '@/lib/design/image-processor'
 import { logoSVGPrompt }             from '@/lib/design/prompt-templates'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AI_MODELS } from '@/lib/ai/models'
 
 // ── R2 upload ─────────────────────────────────────────────────
 async function uploadToR2(content: Buffer | string, fileName: string, contentType: string): Promise<string> {
@@ -79,7 +80,7 @@ export async function POST(request: NextRequest) {
     // ── Ask Claude to generate SVG code ───────────────────────
     const prompt = logoSVGPrompt(formData, brand)
     const response = await client.messages.create({
-      model:      'claude-sonnet-4-6',
+      model:      AI_MODELS.main,
       max_tokens: 4000,
       messages:   [{ role: 'user', content: prompt }],
     })

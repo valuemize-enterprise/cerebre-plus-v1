@@ -10,6 +10,7 @@ import { Redis }                     from '@upstash/redis'
 import Anthropic                     from '@anthropic-ai/sdk'
 import { createServerClient }        from '@/lib/supabase/server'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const redis     = Redis.fromEnv()
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
@@ -146,7 +147,7 @@ export async function GET(request: NextRequest) {
   // ── Generate via Claude ───────────────────────────────────
   try {
     const message = await anthropic.messages.create({
-      model:      'claude-sonnet-4-5',
+      model:      AI_MODELS.main,
       max_tokens: 2000,
       messages: [{
         role:    'user',

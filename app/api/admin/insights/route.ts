@@ -8,6 +8,7 @@ import { createAdminClient }         from '@/lib/supabase/admin'
 import { getAdminSession, unauthorized, forbidden } from '@/lib/admin/auth'
 import { hasPermission }             from '@/lib/admin/permissions'
 import { logAction, A }              from '@/lib/admin/audit'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY })
 
@@ -84,7 +85,7 @@ Your job: Answer the admin's question with specific, actionable analysis. Be hon
 
   try {
     const response = await anthropic.messages.create({
-      model:      'claude-sonnet-4-20250514',
+      model:      AI_MODELS.main,
       max_tokens: 1500,
       system:     systemPrompt,
       messages:   [{ role: 'user', content: query }],

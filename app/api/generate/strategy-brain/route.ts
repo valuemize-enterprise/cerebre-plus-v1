@@ -8,6 +8,7 @@ import { createServerClient } from '@/lib/supabase/server'
 import { buildSprintBlueprintPrompt, type SprintBlueprintInputs } from '@/lib/tools/blueprints/sprint-blueprint-prompt'
 import { CEREBRE_TRUTH_AND_PLAIN_RULES } from '@/lib/ai/master-system-prompt'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const client    = new Anthropic()
 const COIN_COST = 50
@@ -80,7 +81,7 @@ export async function POST(request: NextRequest) {
 
       try {
         const claudeStream = await client.messages.create({
-          model:      'claude-sonnet-4-5',
+          model:      AI_MODELS.main,
           max_tokens: 8000,
           stream:     true,
           system: [

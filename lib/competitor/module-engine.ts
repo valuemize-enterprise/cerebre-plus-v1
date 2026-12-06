@@ -8,6 +8,7 @@ import type {
   ModuleResult, CompetitorInsight, UpsellRecommendation,
 } from './types'
 import { MODULES, TIER_CONFIG } from './types'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const client = new Anthropic()
 
@@ -187,7 +188,7 @@ export async function runModule(params: {
   const prompt = buildModulePrompt(moduleId, mode, competitors, scrapedData, userBusiness)
 
   const response = await client.messages.create({
-    model:      'claude-sonnet-4-20250514',
+    model:      AI_MODELS.main,
     max_tokens: 3000,
     messages:   [{ role: 'user', content: prompt }],
   })

@@ -11,6 +11,7 @@ import { NextRequest, NextResponse }       from 'next/server'
 import Anthropic                           from '@anthropic-ai/sdk'
 import { createServerClient }             from '@/lib/supabase/server'
 import { buildSuggestionPrompt }          from '@/lib/ai/suggestion-prompts'
+import { AI_MODELS } from '@/lib/ai/models'
 
 // ── Redis for rate-limiting + caching ─────────────────────────
 // Gracefully skips if Upstash env vars are not set.
@@ -125,7 +126,7 @@ export async function POST(request: NextRequest) {
   // ── 7. Call Claude ─────────────────────────────────────────
   try {
     const response = await anthropic.messages.create({
-      model:      'claude-sonnet-4-20250514',
+      model:      AI_MODELS.main,
       max_tokens: 400,
       messages:   [{ role: 'user', content: prompt }],
     })

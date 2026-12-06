@@ -24,6 +24,7 @@ import { Ratelimit }               from '@upstash/ratelimit'
 import { Redis }                   from '@upstash/redis'
 import { notify }                  from '@/lib/notifications'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AI_MODELS } from '@/lib/ai/models'
 
 async function trackEvent(event: string, props: Record<string, unknown>) {
   const token = process.env.MIXPANEL_TOKEN
@@ -247,7 +248,7 @@ export async function POST(
     for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
       try {
         aiResponse = await anthropic.messages.create({
-          model:      'claude-sonnet-4-6',
+          model:      AI_MODELS.main,
           max_tokens: 8192,
           system:     systemPrompt,
           messages:   [{ role: 'user', content: finalPrompt }],
@@ -351,7 +352,7 @@ export async function POST(
     async start(controller) {
       try {
         const response = await anthropic.messages.create({
-          model: 'claude-sonnet-4-6', max_tokens: 8192, system: systemPrompt,
+          model: AI_MODELS.main, max_tokens: 8192, system: systemPrompt,
           messages: [{ role: 'user', content: finalPrompt }], stream: true,
         })
 
