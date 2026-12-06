@@ -45,7 +45,7 @@ export default function DesignPage() {
                 cursor:'pointer', display:'flex', alignItems:'center', gap:5, transition:'all .18s',
               }}>
                 {e==='premium' ? <Sparkles size={12}/> : <Zap size={12}/>}
-                {e==='standard' ? 'Standard (DALL-E 3)' : 'Premium (Gemini)'}
+                {e==='standard' ? 'Standard (fast)' : 'Premium (more detail)'}
               </button>
             ))}
           </div>
