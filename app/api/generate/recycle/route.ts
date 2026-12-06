@@ -10,6 +10,7 @@ import { createServerClient } from '@/lib/supabase/server'
 import { Ratelimit }          from '@upstash/ratelimit'
 import { Redis }              from '@upstash/redis'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const anthropic   = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 const ratelimit   = new Ratelimit({ redis: Redis.fromEnv(), limiter: Ratelimit.slidingWindow(20, '60s'), prefix: 'cerebre:recycle' })
@@ -271,7 +272,7 @@ const { data: recycleRow } = await supabase
         let totalTokens = 0;
 
         const response = await anthropic.messages.create({
-          model:      'claude-sonnet-4-5',
+          model:      AI_MODELS.main,
           max_tokens: 3000,
           messages:   [{ role: 'user', content: prompt }],
           stream:     true,

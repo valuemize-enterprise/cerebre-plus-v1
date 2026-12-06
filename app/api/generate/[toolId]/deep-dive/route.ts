@@ -21,6 +21,7 @@ import { getToolPrompt31to40 }   from '@/lib/ai/tool-prompts-31-40'
 import { getDeepDiveSuffix }     from '@/lib/tools/output-prompt-utils'
 import type { OutputGroup }      from '@/lib/tools/output-schemas'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 
@@ -169,7 +170,7 @@ Generate a JSON Deep Dive. Return ONLY valid JSON, no markdown fences:
   ],
   "caption_expanded": "[100-120 words — complete ready-to-post caption for ${bizName} with Nigerian context, 5 hashtags, WhatsApp CTA]"
 }`
-    const aiR = await anthropic.messages.create({ model:'claude-sonnet-4-6', max_tokens:900, system:sysP, messages:[{role:'user',content:ddP}] })
+    const aiR = await anthropic.messages.create({ model:AI_MODELS.main, max_tokens:900, system:sysP, messages:[{role:'user',content:ddP}] })
     const rawT = aiR.content.filter((c:any)=>c.type==='text').map((c:any)=>c.text).join('')
     let ddObj: Record<string,unknown>
     try { ddObj = JSON.parse(extractJson(rawT)) } catch { ddObj = {design_notes:rawT.slice(0,400),usage_tips:[],caption_expanded:''} }
@@ -225,7 +226,7 @@ Return ONLY a valid JSON object with this structure:
   for (let attempt = 0; attempt <= MAX_RETRIES; attempt++) {
     try {
       aiResponse = await anthropic.messages.create({
-        model:      'claude-sonnet-4-6',
+        model:      AI_MODELS.main,
         max_tokens: 8192,
         system:     systemPrompt,
         messages:   [{ role: 'user', content: deepDivePrompt }],

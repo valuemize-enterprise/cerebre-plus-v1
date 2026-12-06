@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic                     from '@anthropic-ai/sdk'
 import { createServerClient }        from '@/lib/supabase/server'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const claude = new Anthropic()
 
@@ -140,7 +141,7 @@ export async function POST(request: NextRequest) {
 
   try {
     const resp = await claude.messages.create({
-      model:      'claude-haiku-4-5',
+      model:      AI_MODELS.fast,
       max_tokens: 350,
       system:     buildSystemPrompt(p),
       messages:   [{ role:'user', content: buildUserPrompt(fieldSemantic, fieldLabel, toolName, existingInputs, p) }],

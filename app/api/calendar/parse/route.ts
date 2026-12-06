@@ -5,6 +5,7 @@
 import { NextRequest, NextResponse } from 'next/server'
 import Anthropic                     from '@anthropic-ai/sdk'
 import { createServerClient }        from '@/lib/supabase/server'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const client = new Anthropic()
 
@@ -60,7 +61,7 @@ If a specific date cannot be determined, estimate based on day position (Monday=
 Include ALL posts found. Typical calendars have 20-35 posts.`
 
   const response = await client.messages.create({
-    model:      'claude-sonnet-4-20250514',
+    model:      AI_MODELS.main,
     max_tokens: 4000,
     messages:   [{ role: 'user', content: prompt }],
   })

@@ -3,6 +3,7 @@
 
 import Anthropic from '@anthropic-ai/sdk'
 import type { CompetitorProfile, CompetitorTier, SizeTier } from './types'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const client = new Anthropic()
 
@@ -102,7 +103,7 @@ Respond with a JSON array ONLY — no markdown, no explanation:
 ]`
 
   const response = await client.messages.create({
-    model:      'claude-sonnet-4-20250514',
+    model:      AI_MODELS.main,
     max_tokens: 2000,
     messages:   [{ role: 'user', content: prompt }],
   })
@@ -177,7 +178,7 @@ Classify this competitor:
 Respond with JSON only: {"tier":"...","sizeTier":"...","estimatedFollowers":"...","description":"..."}`
 
   const response = await client.messages.create({
-    model:'claude-sonnet-4-20250514', max_tokens:300,
+    model:AI_MODELS.main, max_tokens:300,
     messages:[{role:'user',content:prompt}],
   })
 

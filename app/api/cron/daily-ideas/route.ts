@@ -6,6 +6,7 @@ import { createAdminClient }         from '@/lib/supabase/admin'
 import Anthropic                     from '@anthropic-ai/sdk'
 import { Redis }                     from '@upstash/redis'
 import { isCronAuthorized }          from '@/lib/cron-auth'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const anthropic = new Anthropic({ apiKey: process.env.ANTHROPIC_API_KEY! })
 const redis     = Redis.fromEnv()
@@ -45,7 +46,7 @@ export async function GET(request: NextRequest) {
       const prompt = `Generate 5 specific content ideas for ${profile.business_name || 'a Nigerian business'} in ${profile.industry || 'general business'} based in ${profile.city || 'Nigeria'}. Return only valid JSON array. Today is ${today}. Format: [{"id":"idea_1","format":"Post","hook":"...","concept":"...","whyNow":"...","engagementType":"Saves","difficulty":"Easy","estimatedMinutes":15,"toolId":"caption-craft","toolName":"CaptionCraft","toolIcon":"✍️","coinCost":15,"tag":null}]`
 
       const message = await anthropic.messages.create({
-        model: 'claude-sonnet-4-5', max_tokens: 1500,
+        model: AI_MODELS.main, max_tokens: 1500,
         messages: [{ role: 'user', content: prompt }],
       })
 

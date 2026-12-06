@@ -7,6 +7,7 @@ import { createServerClient } from '@/lib/supabase/server'
 import { buildSprintBlueprintPrompt, type SprintBlueprintInputs } from '@/lib/tools/blueprints/sprint-blueprint-prompt'
 import { CEREBRE_TRUTH_AND_PLAIN_RULES } from '@/lib/ai/master-system-prompt'
 import { createAdminClient } from '@/lib/supabase/admin'
+import { AI_MODELS } from '@/lib/ai/models'
 
 const client = new Anthropic()
 const COIN_COST = 50
@@ -52,7 +53,7 @@ export async function POST(request: NextRequest) {
       let fullText = ''
 
       const claudeStream = await client.messages.create({
-        model:      'claude-sonnet-4-20250514',
+        model:      AI_MODELS.main,
         max_tokens: 8000,
         stream:     true,
         system:     'You are a high-performance marketing strategist. You write precise, actionable marketing execution documents for Nigerian businesses. You never use filler phrases or generic advice. Every recommendation references specific numbers, platforms, and actions.' + CEREBRE_TRUTH_AND_PLAIN_RULES,
